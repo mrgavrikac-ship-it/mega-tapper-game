@@ -597,6 +597,7 @@ const DAILY_COOLDOWN = 24 * 60 * 60 * 1000;
 const cooldownKeys = ['nextWheel', 'nextFreeCup', 'nextFreeSlot', 'nextPromo'];
 var s = {
     user: null, nick: null, score: 0, base: 1, energy: 500, maxE: 500, cur: 0,
+    lastFarmAt: Date.now(), energySeconds: 0,
     promoUses: 0, newYearGifts: {}, nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
     upg: new Array({name: '+2 за тап', cost: 300, val: 2, ok: false},{name: '+3 за тап', cost: 700, val: 3, ok: false},{name: '+4 за тап', cost: 1100, val: 4, ok: false},{name: '+10 за тап', cost: 10000, val: 10, ok: false}),
     mine: new Array({name: 'Видеокарта', cost: 250, inc: 2, lvl: 0},{name: 'Майнинг-ферма', cost: 1200, inc: 10, lvl: 0},{name: 'Дата-центр', cost: 5000, inc: 45, lvl: 0}),
@@ -614,6 +615,8 @@ function readProgress(key) {
 }
 
 function restoreProgress(progress, user) {
+    s.lastFarmAt = Date.now();
+    s.energySeconds = 0;
     Object.assign(s, progress);
     s.user = user;
     for (const skin of s.chr) {
@@ -627,6 +630,8 @@ function load() {
     const progress = readProgress(progressKey(user));
     if (progress) restoreProgress(progress, user);
     s.user = user;
+    accrueProgress();
+    save();
     ui();
 }
 
@@ -771,6 +776,7 @@ function playSlots(){
     }, 80);
 }
 function tap(e){
+    accrueProgress();
     if(infTime <= 0 && s.energy <= 0) return;
     var p = getPow(); s.score += p; if(infTime <= 0) s.energy--; ui(); save();
     var bounds = e.currentTarget.getBoundingClientRect();
@@ -780,12 +786,43 @@ function tap(e){
     el.style.left = (x - 15) + 'px'; el.style.top = (y - 20) + 'px';
     document.body.appendChild(el); setTimeout(function(){el.remove();}, 800);
 }
-var secTick = 0;
-setInterval(function(){
-    s.score += getInc();
-    if(infTime > 0){infTime--;} else{secTick++; if(secTick >= 10){secTick = 0; if(s.energy < s.maxE) s.energy = Math.min(s.maxE, s.energy + 1);}}
-    save(); ui(); updateWheelUI(); updateCupsUI(); updateSlotUI();
-}, 1000);
+function accrueProgress(now = Date.now()) {
+    const saved = readProgress(progressKey(s.user));
+    if (saved?.lastFarmAt > s.lastFarmAt) {
+        syncCooldowns();
+        s.lastFarmAt = saved.lastFarmAt;
+        s.energySeconds = saved.energySeconds || 0;
+        s.score = saved.score;
+        s.energy = saved.energy;
+        s.mine = saved.mine;
+    }
+
+    const elapsed = Math.floor((now - s.lastFarmAt) / 1000);
+    if (elapsed <= 0) return;
+
+    s.lastFarmAt += elapsed * 1000;
+    s.score += getInc() * elapsed;
+    const boostedSeconds = Math.min(infTime, elapsed);
+    infTime -= boostedSeconds;
+    const energySeconds = s.energySeconds + elapsed - boostedSeconds;
+    s.energy = Math.min(s.maxE, s.energy + Math.floor(energySeconds / 10));
+    s.energySeconds = energySeconds % 10;
+}
+
+function updateProgress() {
+    accrueProgress();
+    save();
+    ui();
+    updateWheelUI();
+    updateCupsUI();
+    updateSlotUI();
+}
+
+setInterval(updateProgress, 1000);
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updateProgress();
+});
+
 var fInt;
 function spawnCoin(){var c = document.getElementById('fly'); c.style.display = 'flex'; moveCoin(); fInt = setInterval(moveCoin, 650); setTimeout(function(){c.style.display = 'none'; clearInterval(fInt);}, 12000);}
 function moveCoin(){var c = document.getElementById('fly'); c.style.left = Math.max(10, Math.random() * (window.innerWidth - 110)) + 'px'; c.style.top = Math.max(60, Math.random() * (window.innerHeight - 110)) + 'px';}
@@ -795,11 +832,11 @@ function openShop(){document.getElementById('modal').style.display = 'flex'; sho
 function closeShop(){if(!spinning && cupState === 'idle' && !slotSpin) document.getElementById('modal').style.display = 'none';}
 function setTab(t){new Array('upg', 'mine', 'chr', 'luck', 'cups', 'slot').forEach(function(x){document.getElementById('t-' + x).classList.toggle('active', x === t); document.getElementById('list-' + x).style.display = x === t ? 'block' : 'none';}); if(t === 'luck') updateWheelUI(); if(t === 'cups') updateCupsUI(); if(t === 'slot') updateSlotUI();}
 function buyUpg(i){var u = s.upg[i]; if(s.score >= u.cost && !u.ok){s.score -= u.cost; u.ok = true; if(u.val > s.base) s.base = u.val; ui(); shop(); save();}}
-function buyMine(i){var m = s.mine[i]; if(s.score >= m.cost){s.score -= m.cost; m.lvl++; m.cost = Math.round(m.cost * 1.5); ui(); shop(); save();}}
+function buyMine(i){accrueProgress(); var m = s.mine[i]; if(s.score >= m.cost){s.score -= m.cost; m.lvl++; m.cost = Math.round(m.cost * 1.5); ui(); shop(); save();}}
 function buyChr(i){var c = s.chr[i]; if(!c.own && s.score >= c.c){s.score -= c.c; c.own = true;} if(c.own){s.cur = i; ui(); shop(); save();}}
 function openAuth(){document.getElementById('amodal').style.display = 'flex';}
 function closeAuth(){document.getElementById('amodal').style.display = 'none';}
-function login(){var nk = document.getElementById('nick').value.trim(), em = document.getElementById('email').value.trim(); if(!nk) return alert('Введи никнейм!'); if(em.indexOf('@gmail.com') === -1) return alert('Нужна почта @gmail.com'); save(); var existing = readProgress(progressKey(em)); s.user = em; s.promoUses = 0; s.newYearGifts = {}; if(existing) restoreProgress(existing, em); s.nick = nk; save(); localStorage.setItem('tap_u', em); ui(); closeAuth();}
+function login(){var nk = document.getElementById('nick').value.trim(), em = document.getElementById('email').value.trim(); if(!nk) return alert('Введи никнейм!'); if(em.indexOf('@gmail.com') === -1) return alert('Нужна почта @gmail.com'); save(); var existing = readProgress(progressKey(em)); s.user = em; s.promoUses = 0; s.newYearGifts = {}; if(existing) restoreProgress(existing, em); accrueProgress(); s.nick = nk; save(); localStorage.setItem('tap_u', em); ui(); closeAuth();}
 function ui(){
     document.getElementById('score').innerText = s.score; document.getElementById('pow').innerText = '+' + getPow(); document.getElementById('p-val').innerText = getInc();
     const promosLeft = Math.max(0, PROMO_LIMIT - s.promoUses);
