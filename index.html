@@ -366,7 +366,7 @@ const snowCrystals = [
 ];
 
 function drawSnowCrystal(ctx, particle, time) {
-    const radius = 2.5 + particle.depth ** 2.2 * 11;
+    const radius = 2.2 + particle.depth ** 2.2 * 9.8;
     const rotation = particle.phase + time * particle.spin;
     const perspective = 0.70 + 0.30 * Math.sin(time * 0.0011 + particle.phase) ** 2;
     ctx.save();
