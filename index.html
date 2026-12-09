@@ -194,7 +194,7 @@ body::before {
   font: inherit;
 }
 .look select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-#weather-canvas { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+#weather-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) { animation: 320ms ease both theme-out; }
   ::view-transition-new(root) { animation: 380ms ease both theme-in; }
@@ -456,12 +456,13 @@ function positionPiles() {
 function resetWeather() {
     cancelAnimationFrame(weatherFrame);
     lastWeatherTime = 0;
-    weatherWidth = window.innerWidth;
-    weatherHeight = window.innerHeight;
+    const bounds = weatherCanvas.getBoundingClientRect();
+    weatherWidth = bounds.width;
+    weatherHeight = bounds.height;
     weatherScale = Math.min(window.devicePixelRatio || 1, 3);
     weatherCanvas.width = Math.round(weatherWidth * weatherScale);
     weatherCanvas.height = Math.round(weatherHeight * weatherScale);
-    weatherContext.setTransform(weatherScale, 0, 0, weatherScale, 0, 0);
+    weatherContext.setTransform(weatherCanvas.width / weatherWidth, 0, 0, weatherCanvas.height / weatherHeight, 0, 0);
     positionPiles();
     const snow = weatherPicker.value === 'snow';
     const count = Math.round(Math.min(145, 38 + weatherWidth / 11));
