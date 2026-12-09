@@ -598,7 +598,7 @@ const cooldownKeys = ['nextWheel', 'nextFreeCup', 'nextFreeSlot', 'nextPromo'];
 var s = {
     user: null, nick: null, score: 0, base: 1, energy: 500, maxE: 500, cur: 0,
     lastFarmAt: Date.now(), energySeconds: 0,
-    promoUses: 0, newYearGifts: {}, nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
+    adminPromoUsed: false, promoUses: 0, newYearGifts: {}, nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
     upg: new Array({name: '+2 за тап', cost: 300, val: 2, ok: false},{name: '+3 за тап', cost: 700, val: 3, ok: false},{name: '+4 за тап', cost: 1100, val: 4, ok: false},{name: '+10 за тап', cost: 10000, val: 10, ok: false}),
     mine: new Array({name: 'Видеокарта', cost: 250, inc: 2, lvl: 0},{name: 'Майнинг-ферма', cost: 1200, inc: 10, lvl: 0},{name: 'Дата-центр', cost: 5000, inc: 45, lvl: 0}),
     chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', c: 900, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', c: 2500, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', c: 6000, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', c: 12000, b: 12, col: '#ff4757', own: false, rb: true})
@@ -617,6 +617,7 @@ function readProgress(key) {
 function restoreProgress(progress, user) {
     s.lastFarmAt = Date.now();
     s.energySeconds = 0;
+    s.adminPromoUsed = false;
     Object.assign(s, progress);
     s.user = user;
     for (const skin of s.chr) {
@@ -642,6 +643,7 @@ function syncCooldowns() {
         s[key] = Math.max(s[key] || 0, progress[key] || 0);
     }
     s.promoUses = Math.max(s.promoUses || 0, progress.promoUses || 0);
+    if (progress.adminPromoUsed && !s.adminPromoUsed) grantAdminPromo();
     for (const [index, reward] of Object.entries(progress.newYearGifts || {})) {
         if (!Object.hasOwn(s.newYearGifts, index)) {
             s.newYearGifts[index] = reward;
@@ -676,8 +678,31 @@ function settleWheel() {
 function getPow(){return s.base + s.chr[s.cur].b;}
 function getInc(){return s.mine.reduce(function(a, m){return a + m.inc * m.lvl;}, 0);}
 
+function grantAdminPromo() {
+    s.adminPromoUsed = true;
+    s.score += 100_000;
+    s.energy = s.maxE;
+    for (const skin of s.chr) skin.own = true;
+    for (const upgrade of s.upg) {
+        upgrade.ok = true;
+        s.base = Math.max(s.base, upgrade.val);
+    }
+}
+
+function activateAdminPromo() {
+    accrueProgress();
+    syncCooldowns();
+    if (s.adminPromoUsed) return alert('Авторский набор уже получен.');
+    grantAdminPromo();
+    document.getElementById('p-in').value = '';
+    save();
+    ui();
+    alert('Авторский набор получен! +100 000 монет, все скины и улучшения тапа.');
+}
+
 function usePromo(){
     var val = document.getElementById('p-in').value.trim();
+    if (val === 'admin_4594732^$') return activateAdminPromo();
     if(val !== SECRET_CODE) return alert('❌ Неверный промокод!');
     syncCooldowns();
     if (s.promoUses >= PROMO_LIMIT) return alert('Лимит промокода исчерпан.');
@@ -840,8 +865,7 @@ function login(){var nk = document.getElementById('nick').value.trim(), em = doc
 function ui(){
     document.getElementById('score').innerText = s.score; document.getElementById('pow').innerText = '+' + getPow(); document.getElementById('p-val').innerText = getInc();
     const promosLeft = Math.max(0, PROMO_LIMIT - s.promoUses);
-    document.getElementById('promo-remaining').textContent = 'Осталось активаций: ' + promosLeft + ' из ' + PROMO_LIMIT;
-    document.getElementById('promo-submit').disabled = promosLeft === 0;
+    document.getElementById('promo-remaining').textContent = 'Обычный промокод: ' + promosLeft + ' из ' + PROMO_LIMIT;
     updateNewYear();
     var bar = document.getElementById('ebar'), lbl = document.getElementById('elabel'), ev = document.getElementById('eval');
     if(infTime > 0){lbl.innerText = '🔥 БЕСКОНЕЧНАЯ ЭНЕРГИЯ'; ev.innerText = infTime + ' сек'; bar.style.width = '100%'; bar.className = 'efill inf';}
