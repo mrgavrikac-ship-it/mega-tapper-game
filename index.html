@@ -222,6 +222,7 @@ body::before {
   .gift[data-reveal] { animation: gift-reveal .32s ease-out; }
 }
 @keyframes gift-reveal { 45% { transform: scale(.91); } 75% { transform: scale(1.05); } }
+.credits { margin-top: 22px; color: var(--muted); font-size: 13px; text-align: center; }
 </style>
 </head>
 <body>
@@ -276,6 +277,7 @@ body::before {
       </form>
     </aside>
   </div>
+  <footer class="credits">авторы: MrGavrik &amp; ARSENIY</footer>
 </main>
 <div id="fly" onclick="catchCoin()">ПОЙМАЙ МЕНЯ!</div>
 <div class="modal" id="modal"><div class="win"><div class="mhead"><h3>🛒 Магазин</h3><button class="close" onclick="closeShop()">✕</button></div><div class="tabs"><button class="tab active" id="t-upg" onclick="setTab('upg')">⚡ Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">⛏️ Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">👑 Скины</button><button class="tab" id="t-luck" onclick="setTab('luck')">🎡 Колесо</button><button class="tab" id="t-cups" onclick="setTab('cups')">🥤 Напёрстки</button><button class="tab" id="t-slot" onclick="setTab('slot')">🎰 Слоты 777</button></div><div id="list-upg"></div><div id="list-mine" style="display:none"></div><div id="list-chr" style="display:none"></div><div id="list-luck" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:6px 0">ИСПЫТАЙ УДАЧУ!</h3><div id="w-timer" style="font-size:14px;color:#7bed9f;font-weight:bold;margin-bottom:8px">Готово!</div><div class="w-wrap"><div class="w-ptr">▼</div><div id="w-disc"></div></div><div style="font-size:11px;color:#ccc;margin-bottom:10px">🟢+500 | 🔴-200 | 🟠+1500 | ⚫-100 | 🔵+250 | 🟣-50</div><button class="buy" id="spin-btn" style="width:100%;padding:12px;font-size:16px" onclick="spinWheel()">КРУТИТЬ (1 раз в 24ч)</button></div><div id="list-cups" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:4px 0">🥤 НАПЁРСТКИ (СЛОЖНЫЙ)</h3><div id="c-status" style="font-size:13px;color:#7bed9f;margin-bottom:4px">Следи за монетой!</div><div class="cups-arena"><div class="cup-slot" id="cup-0" style="left:15px" onclick="pickCup(0)"><div class="cup-emoji" id="ce-0">🥤</div><div class="cup-coin" id="cc-0">🪙</div></div><div class="cup-slot" id="cup-1" style="left:110px" onclick="pickCup(1)"><div class="cup-emoji" id="ce-1">🥤</div><div class="cup-coin" id="cc-1">🪙</div></div><div class="cup-slot" id="cup-2" style="left:205px" onclick="pickCup(2)"><div class="cup-emoji" id="ce-2">🥤</div><div class="cup-coin" id="cc-2">🪙</div></div></div><div id="c-free-timer" style="font-size:12px;color:#aaa;margin-bottom:8px"></div><button class="buy" id="c-play-btn" style="width:100%;padding:12px;font-size:15px" onclick="startCups()">ИГРАТЬ БЕСПЛАТНО</button></div><div id="list-slot" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:4px 0">🎰 СЛОТЫ 777</h3><div id="sl-status" style="font-size:13px;color:#7bed9f">Выбей 3 одинаковых (x4) или 777 (x10)!</div><div class="slot-machine"><div class="reel" id="rl-0">7️⃣</div><div class="reel" id="rl-1">7️⃣</div><div class="reel" id="rl-2">7️⃣</div></div><div id="sl-timer" style="font-size:12px;color:#aaa;margin-bottom:8px"></div><button class="buy" id="sl-btn" style="width:100%;padding:12px;font-size:15px" onclick="playSlots()">КРУТИТЬ БЕСПЛАТНО</button></div></div></div>
@@ -591,7 +593,6 @@ function openGift(index) {
     giftButtons[index].dataset.reveal = '';
 }
 
-const CROWN_PRICE = 5000;
 const DAILY_COOLDOWN = 24 * 60 * 60 * 1000;
 const cooldownKeys = ['nextWheel', 'nextFreeCup', 'nextFreeSlot', 'nextPromo'];
 var s = {
@@ -599,8 +600,9 @@ var s = {
     promoUses: 0, newYearGifts: {}, nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
     upg: new Array({name: '+2 за тап', cost: 300, val: 2, ok: false},{name: '+3 за тап', cost: 700, val: 3, ok: false},{name: '+4 за тап', cost: 1100, val: 4, ok: false},{name: '+10 за тап', cost: 10000, val: 10, ok: false}),
     mine: new Array({name: 'Видеокарта', cost: 250, inc: 2, lvl: 0},{name: 'Майнинг-ферма', cost: 1200, inc: 10, lvl: 0},{name: 'Дата-центр', cost: 5000, inc: 45, lvl: 0}),
-    chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', c: 500, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', c: 1800, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', c: 2200, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', c: CROWN_PRICE, b: 12, col: '#ff4757', own: false, rb: true})
+    chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', c: 900, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', c: 2500, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', c: 6000, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', c: 12000, b: 12, col: '#ff4757', own: false, rb: true})
 };
+const skinPrices = new Map(s.chr.map(({ i, c }) => [i, c]));
 var infTime = 0, spinning = false, wDeg = 0, cupState = 'idle', winCup = 0, cupPrize = 500, cupPos = new Array(15, 110, 205), slotSpin = false;
 function progressKey(user) {
     return user ? 'tap_s_' + user : 'tap_s_guest';
@@ -614,7 +616,9 @@ function readProgress(key) {
 function restoreProgress(progress, user) {
     Object.assign(s, progress);
     s.user = user;
-    s.chr.find(character => character.i === '👑').c = CROWN_PRICE;
+    for (const skin of s.chr) {
+        skin.c = skinPrices.get(skin.i) ?? skin.c;
+    }
     settleWheel();
 }
 
