@@ -202,6 +202,26 @@ body::before {
 }
 @keyframes theme-out { to { opacity: 0; } }
 @keyframes theme-in { from { opacity: 0; } }
+.new-year-card { display: grid; gap: 8px; }
+.new-year-card p, #gift-status, #promo-remaining { margin: 0; color: var(--muted); font-size: 13px; }
+.new-year-card .buy { width: 100%; }
+.gift-dialog { color: var(--text); }
+.gift-dialog::backdrop { background: #070a12b8; backdrop-filter: blur(6px); }
+.gift-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.gift {
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 80%, var(--accent));
+  color: var(--text);
+  font-size: clamp(19px, 7vw, 34px);
+}
+.gift[data-opened] { background: var(--ink); color: var(--accent); font-size: clamp(15px, 4vw, 24px); font-weight: 800; }
+.gift:disabled { cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .gift[data-reveal] { animation: gift-reveal .32s ease-out; }
+}
+@keyframes gift-reveal { 45% { transform: scale(.91); } 75% { transform: scale(1.05); } }
 </style>
 </head>
 <body>
@@ -244,16 +264,29 @@ body::before {
           </select>
         </label>
       </section>
+      <section class="card new-year-card" aria-label="Новогодняя акция">
+        <button class="buy" id="new-year-button" type="button" aria-describedby="new-year-date" onclick="openNewYear()">🎁 С новым годом!</button>
+        <p id="new-year-date">1 января 2027 · по Москве</p>
+      </section>
       <form class="card promo-box" onsubmit="event.preventDefault(); usePromo()">
         <label for="p-in">Промокод</label>
         <input type="text" id="p-in" placeholder="Введите код">
-        <button type="submit">Активировать</button>
+        <button type="submit" id="promo-submit">Активировать</button>
+        <p id="promo-remaining"></p>
       </form>
     </aside>
   </div>
 </main>
 <div id="fly" onclick="catchCoin()">ПОЙМАЙ МЕНЯ!</div>
 <div class="modal" id="modal"><div class="win"><div class="mhead"><h3>🛒 Магазин</h3><button class="close" onclick="closeShop()">✕</button></div><div class="tabs"><button class="tab active" id="t-upg" onclick="setTab('upg')">⚡ Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">⛏️ Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">👑 Скины</button><button class="tab" id="t-luck" onclick="setTab('luck')">🎡 Колесо</button><button class="tab" id="t-cups" onclick="setTab('cups')">🥤 Напёрстки</button><button class="tab" id="t-slot" onclick="setTab('slot')">🎰 Слоты 777</button></div><div id="list-upg"></div><div id="list-mine" style="display:none"></div><div id="list-chr" style="display:none"></div><div id="list-luck" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:6px 0">ИСПЫТАЙ УДАЧУ!</h3><div id="w-timer" style="font-size:14px;color:#7bed9f;font-weight:bold;margin-bottom:8px">Готово!</div><div class="w-wrap"><div class="w-ptr">▼</div><div id="w-disc"></div></div><div style="font-size:11px;color:#ccc;margin-bottom:10px">🟢+500 | 🔴-200 | 🟠+1500 | ⚫-100 | 🔵+250 | 🟣-50</div><button class="buy" id="spin-btn" style="width:100%;padding:12px;font-size:16px" onclick="spinWheel()">КРУТИТЬ (1 раз в 24ч)</button></div><div id="list-cups" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:4px 0">🥤 НАПЁРСТКИ (СЛОЖНЫЙ)</h3><div id="c-status" style="font-size:13px;color:#7bed9f;margin-bottom:4px">Следи за монетой!</div><div class="cups-arena"><div class="cup-slot" id="cup-0" style="left:15px" onclick="pickCup(0)"><div class="cup-emoji" id="ce-0">🥤</div><div class="cup-coin" id="cc-0">🪙</div></div><div class="cup-slot" id="cup-1" style="left:110px" onclick="pickCup(1)"><div class="cup-emoji" id="ce-1">🥤</div><div class="cup-coin" id="cc-1">🪙</div></div><div class="cup-slot" id="cup-2" style="left:205px" onclick="pickCup(2)"><div class="cup-emoji" id="ce-2">🥤</div><div class="cup-coin" id="cc-2">🪙</div></div></div><div id="c-free-timer" style="font-size:12px;color:#aaa;margin-bottom:8px"></div><button class="buy" id="c-play-btn" style="width:100%;padding:12px;font-size:15px" onclick="startCups()">ИГРАТЬ БЕСПЛАТНО</button></div><div id="list-slot" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:4px 0">🎰 СЛОТЫ 777</h3><div id="sl-status" style="font-size:13px;color:#7bed9f">Выбей 3 одинаковых (x4) или 777 (x10)!</div><div class="slot-machine"><div class="reel" id="rl-0">7️⃣</div><div class="reel" id="rl-1">7️⃣</div><div class="reel" id="rl-2">7️⃣</div></div><div id="sl-timer" style="font-size:12px;color:#aaa;margin-bottom:8px"></div><button class="buy" id="sl-btn" style="width:100%;padding:12px;font-size:15px" onclick="playSlots()">КРУТИТЬ БЕСПЛАТНО</button></div></div></div>
+<dialog class="win gift-dialog" id="gift-dialog" aria-labelledby="gift-title">
+  <div class="mhead">
+    <h3 id="gift-title">С новым годом!</h3>
+    <form method="dialog"><button class="close" aria-label="Закрыть">✕</button></form>
+  </div>
+  <p id="gift-status" role="status">Выбери три подарка по очереди.</p>
+  <div class="gift-grid" id="gift-grid"></div>
+</dialog>
 <div class="modal" id="amodal"><div class="win"><div class="mhead"><h3>Локальный профиль</h3><button class="close" onclick="closeAuth()">✕</button></div><p style="font-size:13px;color:#ccc;margin:0">Придумай никнейм:</p><input type="text" id="nick" placeholder="Например: ProGamer"><p style="font-size:13px;color:#ccc;margin:0">Почта Gmail для локального сохранения:</p><input type="email" id="email" placeholder="example@gmail.com"><button class="buy" style="width:100%;padding:10px" onclick="login()">Создать и войти</button></div></div>
 <script>
 var SECRET_CODE = "ARS2027PROMO";
@@ -496,12 +529,74 @@ reducedMotion.addEventListener('change', resetWeather);
 resetWeather();
 
 
+const NEW_YEAR_START = Date.parse('2027-01-01T00:00:00+03:00');
+const NEW_YEAR_END = Date.parse('2027-01-02T00:00:00+03:00');
+const GIFT_LIMIT = 3;
+const PROMO_LIMIT = 3;
+const giftDialog = document.getElementById('gift-dialog');
+const giftButtons = Array.from({ length: 9 }, (_, index) => {
+    const button = document.createElement('button');
+    button.className = 'gift';
+    button.type = 'button';
+    button.addEventListener('click', () => openGift(index));
+    document.getElementById('gift-grid').appendChild(button);
+    return button;
+});
+
+function updateNewYear() {
+    const now = Date.now();
+    const active = now >= NEW_YEAR_START && now < NEW_YEAR_END;
+    const count = Object.keys(s.newYearGifts).length;
+    document.getElementById('new-year-button').disabled = !active;
+    document.getElementById('new-year-date').textContent = now >= NEW_YEAR_END
+        ? 'Акция завершилась'
+        : active ? 'Открыто подарков: ' + count + ' из ' + GIFT_LIMIT : '1 января 2027 · по Москве';
+    if (!giftDialog.open) return;
+
+    document.getElementById('gift-status').textContent = !active
+        ? 'Акция завершилась.'
+        : count === GIFT_LIMIT ? 'Все три подарка открыты!' : 'Открыто ' + count + ' из ' + GIFT_LIMIT + '. Выбери подарок.';
+    for (let i = 0; i < giftButtons.length; i++) {
+        const button = giftButtons[i];
+        const reward = s.newYearGifts[i];
+        if (reward) button.dataset.opened = '';
+        else delete button.dataset.opened;
+        button.textContent = reward ? '+' + reward : '🎁';
+        button.disabled = !active || Boolean(reward) || count >= GIFT_LIMIT;
+        button.setAttribute('aria-label', 'Подарок ' + (i + 1) + (reward ? ', +' + reward + ' монет' : ''));
+    }
+}
+
+function openNewYear() {
+    const now = Date.now();
+    if (now < NEW_YEAR_START || now >= NEW_YEAR_END) return;
+    syncCooldowns();
+    giftDialog.showModal();
+    updateNewYear();
+}
+
+function openGift(index) {
+    const now = Date.now();
+    if (!Number.isInteger(index) || index < 0 || index >= giftButtons.length ||
+        now < NEW_YEAR_START || now >= NEW_YEAR_END) return;
+    syncCooldowns();
+    if (Object.hasOwn(s.newYearGifts, index) || Object.keys(s.newYearGifts).length >= GIFT_LIMIT) return;
+
+    const reward = (2 + Math.floor(Math.random() * 9)) * 50;
+    s.newYearGifts[index] = reward;
+    s.score += reward;
+    save();
+    ui();
+    updateNewYear();
+    giftButtons[index].dataset.reveal = '';
+}
+
 const CROWN_PRICE = 5000;
 const DAILY_COOLDOWN = 24 * 60 * 60 * 1000;
 const cooldownKeys = ['nextWheel', 'nextFreeCup', 'nextFreeSlot', 'nextPromo'];
 var s = {
     user: null, nick: null, score: 0, base: 1, energy: 500, maxE: 500, cur: 0,
-    nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
+    promoUses: 0, newYearGifts: {}, nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
     upg: new Array({name: '+2 за тап', cost: 300, val: 2, ok: false},{name: '+3 за тап', cost: 700, val: 3, ok: false},{name: '+4 за тап', cost: 1100, val: 4, ok: false},{name: '+10 за тап', cost: 10000, val: 10, ok: false}),
     mine: new Array({name: 'Видеокарта', cost: 250, inc: 2, lvl: 0},{name: 'Майнинг-ферма', cost: 1200, inc: 10, lvl: 0},{name: 'Дата-центр', cost: 5000, inc: 45, lvl: 0}),
     chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', c: 500, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', c: 1800, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', c: 2200, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', c: CROWN_PRICE, b: 12, col: '#ff4757', own: false, rb: true})
@@ -537,6 +632,13 @@ function syncCooldowns() {
     for (const key of cooldownKeys) {
         s[key] = Math.max(s[key] || 0, progress[key] || 0);
     }
+    s.promoUses = Math.max(s.promoUses || 0, progress.promoUses || 0);
+    for (const [index, reward] of Object.entries(progress.newYearGifts || {})) {
+        if (!Object.hasOwn(s.newYearGifts, index)) {
+            s.newYearGifts[index] = reward;
+            s.score += reward;
+        }
+    }
 }
 
 function save(clearPendingWheel = false, newWheelPrize) {
@@ -569,8 +671,10 @@ function usePromo(){
     var val = document.getElementById('p-in').value.trim();
     if(val !== SECRET_CODE) return alert('❌ Неверный промокод!');
     syncCooldowns();
+    if (s.promoUses >= PROMO_LIMIT) return alert('Лимит промокода исчерпан.');
     var left = Math.ceil(((s.nextPromo || 0) - Date.now()) / 1000);
     if(left > 0){var m = Math.floor(left / 60), sec = left % 60; return alert('⏳ Промокод перезаряжается! Подожди ещё ' + m + ' мин ' + sec + ' сек.');}
+    s.promoUses++;
     s.nextPromo = Date.now() + 7200000; infTime = 30; document.getElementById('p-in').value = '';
     save(); ui(); alert('🔥 Промокод ARS2027PROMO принят! Бесконечная энергия на 30 секунд!');
 }
@@ -676,7 +780,7 @@ var secTick = 0;
 setInterval(function(){
     s.score += getInc();
     if(infTime > 0){infTime--;} else{secTick++; if(secTick >= 10){secTick = 0; if(s.energy < s.maxE) s.energy = Math.min(s.maxE, s.energy + 1);}}
-    ui(); updateWheelUI(); updateCupsUI(); updateSlotUI(); save();
+    save(); ui(); updateWheelUI(); updateCupsUI(); updateSlotUI();
 }, 1000);
 var fInt;
 function spawnCoin(){var c = document.getElementById('fly'); c.style.display = 'flex'; moveCoin(); fInt = setInterval(moveCoin, 650); setTimeout(function(){c.style.display = 'none'; clearInterval(fInt);}, 12000);}
@@ -691,9 +795,13 @@ function buyMine(i){var m = s.mine[i]; if(s.score >= m.cost){s.score -= m.cost; 
 function buyChr(i){var c = s.chr[i]; if(!c.own && s.score >= c.c){s.score -= c.c; c.own = true;} if(c.own){s.cur = i; ui(); shop(); save();}}
 function openAuth(){document.getElementById('amodal').style.display = 'flex';}
 function closeAuth(){document.getElementById('amodal').style.display = 'none';}
-function login(){var nk = document.getElementById('nick').value.trim(), em = document.getElementById('email').value.trim(); if(!nk) return alert('Введи никнейм!'); if(em.indexOf('@gmail.com') === -1) return alert('Нужна почта @gmail.com'); save(); var existing = readProgress(progressKey(em)); s.user = em; if(existing) restoreProgress(existing, em); s.nick = nk; save(); localStorage.setItem('tap_u', em); ui(); closeAuth();}
+function login(){var nk = document.getElementById('nick').value.trim(), em = document.getElementById('email').value.trim(); if(!nk) return alert('Введи никнейм!'); if(em.indexOf('@gmail.com') === -1) return alert('Нужна почта @gmail.com'); save(); var existing = readProgress(progressKey(em)); s.user = em; s.promoUses = 0; s.newYearGifts = {}; if(existing) restoreProgress(existing, em); s.nick = nk; save(); localStorage.setItem('tap_u', em); ui(); closeAuth();}
 function ui(){
     document.getElementById('score').innerText = s.score; document.getElementById('pow').innerText = '+' + getPow(); document.getElementById('p-val').innerText = getInc();
+    const promosLeft = Math.max(0, PROMO_LIMIT - s.promoUses);
+    document.getElementById('promo-remaining').textContent = 'Осталось активаций: ' + promosLeft + ' из ' + PROMO_LIMIT;
+    document.getElementById('promo-submit').disabled = promosLeft === 0;
+    updateNewYear();
     var bar = document.getElementById('ebar'), lbl = document.getElementById('elabel'), ev = document.getElementById('eval');
     if(infTime > 0){lbl.innerText = '🔥 БЕСКОНЕЧНАЯ ЭНЕРГИЯ'; ev.innerText = infTime + ' сек'; bar.style.width = '100%'; bar.className = 'efill inf';}
     else{lbl.innerText = '⚡ Энергия (+1 / 10с)'; ev.innerText = s.energy + ' / ' + s.maxE; bar.style.width = (s.energy / s.maxE * 100) + '%'; bar.className = 'efill';}
