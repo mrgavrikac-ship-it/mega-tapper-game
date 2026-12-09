@@ -495,26 +495,83 @@ reducedMotion.addEventListener('change', resetWeather);
 resetWeather();
 
 
+const CROWN_PRICE = 5000;
+const DAILY_COOLDOWN = 24 * 60 * 60 * 1000;
+const cooldownKeys = ['nextWheel', 'nextFreeCup', 'nextFreeSlot', 'nextPromo'];
 var s = {
     user: null, nick: null, score: 0, base: 1, energy: 500, maxE: 500, cur: 0,
     nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
     upg: new Array({name: '+2 за тап', cost: 300, val: 2, ok: false},{name: '+3 за тап', cost: 700, val: 3, ok: false},{name: '+4 за тап', cost: 1100, val: 4, ok: false},{name: '+10 за тап', cost: 10000, val: 10, ok: false}),
     mine: new Array({name: 'Видеокарта', cost: 250, inc: 2, lvl: 0},{name: 'Майнинг-ферма', cost: 1200, inc: 10, lvl: 0},{name: 'Дата-центр', cost: 5000, inc: 45, lvl: 0}),
-    chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', c: 500, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', c: 1800, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', c: 2200, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', c: 3300, b: 12, col: '#ff4757', own: false, rb: true})
+    chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', c: 500, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', c: 1800, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', c: 2200, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', c: CROWN_PRICE, b: 12, col: '#ff4757', own: false, rb: true})
 };
 var infTime = 0, spinning = false, wDeg = 0, cupState = 'idle', winCup = 0, cupPrize = 500, cupPos = new Array(15, 110, 205), slotSpin = false;
-function load(){var u = localStorage.getItem('tap_u'), d = localStorage.getItem(u ? 'tap_s_' + u : 'tap_s_guest'); if(d){var p = JSON.parse(d); for(var k in p) s[k] = p[k];} ui();}
-function save(){localStorage.setItem(s.user ? 'tap_s_' + s.user : 'tap_s_guest', JSON.stringify(s));}
+function progressKey(user) {
+    return user ? 'tap_s_' + user : 'tap_s_guest';
+}
+
+function readProgress(key) {
+    const data = localStorage.getItem(key);
+    return data ? JSON.parse(data) : null;
+}
+
+function restoreProgress(progress, user) {
+    Object.assign(s, progress);
+    s.user = user;
+    s.chr.find(character => character.i === '👑').c = CROWN_PRICE;
+    settleWheel();
+}
+
+function load() {
+    const user = localStorage.getItem('tap_u');
+    const progress = readProgress(progressKey(user));
+    if (progress) restoreProgress(progress, user);
+    s.user = user;
+    ui();
+}
+
+function syncCooldowns() {
+    const progress = readProgress(progressKey(s.user));
+    if (!progress) return;
+    for (const key of cooldownKeys) {
+        s[key] = Math.max(s[key] || 0, progress[key] || 0);
+    }
+}
+
+function save(clearPendingWheel = false, newWheelPrize) {
+    syncCooldowns();
+    const key = progressKey(s.user);
+    const savedPrize = readProgress(key)?.pendingWheelPrize;
+    const progress = { ...s };
+    delete progress.pendingWheelPrize;
+    if (!clearPendingWheel && typeof savedPrize === 'number') progress.pendingWheelPrize = savedPrize;
+    if (typeof newWheelPrize === 'number') progress.pendingWheelPrize = newWheelPrize;
+    localStorage.setItem(key, JSON.stringify(progress));
+}
+
+function settleWheel() {
+    if (typeof s.pendingWheelPrize !== 'number') return;
+    const saved = readProgress(progressKey(s.user));
+    delete s.pendingWheelPrize;
+    if (typeof saved?.pendingWheelPrize !== 'number') {
+        if (saved) s.score = saved.score;
+        return;
+    }
+    s.score = Math.max(0, s.score + saved.pendingWheelPrize);
+    save(true);
+}
+
 function getPow(){return s.base + s.chr[s.cur].b;}
 function getInc(){return s.mine.reduce(function(a, m){return a + m.inc * m.lvl;}, 0);}
 
 function usePromo(){
     var val = document.getElementById('p-in').value.trim();
     if(val !== SECRET_CODE) return alert('❌ Неверный промокод!');
+    syncCooldowns();
     var left = Math.ceil(((s.nextPromo || 0) - Date.now()) / 1000);
     if(left > 0){var m = Math.floor(left / 60), sec = left % 60; return alert('⏳ Промокод перезаряжается! Подожди ещё ' + m + ' мин ' + sec + ' сек.');}
     s.nextPromo = Date.now() + 7200000; infTime = 30; document.getElementById('p-in').value = '';
-    alert('🔥 Промокод ARS2027PROMO принят! Бесконечная энергия на 30 секунд!'); ui(); save();
+    save(); ui(); alert('🔥 Промокод ARS2027PROMO принят! Бесконечная энергия на 30 секунд!');
 }
 function fmtTime(sec){var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), sc = sec % 60; return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m) + ':' + (sc < 10 ? '0' + sc : sc);}
 function updateWheelUI(){
@@ -523,15 +580,19 @@ function updateWheelUI(){
     else{tEl.style.color = '#7bed9f'; tEl.innerText = 'Доступно! Крути прямо сейчас!'; btn.disabled = spinning;}
 }
 function spinWheel(){
+    syncCooldowns();
     if(Date.now() < (s.nextWheel || 0) || spinning) return;
     spinning = true; document.getElementById('spin-btn').disabled = true;
     var idx = Math.floor(Math.random() * 6), target = 360 - (idx * 60 + 30);
     wDeg += (360 * 5) + ((target - (wDeg % 360) + 360) % 360);
+    var prizes = [500, -200, 1500, -100, 250, -50], win = prizes[idx];
+    s.nextWheel = Date.now() + DAILY_COOLDOWN;
+    s.pendingWheelPrize = win;
+    save(false, win);
     document.getElementById('w-disc').style.transform = 'rotate(' + wDeg + 'deg)';
     setTimeout(function(){
-        spinning = false; s.nextWheel = Date.now() + 86400000;
-        var prizes = new Array(500, -200, 1500, -100, 250, -50), win = prizes[idx];
-        s.score = Math.max(0, s.score + win);
+        spinning = false;
+        settleWheel();
         if(win > 0) alert('🎉 Поздравляем! Ты выиграл +' + win + ' баллов!'); else alert('😢 Не повезло! Ты потерял ' + Math.abs(win) + ' баллов!');
         ui(); updateWheelUI(); save();
     }, 4100);
@@ -543,9 +604,10 @@ function updateCupsUI(){
     else{var cost = s.cupCost || 150; ft.innerText = 'Бесплатная попытка через: ' + fmtTime(left) + ' | Приз: +' + (cost * 2) + ' $'; btn.innerText = 'КУПИТЬ ПОПЫТКУ (' + cost + ' $)'; btn.disabled = (s.score < cost);}
 }
 function startCups(){
+    syncCooldowns();
     if(cupState !== 'idle') return;
     var isFree = Date.now() >= (s.nextFreeCup || 0), cost = s.cupCost || 150;
-    if(isFree){s.nextFreeCup = Date.now() + 86400000; cupPrize = 500;}
+    if(isFree){s.nextFreeCup = Date.now() + DAILY_COOLDOWN; cupPrize = 500;}
     else{if(s.score < cost) return; s.score -= cost; cupPrize = cost * 2; s.cupCost = cost + 150;}
     ui(); save(); cupState = 'shuffle'; updateCupsUI();
     for(var i = 0; i < 3; i++){document.getElementById('ce-' + i).style.transform = 'translateY(0)'; document.getElementById('cc-' + i).style.display = 'none';}
@@ -579,9 +641,10 @@ function updateSlotUI(){
     else{var cost = s.slotCost || 200; st.innerText = 'Бесплатная игра через: ' + fmtTime(left); btn.innerText = 'КРУТИТЬ ЗА ' + cost + ' $'; btn.disabled = (s.score < cost);}
 }
 function playSlots(){
+    syncCooldowns();
     if(slotSpin) return;
     var isFree = Date.now() >= (s.nextFreeSlot || 0), cost = s.slotCost || 200, bet = isFree ? 200 : cost;
-    if(isFree){s.nextFreeSlot = Date.now() + 86400000;} else{if(s.score < cost) return; s.score -= cost; s.slotCost = cost + 200;}
+    if(isFree){s.nextFreeSlot = Date.now() + DAILY_COOLDOWN;} else{if(s.score < cost) return; s.score -= cost; s.slotCost = cost + 200;}
     slotSpin = true; ui(); updateSlotUI(); save();
     document.getElementById('sl-status').style.color = '#ffd700'; document.getElementById('sl-status').innerText = 'Барабаны крутятся...';
     var syms = new Array('🍒', '🍋', '💎', '7️⃣'), ticks = 0, res = new Array('7️⃣', '7️⃣', '7️⃣');
@@ -627,7 +690,7 @@ function buyMine(i){var m = s.mine[i]; if(s.score >= m.cost){s.score -= m.cost; 
 function buyChr(i){var c = s.chr[i]; if(!c.own && s.score >= c.c){s.score -= c.c; c.own = true;} if(c.own){s.cur = i; ui(); shop(); save();}}
 function openAuth(){document.getElementById('amodal').style.display = 'flex';}
 function closeAuth(){document.getElementById('amodal').style.display = 'none';}
-function login(){var nk = document.getElementById('nick').value.trim(), em = document.getElementById('email').value.trim(); if(!nk) return alert('Введи никнейм!'); if(em.indexOf('@gmail.com') === -1) return alert('Нужна почта @gmail.com'); s.nick = nk; s.user = em; localStorage.setItem('tap_u', em); save(); ui(); closeAuth();}
+function login(){var nk = document.getElementById('nick').value.trim(), em = document.getElementById('email').value.trim(); if(!nk) return alert('Введи никнейм!'); if(em.indexOf('@gmail.com') === -1) return alert('Нужна почта @gmail.com'); save(); var existing = readProgress(progressKey(em)); s.user = em; if(existing) restoreProgress(existing, em); s.nick = nk; save(); localStorage.setItem('tap_u', em); ui(); closeAuth();}
 function ui(){
     document.getElementById('score').innerText = s.score; document.getElementById('pow').innerText = '+' + getPow(); document.getElementById('p-val').innerText = getInc();
     var bar = document.getElementById('ebar'), lbl = document.getElementById('elabel'), ev = document.getElementById('eval');
