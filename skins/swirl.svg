@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+  <defs>
+    <linearGradient id="body" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#d99b79"/><stop offset=".48" stop-color="#9d5b48"/><stop offset="1" stop-color="#673641"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+    @keyframes blink { 0%, 46%, 51%, 100% { transform: scaleY(1); } 48%, 49% { transform: scaleY(.12); } }
+    @media (prefers-reduced-motion: reduce) { .eyes { animation: none; } }
+  </style>
+  <path d="M16 105c0-10 9-21 21-23-9-12 0-25 14-28-4-11 12-21 23-25 11-4 13-10 13-17 19 11 20 30 11 43 15 4 21 15 14 25 12 3 18 12 18 23 0 15-12 23-28 23H42c-15 0-26-8-26-21Z" fill="url(#body)" stroke="#412428" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M34 99c5-8 12-10 23-10m-7-16c3-6 8-9 18-10m1-16c4-5 11-6 16-11" fill="none" stroke="#f3ad88" opacity=".72" stroke-width="5" stroke-linecap="round"/>
+  <g class="eyes" fill="#fff1d8"><ellipse cx="57" cy="88" rx="8" ry="10"/><ellipse cx="87" cy="88" rx="8" ry="10"/><g fill="#3e2830"><circle cx="58" cy="89" r="4"/><circle cx="88" cy="89" r="4"/></g></g>
+  <path d="M63 106q9 9 18 0" stroke="#42242a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+</svg>

@@ -1,15 +1,10 @@
 #winter-intro {
-  height: 188svh;
-  --copy-opacity: 1;
-  --tree-opacity: 0;
-  --tree-lift: 75svh;
   --winter-heading-font: Georgia, 'Times New Roman', serif;
   position: relative;
   color: #f5fcff;
 }
 .intro-scene {
-  position: sticky;
-  top: 0;
+  position: relative;
   height: 100svh;
   overflow: clip;
   isolation: isolate;
@@ -46,8 +41,7 @@
   top: 44%;
   padding: 0 18px;
   text-align: center;
-  opacity: var(--copy-opacity);
-  transform: translateY(calc(-50% + var(--copy-lift, 0px)));
+  transform: translateY(-50%);
 }
 .intro-copy h1 {
   margin: 0;
@@ -76,8 +70,7 @@
   bottom: 7%;
   width: min(92%, 720px);
   height: min(82%, 760px);
-  opacity: var(--tree-opacity);
-  transform: translate(-50%, var(--tree-lift));
+  transform: translateX(-50%);
 }
 .intro-tree canvas { display: block; width: 100%; height: 100%; }
 .tree-gifts { position: absolute; inset: 0; }
@@ -191,7 +184,6 @@
 .tree-backdrop {
   position: absolute;
   inset: 8% 0 auto;
-  opacity: var(--tree-opacity);
   z-index: -1;
   margin: 0;
   text-align: center;
@@ -236,7 +228,7 @@
 .advent-caption h2 { margin: 0; font: 400 clamp(1.8rem, 4vw, 3.2rem)/1 var(--winter-heading-font); }
 .advent-caption h2:focus { outline: none; }
 #advent-door-note { color: #edf9f9; margin: 10px 0; line-height: 1.4; }
-#advent-buy {
+#advent-buy, #advent-promo {
   color: #deffed;
   font-weight: 650;
   padding: 0;
@@ -276,12 +268,11 @@
 #lobby-play[hidden], #lobby-auth[hidden], #welcome-name[hidden] { display: none; }
 .intro-actions a { text-decoration: none; }
 #intro-title:focus { outline: 0; }
-#tree-scene { position: absolute; top: calc(100% - 100svh); }
-#tree-scene:focus { outline: none; }
+#tree-scene { position: absolute; inset: 0 auto auto 0; }
 .tree-nav {
   position: absolute;
   z-index: 5;
-  top: max(12px, env(safe-area-inset-top));
+  bottom: max(12px, env(safe-area-inset-bottom));
   left: 12px;
   right: 12px;
   display: flex;
@@ -307,30 +298,13 @@
   inset: 8% 0 0;
   z-index: -1;
   pointer-events: none;
-  opacity: var(--tree-opacity);
   background: radial-gradient(ellipse at 50% 63%, #54d5a144, transparent 52%),
               radial-gradient(ellipse at 50% 96%, #ffc46a24, transparent 24%);
 }
-.scroll-cue {
-  position: absolute;
-  inset: auto 0 max(20px, env(safe-area-inset-bottom));
-  z-index: 2;
-  margin: 0;
-  color: #c3dce7;
-  font-size: 13px;
-  text-align: center;
-  pointer-events: none;
-  transition: opacity .22s;
-}
-.scroll-cue span { display: block; font-size: 19px; }
-.has-scrolled .scroll-cue { opacity: 0; }
 .tree-gift[aria-current="true"] {
   outline: 2px solid #ffe3a0;
   outline-offset: 3px;
   filter: drop-shadow(0 0 8px #ffc765eb);
-}
-@media (prefers-reduced-motion: reduce) {
-  .scroll-cue { transition: none; }
 }
 .lobby-music {
   position: absolute;
@@ -346,3 +320,47 @@
 }
 .music-toggle[aria-pressed="false"] { opacity: .68; }
 .lobby-music:focus-visible { outline: 2px solid #c1ffe0; outline-offset: 3px; }
+#winter-intro[data-screen="tree"] .intro-copy,
+#winter-intro[data-screen="lobby"] .intro-tree,
+#winter-intro[data-screen="lobby"] .tree-light,
+#winter-intro[data-screen="lobby"] .tree-backdrop,
+#winter-intro[data-screen="lobby"] .tree-nav,
+#winter-intro[data-screen="lobby"] .tree-passes { display: none; }
+.tree-back {
+  border: 1px solid #c0eaff51;
+  border-radius: 999px;
+  background: #123041;
+  padding: 9px 16px;
+  text-decoration: none;
+}
+@media (max-width: 849px) {
+  .advent-caption, .advent-caption[data-side="left"] { bottom: max(58px, calc(env(safe-area-inset-bottom) + 48px)); }
+}
+.tree-passes {
+  position: absolute;
+  z-index: 6;
+  top: max(52px, calc(env(safe-area-inset-top) + 50px));
+  left: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.tree-passes button {
+  border: 1px solid #c0eaff42;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: #102232;
+  color: #e6f3fb;
+  font-size: clamp(10px, 2.9vw, 13px);
+}
+.tree-passes button[aria-pressed="true"] {
+  border-color: #c1ffe0;
+  background: #bcebd9;
+  color: #10272a;
+}
+#winter-intro[data-screen="tree"] .tree-backdrop { top: 14%; }
+@media (min-width: 850px) {
+  .tree-passes { top: max(14px, env(safe-area-inset-top)); left: 120px; right: 120px; }
+}

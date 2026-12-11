@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+  <defs>
+    <linearGradient id="body" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#d9a075"/><stop offset=".48" stop-color="#a76a50"/><stop offset="1" stop-color="#733c39"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+    @keyframes blink { 0%, 46%, 51%, 100% { transform: scaleY(1); } 48%, 49% { transform: scaleY(.12); } }
+    @media (prefers-reduced-motion: reduce) { .eyes { animation: none; } }
+  </style>
+  <g stroke="#432626" stroke-width="5"><circle cx="28" cy="68" r="19" fill="#bd7f63"/><circle cx="116" cy="68" r="19" fill="#bd7f63"/></g>
+  <g fill="#edb58e"><circle cx="28" cy="68" r="10"/><circle cx="116" cy="68" r="10"/></g>
+  <path d="M28 73c0-23 15-43 39-46-5-3-6-8-3-14 8 7 14 8 20 3 0 6-2 10-4 12 23 5 36 22 36 45 0 29-20 48-44 48S28 102 28 73Z" fill="url(#body)" stroke="#432626" stroke-width="5"/>
+  <path d="M40 79c0-16 14-23 25-16l7 4 7-4c11-7 25 0 25 16 0 19-14 29-32 29s-32-10-32-29Z" fill="#f5cc9d"/>
+  <g class="eyes" fill="#3c2426"><ellipse cx="56" cy="75" rx="4" ry="6"/><ellipse cx="88" cy="75" rx="4" ry="6"/></g>
+  <path d="M65 92q7 7 14 0" stroke="#533029" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <path d="M47 48q7-7 14-8" stroke="#f8c198" opacity=".75" fill="none" stroke-width="5" stroke-linecap="round"/>
+</svg>

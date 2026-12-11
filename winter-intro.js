@@ -2,8 +2,6 @@
     const intro = document.getElementById('winter-intro');
     const scene = intro.querySelector('.intro-scene');
     const tree = intro.querySelector('.intro-tree');
-    const copy = intro.querySelector('.intro-copy');
-    const treeAnchor = document.getElementById('tree-scene');
     const canvas = tree.querySelector('canvas');
     const context = canvas.getContext('2d');
     const game = document.getElementById('tap');
@@ -99,18 +97,14 @@
     let previousDraw = -Infinity;
     let active = false;
     let angle = .42;
-    let scrollRange = 1;
-    let treeVisible = false;
-    let scrollDirty = true;
+
     let focusTurn = null;
     let selectedGift = null;
     let focusTimer = 0;
     const clamp = value => Math.max(0, Math.min(1, value));
 
     function resize() {
-        if (intro.hidden) return;
-        scrollRange = Math.max(1, intro.offsetHeight - scene.offsetHeight);
-        scrollDirty = true;
+        if (!active) return;
         const bounds = canvas.getBoundingClientRect();
         const ratio = Math.min(devicePixelRatio || 1, 1.5);
         width = bounds.width;
@@ -274,24 +268,7 @@
     function render(time) {
         frame = 0;
         if (!active || document.hidden) return;
-        if (scrollDirty) {
-            scrollDirty = false;
-            const progress = clamp(scrollY / scrollRange);
-            const rise = clamp((progress - .05) / .95);
-            const eased = rise * rise * (3 - 2 * rise);
-            const steady = motion.matches;
-            intro.style.setProperty('--copy-opacity', steady ? Number(progress < .5) : 1 - clamp(progress / .50) ** 1.45);
-            intro.style.setProperty('--copy-lift', (steady ? 0 : -eased * 74) + 'px');
-            intro.style.setProperty('--tree-opacity', steady ? Number(progress >= .5) : clamp((progress - .09) / .57));
-            intro.style.setProperty('--tree-lift', (steady ? 0 : (1 - eased) * scene.offsetHeight * .75) + 'px');
-            copy.inert = progress >= .55;
-            tree.inert = progress < .62;
-            treeVisible = progress >= (steady ? .5 : .12);
-            if (tree.inert && selectedGift) closeGift(false);
-            intro.classList.toggle('has-scrolled', progress > .06);
-            if (!treeVisible) previousDraw = -Infinity;
-        }
-        if (treeVisible && time - previousDraw >= 38) {
+        if (time - previousDraw >= 38) {
             if (focusTurn) {
                 const progress = clamp((time - focusTurn.start) / 850);
                 angle = focusTurn.from + focusTurn.distance * (1 - (1 - progress) ** 3);
@@ -301,7 +278,7 @@
             previousDraw = time;
             drawTree();
         }
-        if (treeVisible && !motion.matches) schedule();
+        if (!motion.matches) schedule();
     }
 
     function schedule() {
@@ -309,11 +286,6 @@
     }
 
     new ResizeObserver(resize).observe(scene);
-    window.addEventListener('scroll', () => {
-        if (!active) return;
-        scrollDirty = true;
-        schedule();
-    }, { passive: true });
     document.addEventListener('visibilitychange', () => {
         previousDraw = -Infinity;
         schedule();
@@ -376,21 +348,24 @@
     function showScreen(focus = false) {
         const playing = location.hash === '#tap';
         const onTree = location.hash === '#tree-scene';
-        active = !playing;
+        active = onTree;
         previousDraw = -Infinity;
         closeGift(false);
-        if (playing && frame) {
+        if (!onTree && frame) {
             cancelAnimationFrame(frame);
             frame = 0;
         }
+        hideFlyingCoin();
         game.hidden = !playing;
         intro.hidden = playing;
-        if (!playing) resize();
-        scrollTo(0, onTree ? scrollRange : 0);
-        scrollDirty = true;
+        intro.dataset.screen = onTree ? 'tree' : 'lobby';
+        intro.setAttribute('aria-label', onTree ? 'Новогодняя ёлка' : 'Лобби Tap Happens');
+        tree.inert = !onTree;
+        if (onTree) resize();
+        scrollTo(0, 0);
         schedule();
         if (focus) {
-            const target = playing ? game : onTree ? treeAnchor : document.getElementById('intro-title');
+            const target = playing ? game : onTree ? document.querySelector('.tree-back') : document.getElementById('intro-title');
             target.focus({ preventScroll: true });
         }
     }

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+  <defs>
+    <linearGradient id="body" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff2a1"/><stop offset=".48" stop-color="#f4b032"/><stop offset="1" stop-color="#d47a24"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+    @keyframes blink { 0%, 46%, 51%, 100% { transform: scaleY(1); } 48%, 49% { transform: scaleY(.12); } }
+    @media (prefers-reduced-motion: reduce) { .eyes { animation: none; } }
+  </style>
+  <circle cx="72" cy="72" r="52" fill="#9e5326" stroke="#402620" stroke-width="5"/>
+  <circle cx="68" cy="70" r="46" fill="url(#body)" stroke="#fff0a2" stroke-width="4"/>
+  <circle cx="68" cy="70" r="36" fill="none" stroke="#98622e" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="2 4"/>
+  <path d="M28 53Q39 33 57 30" fill="none" stroke="#fff7ca" stroke-width="5" stroke-linecap="round"/>
+  <g class="eyes" fill="#2d6954"><path d="M53 57l4 7 8 2-6 5 1 8-7-4-7 4 1-8-6-5 8-2Z"/><path d="M82 57l4 7 8 2-6 5 1 8-7-4-7 4 1-8-6-5 8-2Z"/></g>
+  <path d="M56 89q12 12 24 0" stroke="#523328" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M115 24v22m-11-11h22M29 96v14m-7-7h14" stroke="#f9f3bd" stroke-width="3" stroke-linecap="round"/>
+</svg>

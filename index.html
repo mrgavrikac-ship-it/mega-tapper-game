@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap Happens</title>
 <meta name="theme-color" content="#101827">
-<link rel="stylesheet" href="winter-intro.css?v=music">
+<link rel="stylesheet" href="winter-intro.css?v=music-lobby">
 <link rel="icon" href="tap-happens.svg" type="image/svg+xml">
 <style>
 .rb{animation:rb 2s linear infinite;display:inline-block}
@@ -112,6 +112,8 @@ button:not(:disabled):hover { filter: brightness(1.10); }
 .win { width: min(100%, 520px); padding: clamp(12px, 4vw, 24px); max-height: 90dvh; }
 .mhead h3 { margin: 0; font-size: 22px; }
 .close { width: 36px; height: 36px; padding: 0; }
+.shop-games[hidden] { display: none; }
+.shop-games { margin: 12px 0; }
 .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .tab { padding-inline: 3px; font-size: 12px; }
 .item { background: #202737; border: 1px solid var(--line); }
@@ -249,11 +251,12 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 #logout { margin-top: 10px; max-width: 100%; }
 #promo-feedback:empty { display: none; }
 #fly { transition: left .22s ease, top .22s ease; }
-.games-menu { margin-top: 10px; }
-.games-menu summary { cursor: pointer; border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; font-weight: 700; }
-.games-menu div { display: grid; gap: 6px; padding-top: 6px; }
-.games-menu .tab { text-align: left; }
-#char img { width: 1.2em; height: 1.2em; display: block; }
+.tap #char { display: grid; place-items: center; }
+#char img { width: 1.4em; height: 1.4em; display: block; filter: drop-shadow(0 5px 4px #26351f50); }
+@media (prefers-reduced-motion: no-preference) {
+  #char .skin-sprite { animation: skin-breathe 3.3s ease-in-out infinite alternate; }
+}
+@keyframes skin-breathe { to { transform: translateY(-4px) rotate(2deg); } }
 .item img { width: 30px; height: 30px; }
 .holiday-nickname { text-shadow: 0 0 8px #a0ddff; }
 @media (prefers-reduced-motion: reduce) { .rb { animation: none; } }
@@ -287,7 +290,6 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <a href="#tap">К игре</a>
       </div>
     </div>
-    <p class="scroll-cue" aria-hidden="true">Листай к ёлке <span>↓</span></p>
     <p class="tree-backdrop" aria-hidden="true">Новогодняя<br>ёлка</p>
     <div class="intro-tree" inert>
       <canvas aria-hidden="true"></canvas>
@@ -308,8 +310,15 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <h2 id="advent-door-title" tabindex="-1"></h2>
       <p id="advent-door-note" role="status"></p>
       <button id="advent-buy" type="button" hidden>Забрать</button>
+      <button id="advent-promo" type="button" hidden>Ввести промокод</button>
     </section>
+    <div class="tree-passes" role="group" aria-label="Пропуск Snow Pass">
+      <button type="button" data-winter-track="0" aria-pressed="true">Snow Pass</button>
+      <button type="button" data-winter-track="1" aria-pressed="false">Mega Snow Pass</button>
+      <button type="button" data-winter-track="2" aria-pressed="false">Mega Snow Pass Plus</button>
+    </div>
     <nav class="tree-nav" aria-label="Новогодняя ёлка">
+      <a class="intro-link tree-back" href="#tap">В игру</a>
       <button class="intro-link winter-holiday" id="new-year-button" type="button" onclick="openNewYear()" hidden>Подарки 1 января</button>
     </nav>
   </div>
@@ -326,7 +335,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <div class="balance-label">Баланс</div>
       <div class="score"><span class="coin" aria-hidden="true">$</span><span id="score">0</span></div>
       <div class="info">Сила тапа <b id="pow">+1</b></div>
-      <button class="tap" type="button" onclick="tap(event)" aria-label="Заработать монеты"><span id="char" aria-hidden="true">🙂</span></button>
+      <button class="tap" type="button" onclick="tap(event)" aria-label="Заработать монеты"><span id="char" aria-hidden="true"></span></button>
 
       <div class="ewrap">
         <div class="etext"><span id="elabel">Энергия</span><span id="eval">500 / 500</span></div>
@@ -338,17 +347,13 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <div class="stat"><span class="stat-label">Доход в секунду</span><strong class="stat-value">+<span id="p-val">0</span></strong></div>
         <button class="sbtn" onclick="openShop()">Магазин</button>
         <a class="event-link" href="#tree-scene">Новогодняя ёлка</a>
-        <details class="games-menu">
-          <summary>Игры</summary>
-          <div><button class="tab" onclick="openShop('luck')">Колесо удачи</button><button class="tab" onclick="openShop('cups')">Напёрстки</button><button class="tab" onclick="openShop('slot')">Слоты 777</button></div>
-        </details>
       </section>
     </aside>
   </div>
   <footer class="credits">Авторы: MRGAVRIK &amp; ARSENIY</footer>
 </main>
 <button id="fly" type="button" onclick="catchCoin()">ПОЙМАЙ МЕНЯ!</button>
-<div class="modal" id="modal"><div class="win"><div class="mhead"><h3>Магазин</h3><button class="close" onclick="closeShop()">✕</button></div><div class="tabs"><button class="tab active" id="t-upg" onclick="setTab('upg')">Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button><button class="tab" id="t-luck" onclick="setTab('luck')">Колесо</button><button class="tab" id="t-cups" onclick="setTab('cups')">Напёрстки</button><button class="tab" id="t-slot" onclick="setTab('slot')">Слоты 777</button></div><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
+<div class="modal" id="modal"><div class="win"><div class="mhead"><h3>Магазин</h3><button class="close" onclick="closeShop()">✕</button></div><div class="tabs"><button class="tab active" id="t-upg" onclick="setTab('upg')">Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button><button class="tab" id="t-games" onclick="setTab('games')">Игры</button></div><div id="shop-games" class="tabs shop-games" hidden aria-label="Выбор игры"><button class="tab" id="t-luck" onclick="setTab('luck')">Колесо</button><button class="tab" id="t-cups" onclick="setTab('cups')">Напёрстки</button><button class="tab" id="t-slot" onclick="setTab('slot')">Слоты 777</button></div><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
         <label for="p-in">Промокод</label>
         <input type="text" id="p-in" placeholder="Введите код">
         <button type="submit" id="promo-submit">Активировать</button>
@@ -666,6 +671,7 @@ function winterGiftAvailable(track, day, now) {
 const adventDoor = document.getElementById('advent-door');
 const adventDoorNote = document.getElementById('advent-door-note');
 const adventBuy = document.getElementById('advent-buy');
+const adventPromo = document.getElementById('advent-promo');
 let adventDay = 0;
 let adventTrack = 0;
 
@@ -674,11 +680,20 @@ adventBuy.addEventListener('click', () => {
     claimWinterGift(adventTrack, adventDay);
 });
 
+adventPromo.addEventListener('click', () => {
+    location.hash = 'tap';
+    openShop('promo');
+});
+
+const passButtons = Array.from(document.querySelectorAll('[data-winter-track]'));
+passButtons.forEach((button, track) => button.addEventListener('click', () => {
+    adventTrack = track;
+    passButtons.forEach((option, index) => option.setAttribute('aria-pressed', String(index === track)));
+    updateAdventDoor(Date.now());
+}));
+
 function openAdventDoor(day, side) {
     adventDay = day - 1;
-    const tracks = winterTracks.slice(0, s.winterAccess + 1);
-    const unclaimed = tracks.findLastIndex((_, track) => !s.winterGifts[track + '-' + adventDay]);
-    adventTrack = unclaimed >= 0 ? unclaimed : tracks.length - 1;
     adventDoor.dataset.side = side;
     const title = document.getElementById('advent-door-title');
     title.textContent = 'Подарок №' + day;
@@ -691,15 +706,18 @@ function updateAdventDoor(now) {
     if (adventDoor.hidden) return;
     const release = WINTER_START + adventDay * WINTER_DAY;
     const claimed = Boolean(s.winterGifts[adventTrack + '-' + adventDay]);
+    const locked = s.winterAccess < adventTrack;
     const reward = winterTracks[adventTrack].rewards[adventDay].toLocaleString('ru-RU');
     const hasSkin = adventTrack === 2 && adventDay === 9;
     const contents = reward + ' монет' + (hasSkin ? ' и скин Ultra' : '');
     const message = claimed ? 'Получено: ' + contents
         : now < release ? contents + ' · ' + (adventDay + 15) + ' декабря, 00:00 МСК'
-        : now >= WINTER_END ? 'Сбор подарков завершился' : contents;
+        : now >= WINTER_END ? 'Сбор подарков завершился'
+        : locked ? contents + ' · нужен ' + winterTracks[adventTrack].name : contents;
     if (adventDoorNote.textContent !== message) adventDoorNote.textContent = message;
     adventBuy.disabled = claimed || !winterGiftAvailable(adventTrack, adventDay, now);
     adventBuy.hidden = adventBuy.disabled;
+    adventPromo.hidden = !locked || now >= WINTER_END;
 }
 
 function grantWinterGift(track, day) {
@@ -788,7 +806,7 @@ var s = {
     adminPromoUsed: false, promoUses: 0, newYearGifts: {}, nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
     upg: new Array({name: '+2 за тап', cost: 300, val: 2, ok: false},{name: '+3 за тап', cost: 700, val: 3, ok: false},{name: '+4 за тап', cost: 1100, val: 4, ok: false},{name: '+10 за тап', cost: 10000, val: 10, ok: false}),
     mine: new Array({name: 'Видеокарта', cost: 250, inc: 2, lvl: 0},{name: 'Майнинг-ферма', cost: 1200, inc: 10, lvl: 0},{name: 'Дата-центр', cost: 5000, inc: 45, lvl: 0}),
-    chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', c: 900, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', c: 2500, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', c: 6000, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', c: 12000, b: 12, col: '#ff4757', own: false, rb: true})
+    chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', image: 'skins/sunny.svg', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', image: 'skins/monkey.svg', c: 900, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', image: 'skins/coin.svg', c: 2500, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', image: 'skins/swirl.svg', c: 6000, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', image: 'skins/royal.svg', c: 12000, b: 12, col: '#ff4757', own: false, rb: false})
 };
 s.chr.push({ ...ultraSkin });
 s.winterAccess = 0;
@@ -797,7 +815,7 @@ s.holidayPromos = {};
 s.tapBoostUntil = 0;
 s.purchases = { started: 0, count: 0, until: 0 };
 const startingProgress = structuredClone(s);
-const skinPrices = new Map(s.chr.map(({ i, c }) => [i, c]));
+const skinCatalog = new Map(s.chr.map(({ i, c, image, rb }) => [i, { c, image, rb }]));
 var infTime = 0, spinning = false, wDeg = 0, cupState = 'idle', winCup = 0, cupPrize = 500, cupPos = new Array(15, 110, 205), slotSpin = false;
 function progressKey(user) {
     return user ? 'tap_s_' + user : 'tap_s_guest';
@@ -815,7 +833,7 @@ function restoreProgress(progress, user) {
     if (!s.chr.some(skin => skin.seasonal)) s.chr.push({ ...ultraSkin });
     s.user = user;
     for (const skin of s.chr) {
-        skin.c = skinPrices.get(skin.i) ?? skin.c;
+        Object.assign(skin, skinCatalog.get(skin.i));
     }
     settleWheel();
 }
@@ -1048,7 +1066,7 @@ function playSlots(){
     }, 80);
 }
 const soundToggle = document.getElementById('sound-toggle');
-let soundEnabled = localStorage.getItem('tap_sound') === 'on';
+let soundEnabled = localStorage.getItem('tap_sound') !== 'off';
 let audio;
 soundToggle.setAttribute('aria-pressed', String(soundEnabled));
 soundToggle.addEventListener('click', () => {
@@ -1128,10 +1146,50 @@ function playTone(frequency) {
     tone.stop(time + .12);
 }
 
+let clickBuffer;
+let skinReaction;
+
+function playTapClick() {
+    if (!soundEnabled || !window.AudioContext) return;
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    if (!clickBuffer) {
+        clickBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * .027), audio.sampleRate);
+        const samples = clickBuffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) {
+            const progress = i / samples.length;
+            samples[i] = (.55 * (Math.random() * 2 - 1) + .45 * Math.sin(i * 1650 * Math.PI / audio.sampleRate)) *
+                Math.min(1, progress / .04) * (1 - progress) ** 5;
+        }
+    }
+    const source = audio.createBufferSource();
+    source.buffer = clickBuffer;
+    const gain = audio.createGain();
+    gain.gain.value = .18;
+    source.connect(gain).connect(audio.destination);
+    source.start();
+    source.addEventListener('ended', () => {
+        source.disconnect();
+        gain.disconnect();
+    }, { once: true });
+}
+
+function animateSkinTap() {
+    if (reducedMotion.matches) return;
+    skinReaction?.cancel();
+    skinReaction = document.getElementById('char').animate([
+        { transform: 'scale(1)' },
+        { transform: 'scale(.89, 1.07)', offset: .32 },
+        { transform: 'scale(1.04, .98)', offset: .64 },
+        { transform: 'scale(1)' }
+    ], { duration: 190, easing: 'ease-out' });
+}
+
 function tap(e){
     accrueProgress();
     if(infTime <= 0 && s.energy <= 0) return;
-    playTone(380);
+    playTapClick();
+    animateSkinTap();
     var p = getPow(); s.score += p; if(infTime <= 0) s.energy--; ui(); save();
     var bounds = e.currentTarget.getBoundingClientRect();
     var x = e.detail ? e.clientX : bounds.left + bounds.width / 2;
@@ -1178,13 +1236,27 @@ document.addEventListener('visibilitychange', () => {
 });
 
 var fInt;
-function spawnCoin(){var c = document.getElementById('fly'); c.style.display = 'flex'; moveCoin(); fInt = setInterval(moveCoin, 350); setTimeout(function(){c.style.display = 'none'; clearInterval(fInt);}, 12000);}
+let flyTimeout;
+
+function hideFlyingCoin() {
+    document.getElementById('fly').style.display = 'none';
+    clearInterval(fInt);
+    clearTimeout(flyTimeout);
+}
+
+function spawnCoin(){
+    if (document.getElementById('tap').hidden || document.hidden) return;
+    hideFlyingCoin();
+    document.getElementById('fly').style.display = 'flex';
+    moveCoin();
+    fInt = setInterval(moveCoin, 350);
+    flyTimeout = setTimeout(hideFlyingCoin, 12000);
+}
 function moveCoin(){var c = document.getElementById('fly'); c.style.left = Math.max(10, Math.random() * (window.innerWidth - 110)) + 'px'; c.style.top = Math.max(60, Math.random() * (window.innerHeight - 110)) + 'px';}
 function catchCoin(){
     const coin = document.getElementById('fly');
-    if (coin.style.display !== 'flex') return;
-    coin.style.display = 'none';
-    clearInterval(fInt);
+    if (document.getElementById('tap').hidden || coin.style.display !== 'flex') return;
+    hideFlyingCoin();
     accrueProgress();
     s.score += 15;
     playTone(670);
@@ -1195,7 +1267,21 @@ function catchCoin(){
 setInterval(spawnCoin, 120000);
 function openShop(tab = 'upg'){setTab(tab); document.getElementById('modal').style.display = 'flex'; shop(); updateWheelUI(); updateCupsUI(); updateSlotUI();}
 function closeShop(){if(!spinning && cupState === 'idle' && !slotSpin) document.getElementById('modal').style.display = 'none';}
-function setTab(t){new Array('upg', 'mine', 'chr', 'promo', 'luck', 'cups', 'slot').forEach(function(x){document.getElementById('t-' + x).classList.toggle('active', x === t); document.getElementById('list-' + x).style.display = x === t ? 'block' : 'none';}); if(t === 'luck') updateWheelUI(); if(t === 'cups') updateCupsUI(); if(t === 'slot') updateSlotUI();}
+const shopGameTabs = ['luck', 'cups', 'slot'];
+
+function setTab(tab) {
+    const selected = tab === 'games' ? 'luck' : tab;
+    const gamesOpen = shopGameTabs.includes(selected);
+    document.getElementById('shop-games').hidden = !gamesOpen;
+    document.getElementById('t-games').classList.toggle('active', gamesOpen);
+    for (const name of ['upg', 'mine', 'chr', 'promo', ...shopGameTabs]) {
+        document.getElementById('t-' + name).classList.toggle('active', name === selected);
+        document.getElementById('list-' + name).style.display = name === selected ? 'block' : 'none';
+    }
+    if (selected === 'luck') updateWheelUI();
+    if (selected === 'cups') updateCupsUI();
+    if (selected === 'slot') updateSlotUI();
+}
 function buyUpg(i){var u = s.upg[i]; if(s.score >= u.cost && !u.ok){s.score -= u.cost; u.ok = true; if(u.val > s.base) s.base = u.val; ui(); shop(); save();}}
 function buyMine(i){accrueProgress(); var m = s.mine[i]; if(m.lvl < MAX_MINE_LEVEL && s.score >= m.cost){s.score -= m.cost; m.lvl++; m.cost = Math.round(m.cost * 1.5); ui(); shop(); save();}}
 function buyChr(i){var c = s.chr[i]; if(!c.own && !c.seasonal && s.score >= c.c){s.score -= c.c; c.own = true;} if(c.own){s.cur = i; ui(); shop(); save();}}
@@ -1323,7 +1409,7 @@ function ui(){
     var c = s.chr[s.cur], el = document.getElementById('char');
     if (el.dataset.skin !== c.i) {
         el.dataset.skin = c.i;
-        el.replaceChildren(c.image ? makeSkinImage(c) : c.i);
+        el.replaceChildren(makeSkinImage(c));
         el.className = c.rb ? 'rb' : '';
     }
     document.getElementById('abtn').innerText = s.user ? (s.nick || s.user.split('@')[z0]) : 'Профиль';
@@ -1332,6 +1418,8 @@ function makeSkinImage(skin) {
     const image = document.createElement('img');
     image.src = skin.image;
     image.alt = '';
+    image.className = 'skin-sprite';
+    image.draggable = false;
     return image;
 }
 function mkRow(parent, titleTxt, subTxt, col, iconTxt, btnTxt, dis, fn){
@@ -1351,11 +1439,11 @@ function shop(){
         mkRow(l2, m.name + ' (ур. ' + m.lvl + '/15)', '+' + m.inc + ' $/сек', '', '',
             maxed ? 'Макс. уровень' : m.cost + ' $', maxed || s.score < m.cost, function(){buyMine(i);});
     });
-    var l3 = document.getElementById('list-chr'); l3.innerHTML = ''; s.chr.forEach(function(c, i){var t = c.c + ' $', d = s.score < c.c; if(s.cur === i){t = 'Выбрано'; d = true;} else if(c.own){t = 'Выбрать'; d = false;} else if(c.seasonal){t = 'Snow Pass Plus'; d = true;} mkRow(l3, c.r + ' (+' + c.b + ')', c.n, c.col, c.image ? makeSkinImage(c) : c.i, t, d, function(){buyChr(i);});});
+    var l3 = document.getElementById('list-chr'); l3.innerHTML = ''; s.chr.forEach(function(c, i){var t = c.c + ' $', d = s.score < c.c; if(s.cur === i){t = 'Выбрано'; d = true;} else if(c.own){t = 'Выбрать'; d = false;} else if(c.seasonal){t = 'Snow Pass Plus'; d = true;} mkRow(l3, c.r + ' (+' + c.b + ')', c.n, c.col, makeSkinImage(c), t, d, function(){buyChr(i);});});
 }
 load();
 </script>
-<script src="winter-intro.js?v=snow-light"></script>
+<script src="winter-intro.js?v=music-lobby"></script>
 <script src="google-auth.js?v=1"></script>
 </body>
 </html>
