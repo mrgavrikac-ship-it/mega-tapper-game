@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap Happens</title>
 <meta name="theme-color" content="#101827">
-<link rel="stylesheet" href="winter-intro.css?v=lobby">
+<link rel="stylesheet" href="winter-intro.css?v=google-lobby">
 <link rel="icon" href="tap-happens.svg" type="image/svg+xml">
 <style>
 .rb{animation:rb 2s linear infinite;display:inline-block}
@@ -275,6 +275,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     <div class="intro-grid" aria-hidden="true"></div>
     <div class="intro-rays" aria-hidden="true"></div>
     <div class="intro-snow" aria-hidden="true"></div>
+    <a class="intro-link lobby-tree-link" href="#tree-scene">Новогодняя ёлка</a>
     <div class="intro-copy">
       <h1 id="intro-title" tabindex="-1">Tap Happens</h1>
       <p id="welcome-name" hidden></p>
@@ -374,6 +375,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     <label class="auth-field" id="local-email-field">Почта<input type="email" id="email" autocomplete="email" placeholder="example@gmail.com"></label>
     <button class="buy" id="auth-submit" style="width:100%;padding:10px" type="submit">Создать и войти</button>
     <button class="gbtn" id="logout" type="button" onclick="logoutProfile()" hidden>Выйти из профиля</button>
+    <div id="google-auth" class="google-auth"></div>
     <p id="auth-error" role="status"></p>
       <fieldset class="look profile-settings" id="profile-settings">
         <legend>Настройки</legend>
@@ -1175,12 +1177,16 @@ function openAuth(mode = 'profile'){
     document.getElementById('auth-submit').hidden = showSettings && Boolean(s.user);
     document.getElementById('logout').hidden = !s.user || mode !== 'profile';
     document.getElementById('auth-error').textContent = '';
-    document.getElementById('amodal').style.display = 'flex';
+    const modal = document.getElementById('amodal');
+    modal.style.display = 'flex';
+    modal.dispatchEvent(new Event('tap:auth-open'));
     document.getElementById(showSettings ? 'theme-picker' : signin ? 'email' : 'nick').focus();
 }
 
 function closeAuth(restoreFocus = true){
-    document.getElementById('amodal').style.display = 'none';
+    const modal = document.getElementById('amodal');
+    modal.style.display = 'none';
+    modal.dispatchEvent(new Event('tap:auth-close'));
     if (restoreFocus) authTrigger?.focus();
 }
 
@@ -1213,18 +1219,32 @@ function login(){
         error.textContent = 'Сначала закончи мини-игру.';
         return;
     }
+    activateProfile(email, authMode === 'signin' ? null : nick);
+}
+
+function loginWithGoogle(subject, name) {
+    if (spinning || cupState !== 'idle' || slotSpin) {
+        document.getElementById('auth-error').textContent = 'Сначала закончи мини-игру.';
+        return;
+    }
+    const user = 'google:' + subject;
+    activateProfile(user, readProgress(progressKey(user))?.nick || name.slice(0, 48));
+}
+
+function activateProfile(user, nickname) {
     const fromIntro = authMode !== 'profile';
     const priorUser = s.user;
     accrueProgress();
     save();
-    if (existing || priorUser) restoreProgress(existing || {}, email);
-    else s.user = email;
+    const existing = readProgress(progressKey(user));
+    if (existing || priorUser) restoreProgress(existing || {}, user);
+    else s.user = user;
     infTime = 0;
     document.getElementById('promo-feedback').textContent = '';
     accrueProgress();
-    if (authMode !== 'signin') s.nick = nick;
+    if (nickname !== null) s.nick = nickname;
     save();
-    localStorage.setItem('tap_u', email);
+    localStorage.setItem('tap_u', user);
     ui();
     closeAuth(!fromIntro);
     if (fromIntro) {
@@ -1298,5 +1318,6 @@ function shop(){
 load();
 </script>
 <script src="winter-intro.js?v=lobby"></script>
+<script src="google-auth.js?v=1"></script>
 </body>
 </html>

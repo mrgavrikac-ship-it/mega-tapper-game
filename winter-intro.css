@@ -290,3 +290,12 @@
   text-decoration: none;
 }
 .event-link:hover { border-color: var(--accent); }
+.lobby-tree-link {
+  position: absolute;
+  z-index: 4;
+  top: max(12px, env(safe-area-inset-top));
+  right: 14px;
+  color: #d8eeef;
+}
+#winter-intro[data-screen="tree"] .lobby-tree-link { display: none; }
+.google-auth:not(:empty) { margin-top: 12px; }
