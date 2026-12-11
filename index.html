@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap Happens</title>
 <meta name="theme-color" content="#101827">
-<link rel="stylesheet" href="winter-intro.css?v=winter-stage">
+<link rel="stylesheet" href="winter-intro.css?v=lobby">
 <link rel="icon" href="tap-happens.svg" type="image/svg+xml">
 <style>
 .rb{animation:rb 2s linear infinite;display:inline-block}
@@ -270,18 +270,20 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </head>
 <body>
 <canvas id="weather-canvas" aria-hidden="true"></canvas>
-<section id="winter-intro" aria-labelledby="intro-title">
-  <div id="tree-scene" aria-hidden="true"></div>
+<section id="winter-intro" data-screen="lobby" aria-label="Лобби Tap Happens">
   <div class="intro-scene">
     <div class="intro-grid" aria-hidden="true"></div>
     <div class="intro-rays" aria-hidden="true"></div>
     <div class="intro-snow" aria-hidden="true"></div>
     <div class="intro-copy">
-      <h1 id="intro-title">Tap Happens</h1>
-      <p>Зимний Snow Pass · десять дней подарков</p>
-      <div class="intro-actions">
+      <h1 id="intro-title" tabindex="-1">Tap Happens</h1>
+      <p id="welcome-name" hidden></p>
+      <div class="intro-actions" id="lobby-auth">
         <button type="button" onclick="openAuth('signin')">Войти</button>
         <button type="button" onclick="openAuth('signup')">Зарегистрироваться</button>
+      </div>
+      <div class="intro-actions" id="lobby-play" hidden>
+        <a href="#tap">К игре</a>
       </div>
     </div>
     <p class="tree-backdrop" aria-hidden="true">Новогодняя<br>ёлка</p>
@@ -310,11 +312,10 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       </label>
       <button id="advent-buy" class="buy" type="button">Купить</button>
     </aside>
-    <div class="intro-links">
-      <a class="intro-link" href="#tree-scene">К подаркам ↓</a>
+    <nav class="tree-nav" aria-label="Новогодняя ёлка">
+      <a class="intro-link tree-back" href="#tap">← В игру</a>
       <button class="intro-link winter-holiday" id="new-year-button" type="button" onclick="openNewYear()" hidden>Подарки 1 января</button>
-      <a class="intro-link" href="#tap">К игре ↓</a>
-    </div>
+    </nav>
   </div>
 </section>
 <main class="shell" id="tap" tabindex="-1" hidden>
@@ -340,6 +341,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <section class="card">
         <div class="stat"><span class="stat-label">Доход в секунду</span><strong class="stat-value">+<span id="p-val">0</span></strong></div>
         <button class="sbtn" onclick="openShop()">Магазин</button>
+        <a class="event-link" href="#tree-scene">Новогодняя ёлка</a>
         <details class="games-menu">
           <summary>Игры</summary>
           <div><button class="tab" onclick="openShop('luck')">Колесо удачи</button><button class="tab" onclick="openShop('cups')">Напёрстки</button><button class="tab" onclick="openShop('slot')">Слоты 777</button></div>
@@ -1226,7 +1228,8 @@ function login(){
     ui();
     closeAuth(!fromIntro);
     if (fromIntro) {
-        location.hash = 'tap';
+        if (location.hash) location.hash = 'winter-intro';
+        document.getElementById('intro-title').focus({ preventScroll: true });
     }
 }
 function logoutProfile(){
@@ -1245,6 +1248,14 @@ function logoutProfile(){
     closeAuth();
 }
 function ui(){
+    const title = document.getElementById('intro-title');
+    const welcome = Boolean(s.user);
+    title.textContent = welcome ? 'Добро пожаловать' : 'Tap Happens';
+    document.getElementById('lobby-auth').hidden = welcome;
+    document.getElementById('lobby-play').hidden = !welcome;
+    const welcomeName = document.getElementById('welcome-name');
+    welcomeName.hidden = !welcome;
+    welcomeName.textContent = welcome ? (s.nick || s.user.split('@')[0]) : '';
     document.getElementById('score').innerText = s.score; document.getElementById('pow').innerText = '+' + getPow(); document.getElementById('p-val').innerText = getInc();
     updateNewYear();
     updateAdventDoor(Date.now());
@@ -1286,6 +1297,6 @@ function shop(){
 }
 load();
 </script>
-<script src="winter-intro.js?v=winter-stage"></script>
+<script src="winter-intro.js?v=lobby"></script>
 </body>
 </html>
