@@ -5,6 +5,7 @@
     const tree = intro.querySelector('.intro-tree');
     const canvas = tree.querySelector('canvas');
     const context = canvas.getContext('2d');
+    const game = document.getElementById('tap');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
     const flakes = intro.querySelector('.intro-snow');
@@ -14,6 +15,9 @@
         flake.style.setProperty('--left', (index * 67 % 99) + '%');
         flake.style.setProperty('--top', (index * 41 % 97) + '%');
         flake.style.setProperty('--size', (8 + index * 13 % 17) + 'px');
+        flake.style.setProperty('--flight', (26 + index * 7 % 24) + 's');
+        flake.style.setProperty('--delay', (-index * 3.7) + 's');
+        flake.style.setProperty('--drift', (index * 41 % 101 - 50) + 'px');
         flakes.append(flake);
     }
 
@@ -33,13 +37,13 @@
         const fraction = layer / 14;
         const height = .82 - fraction * 1.61;
         const radius = .69 * (1 - fraction * .91) ** 1.09;
-        const count = Math.round(15 - fraction * 8);
+        const count = Math.round(17 - fraction * 9);
         for (let index = 0; index < count; index++) {
-            const azimuth = index * TAU / count + layer * 2.399 + random() * .25;
-            const length = radius * (.79 + random() * .25);
+            const azimuth = index * TAU / count + layer * 2.399 + random() * .39;
+            const length = radius * (.72 + random() * .31);
             const cosine = Math.cos(azimuth);
             const sine = Math.sin(azimuth);
-            const root = height + (random() - .5) * .09;
+            const root = height + (random() - .5) * .105;
             const point = (t, side = 0, lift = 0) => [
                 cosine * length * t - sine * side,
                 root + length * (.53 * t - .49 * t * t) - lift,
@@ -123,7 +127,7 @@
 
     function drawAdventGarland(scale) {
         const points = gifts.slice(0, 9).map((gift, index) => {
-            const y = height * .49 + scale * (.77 - index * .166);
+            const y = height * .49 + scale * (.77 - index * .166) + (motion.matches ? 0 : Math.sin(angle * 4 + index) * 1.8);
             const radius = scale * (.61 - index * .056);
             const offset = Math.sin(index * 1.71 + .75) * radius * (.86 + .14 * Math.cos(angle + index));
             const x = width / 2 + offset;
@@ -156,7 +160,7 @@
         if (!width || !height) return;
         const cosine = Math.cos(angle);
         const sine = Math.sin(angle);
-        const scale = Math.min(width * .6, height * .43);
+        const scale = Math.min(width * .64, height * .445);
         function project([x, y, z]) {
             const depth = x * sine + z * cosine;
             const perspective = 3.4 / (3.4 - depth);
@@ -283,14 +287,15 @@
             copy.inert = !motion.matches && progress >= .53;
             treeVisible = motion.matches || progress >= .15;
             tree.inert = !motion.matches && progress < .49;
+            if (tree.inert && selectedGift) closeGift(false);
             if (!treeVisible) previousDraw = -Infinity;
         }
         if (treeVisible && time - previousDraw >= 38) {
             if (focusTurn) {
-                const progress = clamp((time - focusTurn.start) / 590);
+                const progress = clamp((time - focusTurn.start) / 850);
                 angle = focusTurn.from + focusTurn.distance * (1 - (1 - progress) ** 3);
             } else if (!selectedGift && !motion.matches && Number.isFinite(previousDraw)) {
-                angle = (angle + Math.min(70, time - previousDraw) * .00026) % TAU;
+                angle = (angle + Math.min(70, time - previousDraw) * .000135) % TAU;
             }
             previousDraw = time;
             drawTree();
@@ -326,14 +331,22 @@
     });
     motion.addEventListener('change', resize);
 
-    const giftDialog = document.getElementById('advent-door');
-    giftDialog.addEventListener('close', () => {
+    const giftPanel = document.getElementById('advent-door');
+
+    function closeGift(restoreFocus = true) {
+        clearTimeout(focusTimer);
+        giftPanel.hidden = true;
         tree.classList.remove('focusing');
         const gift = selectedGift;
         selectedGift = null;
         focusTurn = null;
-        gift?.focus({ preventScroll: true });
+        if (restoreFocus) gift?.focus({ preventScroll: true });
         schedule();
+    }
+
+    document.getElementById('advent-close').addEventListener('click', () => closeGift());
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && selectedGift && document.getElementById('amodal').style.display !== 'flex') closeGift();
     });
 
     for (const gift of gifts) {
@@ -342,19 +355,38 @@
             const day = Number(gift.dataset.day);
             const x = gift.offsetLeft;
             const y = gift.offsetTop;
+            const side = x < width / 2 ? 'right' : 'left';
+            const roomy = innerWidth >= 850;
+            const towardsOpenSide = roomy ? (side === 'left' ? 1 : -1) * Math.min(95, innerWidth * .07) : 0;
+            const lift = roomy ? 0 : -height * .11;
+            giftPanel.hidden = true;
             tree.style.setProperty('--focus-x', (x / width * 100) + '%');
             tree.style.setProperty('--focus-y', (y / height * 100) + '%');
-            tree.style.setProperty('--focus-shift-x', ((width / 2 - x) * .33) + 'px');
-            tree.style.setProperty('--focus-shift-y', ((height / 2 - y) * .33) + 'px');
+            tree.style.setProperty('--focus-shift-x', ((width / 2 - x) * .58 + towardsOpenSide) + 'px');
+            tree.style.setProperty('--focus-shift-y', ((height / 2 - y) * .58 + lift) + 'px');
             selectedGift = gift;
             const target = day * 2.399;
             const distance = ((target - angle + Math.PI) % TAU + TAU) % TAU - Math.PI;
-            focusTurn = { from: angle, distance, start: performance.now() };
+            if (!motion.matches) focusTurn = { from: angle, distance, start: performance.now() };
             tree.classList.add('focusing');
             schedule();
             clearTimeout(focusTimer);
-            focusTimer = setTimeout(() => openAdventDoor(day), motion.matches ? 0 : 610);
+            focusTimer = setTimeout(() => openAdventDoor(day, side), motion.matches ? 0 : 870);
         });
     }
+
+    function showScreen(focus = false) {
+        const playing = location.hash === '#tap';
+        if (game.hidden === !playing && intro.hidden === playing) return;
+        closeGift(false);
+        game.hidden = !playing;
+        intro.hidden = playing;
+        scrollTo(0, 0);
+        if (playing && focus) game.focus({ preventScroll: true });
+        if (!playing) resize();
+    }
+
+    window.addEventListener('hashchange', () => showScreen(true));
+    showScreen();
     resize();
 })();

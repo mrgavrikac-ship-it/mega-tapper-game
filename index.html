@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap Happens</title>
 <meta name="theme-color" content="#101827">
-<link rel="stylesheet" href="winter-intro.css?v=garland-serif">
+<link rel="stylesheet" href="winter-intro.css?v=winter-stage">
 <link rel="icon" href="tap-happens.svg" type="image/svg+xml">
 <style>
 .rb{animation:rb 2s linear infinite;display:inline-block}
@@ -299,6 +299,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <button type="button" onclick="openAuth('signup')">Зарегистрироваться</button>
       </div>
     </div>
+    <p class="tree-backdrop" aria-hidden="true">Новогодняя<br>ёлка</p>
     <div class="intro-tree" inert>
       <canvas aria-hidden="true"></canvas>
       <div class="tree-gifts" aria-label="Десять подарков Snow Pass">
@@ -314,15 +315,22 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <a class="tree-gift star-gift" href="#pass-calendar" data-day="10" aria-label="Подарок 10 в звезде, 24 декабря" style="--x:50%;--y:var(--star-top, 10%)">10</a>
       </div>
     </div>
+    <aside id="advent-door" class="advent-door" aria-labelledby="advent-door-title" hidden>
+      <button class="close" id="advent-close" type="button" aria-label="Закрыть">✕</button>
+      <p id="advent-kicker"></p>
+      <h2 id="advent-door-title" tabindex="-1"></h2>
+      <p id="advent-door-note" role="status"></p>
+      <button id="advent-buy" class="buy" type="button">Купить</button>
+    </aside>
     <div class="intro-links">
       <a class="intro-link" href="#tree-scene">К подаркам ↓</a>
       <a class="intro-link" href="#tap">К игре ↓</a>
     </div>
   </div>
 </section>
-<main class="shell" id="tap" tabindex="-1">
+<main class="shell" id="tap" tabindex="-1" hidden>
   <header class="top">
-    <div class="brand"><img class="brand-mark" src="tap-happens.svg" alt="" width="42" height="42"><p class="game-brand">Tap Happens</p></div>
+    <a class="brand game-home" href="#winter-intro" aria-label="Tap Happens · на зимний экран"><img class="brand-mark" src="tap-happens.svg" alt="" width="42" height="42"><p class="game-brand">Tap Happens</p></a>
     <div class="top-actions">
       <button class="gbtn" id="sound-toggle" type="button" aria-pressed="false">Звук</button>
       <button class="gbtn" id="abtn" onclick="openAuth()">Профиль</button>
@@ -409,14 +417,6 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   </div>
   <p id="gift-status" role="status">Выбери три подарка по очереди.</p>
   <div class="gift-grid" id="gift-grid"></div>
-</dialog>
-<dialog id="advent-door" class="win advent-door" aria-labelledby="advent-door-title">
-  <div class="mhead">
-    <h2 id="advent-door-title"></h2>
-    <form method="dialog"><button class="close" aria-label="Закрыть">✕</button></form>
-  </div>
-  <p id="advent-door-note" role="status"></p>
-  <div id="advent-door-tracks"></div>
 </dialog>
 <div class="modal" id="amodal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
   <form class="win" onsubmit="event.preventDefault(); login()">
@@ -727,45 +727,43 @@ function winterGiftAvailable(track, day, now) {
 
 const adventDoor = document.getElementById('advent-door');
 const adventDoorNote = document.getElementById('advent-door-note');
+const adventBuy = document.getElementById('advent-buy');
 let adventDay = 0;
-const adventTrackButtons = winterTracks.map((track, index) => {
-    const row = document.createElement('div');
-    row.className = 'advent-track';
-    const name = document.createElement('strong');
-    name.textContent = track.name;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'buy';
-    button.addEventListener('click', () => claimWinterGift(index, adventDay));
-    row.append(name, button);
-    document.getElementById('advent-door-tracks').append(row);
-    return button;
+let adventTrack = 0;
+
+adventBuy.addEventListener('click', () => {
+    if (adventBuy.disabled) return;
+    claimWinterGift(adventTrack, adventDay);
 });
 
-function openAdventDoor(day) {
+function openAdventDoor(day, side) {
     adventDay = day - 1;
-    document.getElementById('advent-door-title').textContent = 'Подарок №' + day + ' · ' + (day + 14) + ' декабря';
-    if (!adventDoor.open) adventDoor.showModal();
+    const tracks = winterTracks.slice(0, s.winterAccess + 1);
+    const unclaimed = tracks.findLastIndex((_, track) => !s.winterGifts[track + '-' + adventDay]);
+    adventTrack = unclaimed >= 0 ? unclaimed : tracks.length - 1;
+    adventDoor.dataset.side = side;
+    adventDoor.dataset.day = day;
+    document.getElementById('advent-kicker').textContent = (day + 14) + ' декабря · ' + winterTracks[adventTrack].name;
+    const title = document.getElementById('advent-door-title');
+    title.textContent = 'Подарок №' + day;
+    adventDoor.hidden = false;
     updateAdventDoor(Date.now());
+    title.focus({ preventScroll: true });
 }
 
 function updateAdventDoor(now) {
-    if (!adventDoor.open) return;
+    if (adventDoor.hidden) return;
     const release = WINTER_START + adventDay * WINTER_DAY;
-    const message = now < release ? 'Откроется ' + (adventDay + 15) + ' декабря в 00:00 по Москве.'
-        : now >= WINTER_END ? 'Сбор подарков завершился.'
-        : adventDay === 9 ? 'В звезде спрятан последний подарок. В Plus есть скин Ultra.'
-        : 'Забери подарок своего уровня Snow Pass.';
+    const claimed = Boolean(s.winterGifts[adventTrack + '-' + adventDay]);
+    const reward = winterTracks[adventTrack].rewards[adventDay].toLocaleString('ru-RU');
+    const hasSkin = adventTrack === 2 && adventDay === 9;
+    const contents = reward + ' монет' + (hasSkin ? ' и новогодний скин Ultra' : '') + '.';
+    const message = claimed ? 'Получено: ' + contents
+        : now < release ? contents + ' Откроется в 00:00 по Москве.'
+        : now >= WINTER_END ? contents + ' Сбор подарков завершился.' : contents;
     if (adventDoorNote.textContent !== message) adventDoorNote.textContent = message;
-    adventTrackButtons.forEach((button, track) => {
-        const claimed = Boolean(s.winterGifts[track + '-' + adventDay]);
-        button.disabled = claimed || !winterGiftAvailable(track, adventDay, now);
-        const reward = winterTracks[track].rewards[adventDay].toLocaleString('ru-RU');
-        const hasSkin = track === 2 && adventDay === 9;
-        const label = claimed ? 'Получено' : s.winterAccess < track ? 'Нужен пропуск'
-            : (button.disabled ? '' : 'Забрать ') + reward + ' $' + (hasSkin ? ' и Ultra' : '');
-        if (button.textContent !== label) button.textContent = label;
-    });
+    adventBuy.disabled = claimed || !winterGiftAvailable(adventTrack, adventDay, now);
+    adventBuy.textContent = claimed ? 'Получено' : 'Купить · 0 $';
 }
 
 function updateWinter(now = Date.now()) {
@@ -1301,9 +1299,7 @@ function login(){
     ui();
     closeAuth(!fromIntro);
     if (fromIntro) {
-        const tap = document.getElementById('tap');
-        tap.focus({ preventScroll: true });
-        tap.scrollIntoView();
+        location.hash = 'tap';
     }
 }
 function logoutProfile(){
@@ -1364,6 +1360,6 @@ function shop(){
 }
 load();
 </script>
-<script src="winter-intro.js?v=emerald"></script>
+<script src="winter-intro.js?v=winter-stage"></script>
 </body>
 </html>
