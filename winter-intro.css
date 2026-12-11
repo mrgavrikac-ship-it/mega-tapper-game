@@ -1,4 +1,5 @@
 #winter-intro {
+  --winter-heading-font: Georgia, 'Times New Roman', serif;
   --copy-opacity: 1;
   --copy-lift: 0px;
   --tree-lift: 65vh;
@@ -51,7 +52,7 @@
 }
 .intro-copy h1 {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--winter-heading-font);
   font-size: clamp(2.75rem, 10.5vw, 8rem);
   font-weight: 400;
   line-height: 1;
@@ -95,7 +96,9 @@
   border: 1px solid #ffffff75;
   background: var(--wrap);
   color: #f9fdff;
-  font-weight: 850;
+  font-family: var(--winter-heading-font);
+  font-variant-numeric: lining-nums;
+  font-weight: 400;
   box-shadow: inset 0 1px #ffffff70, 0 6px 22px #07121b91;
   text-decoration: none;
   touch-action: manipulation;
@@ -103,7 +106,7 @@
 .tree-gift:focus-visible, .intro-link:focus-visible { outline: 2px solid white; outline-offset: 4px; }
 .tree-gift:hover { filter: brightness(1.2); }
 .star-gift {
-  font-size: 15px;
+  font-size: 22px;
   width: 60px;
   border: 0;
   z-index: 1;
@@ -209,7 +212,7 @@
   .intro-tree { transition: none; }
 }
 
-.tree-gift:not(.star-gift) { width: clamp(30px, 6.4vw, 47px); font-size: 14px; }
+.tree-gift:not(.star-gift) { width: clamp(30px, 6.4vw, 47px); font-size: clamp(17px, 3vw, 24px); }
 .tree-gift[data-day="1"] {
   --wrap: repeating-linear-gradient(135deg, #c62948 0 7px, #fff4e3 7px 13px) !important;
   color: #571630;
@@ -227,7 +230,7 @@
 }
 .tree-gift span { pointer-events: none; }
 @media (max-height: 520px) and (orientation: landscape) {
-  .tree-gift:not(.star-gift) { width: 24px; font-size: 11px; }
+  .tree-gift:not(.star-gift) { width: 24px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .intro-tree.focusing { --focus-offset-x: 0px; }
