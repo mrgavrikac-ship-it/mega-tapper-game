@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap Happens</title>
 <meta name="theme-color" content="#101827">
-<link rel="stylesheet" href="winter-intro.css">
+<link rel="stylesheet" href="winter-intro.css?v=garland">
 <link rel="icon" href="tap-happens.svg" type="image/svg+xml">
 <style>
 .rb{animation:rb 2s linear infinite;display:inline-block}
@@ -389,7 +389,6 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <p>Snow Pass открыт всем. Mega Snow Pass и Plus активируются промокодами.</p>
       </div>
     </div>
-    <p id="pass-selection" tabindex="-1"></p>
     <div class="pass-calendar" id="pass-calendar"></div>
     <p id="pass-status" role="status"></p>
   </section>
@@ -410,6 +409,14 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   </div>
   <p id="gift-status" role="status">Выбери три подарка по очереди.</p>
   <div class="gift-grid" id="gift-grid"></div>
+</dialog>
+<dialog id="advent-door" class="win advent-door" aria-labelledby="advent-door-title">
+  <div class="mhead">
+    <h2 id="advent-door-title"></h2>
+    <form method="dialog"><button class="close" aria-label="Закрыть">✕</button></form>
+  </div>
+  <p id="advent-door-note" role="status"></p>
+  <div id="advent-door-tracks"></div>
 </dialog>
 <div class="modal" id="amodal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
   <form class="win" onsubmit="event.preventDefault(); login()">
@@ -718,7 +725,51 @@ function winterGiftAvailable(track, day, now) {
     return s.winterAccess >= track && now >= WINTER_START + day * WINTER_DAY && now < WINTER_END;
 }
 
+const adventDoor = document.getElementById('advent-door');
+const adventDoorNote = document.getElementById('advent-door-note');
+let adventDay = 0;
+const adventTrackButtons = winterTracks.map((track, index) => {
+    const row = document.createElement('div');
+    row.className = 'advent-track';
+    const name = document.createElement('strong');
+    name.textContent = track.name;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'buy';
+    button.addEventListener('click', () => claimWinterGift(index, adventDay));
+    row.append(name, button);
+    document.getElementById('advent-door-tracks').append(row);
+    return button;
+});
+
+function openAdventDoor(day) {
+    adventDay = day - 1;
+    document.getElementById('advent-door-title').textContent = 'Подарок №' + day + ' · ' + (day + 14) + ' декабря';
+    if (!adventDoor.open) adventDoor.showModal();
+    updateAdventDoor(Date.now());
+}
+
+function updateAdventDoor(now) {
+    if (!adventDoor.open) return;
+    const release = WINTER_START + adventDay * WINTER_DAY;
+    const message = now < release ? 'Откроется ' + (adventDay + 15) + ' декабря в 00:00 по Москве.'
+        : now >= WINTER_END ? 'Сбор подарков завершился.'
+        : adventDay === 9 ? 'В звезде спрятан последний подарок. В Plus есть скин Ultra.'
+        : 'Забери подарок своего уровня Snow Pass.';
+    if (adventDoorNote.textContent !== message) adventDoorNote.textContent = message;
+    adventTrackButtons.forEach((button, track) => {
+        const claimed = Boolean(s.winterGifts[track + '-' + adventDay]);
+        button.disabled = claimed || !winterGiftAvailable(track, adventDay, now);
+        const reward = winterTracks[track].rewards[adventDay].toLocaleString('ru-RU');
+        const hasSkin = track === 2 && adventDay === 9;
+        const label = claimed ? 'Получено' : s.winterAccess < track ? 'Нужен пропуск'
+            : (button.disabled ? '' : 'Забрать ') + reward + ' $' + (hasSkin ? ' и Ultra' : '');
+        if (button.textContent !== label) button.textContent = label;
+    });
+}
+
 function updateWinter(now = Date.now()) {
+    updateAdventDoor(now);
     const open = now >= WINTER_START && now < WINTER_END;
     calendarStatus.dataset.notice ??= '';
     const status = now < WINTER_START ? 'Календарь откроется 15 декабря в 00:00 по Москве.'
@@ -1313,6 +1364,6 @@ function shop(){
 }
 load();
 </script>
-<script src="winter-intro.js"></script>
+<script src="winter-intro.js?v=garland"></script>
 </body>
 </html>

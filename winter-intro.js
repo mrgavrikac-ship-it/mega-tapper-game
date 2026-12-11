@@ -17,42 +17,77 @@
         flakes.append(flake);
     }
 
-    // Five irregular rings form each skirt. Their facets turn as one mesh.
-    const mesh = [];
-    const ornaments = [];
-    const sides = 13;
     const TAU = Math.PI * 2;
-    for (let layer = 0; layer < 8; layer++) {
-        const base = .88 - layer * .193;
-        const radius = .67 * (1 - layer * .105);
-        const phase = layer * .51;
-        const rings = [[0, .67], [.11, 1], [.42, .72], [.78, .33], [1, .035]].map(([height, width], ring) =>
-            Array.from({ length: sides }, (_, side) => {
-                const angle = side * TAU / sides + phase + ring * .13;
-                const spread = radius * width * (1 + .1 * Math.sin(side * 9 + ring));
-                return [spread * Math.cos(angle), base - height * .43 + .032 * Math.sin(side * 7 + ring), spread * Math.sin(angle)];
-            }));
-        for (let ring = 0; ring < rings.length - 1; ring++) {
-            for (let side = 0; side < sides; side++) {
-                const next = (side + 1) % sides;
-                mesh.push({
-                    vertices: [rings[ring][side], rings[ring][next], rings[ring + 1][next], rings[ring + 1][side]],
-                    angle: side * TAU / sides + phase,
-                    light: ring * 4 + (side * 11 + layer * 7) % 13
+    let seed = 2849;
+    function random() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+    }
+
+    const branches = [];
+    const ornaments = [];
+    const ribbon = [];
+    const gifts = Array.from(intro.querySelectorAll('.tree-gift'));
+    const branchColors = ['#14482e', '#206844', '#308855', '#4fad65', '#86cb77'];
+    for (let layer = 0; layer < 15; layer++) {
+        const fraction = layer / 14;
+        const height = .82 - fraction * 1.61;
+        const radius = .69 * (1 - fraction * .91) ** 1.09;
+        const count = Math.round(15 - fraction * 8);
+        for (let index = 0; index < count; index++) {
+            const azimuth = index * TAU / count + layer * 2.399 + random() * .25;
+            const length = radius * (.79 + random() * .25);
+            const cosine = Math.cos(azimuth);
+            const sine = Math.sin(azimuth);
+            const root = height + (random() - .5) * .09;
+            const point = (t, side = 0, lift = 0) => [
+                cosine * length * t - sine * side,
+                root + length * (.53 * t - .49 * t * t) - lift,
+                sine * length * t + cosine * side
+            ];
+            const backbone = [point(.08), point(.39), point(.73), point(1)];
+            const twigs = [];
+            for (let step = 0; step < 9; step++) {
+                const t = .23 + step * .077;
+                const spread = length * (.21 - step * .016);
+                for (const side of [-1, 1]) {
+                    const stem = point(t + random() * .038);
+                    const end = point(t + .15, side * spread, spread * (.31 + random() * .52));
+                    twigs.push([stem, end]);
+                    for (let needle = 1; needle <= 3; needle++) {
+                        const u = needle * .23;
+                        const stub = stem.map((value, axis) => value + (end[axis] - value) * u);
+                        const needleEnd = [
+                            stub[0] + cosine * spread * .34 - sine * spread * .15 * side,
+                            stub[1] - spread * (.35 + random() * .42),
+                            stub[2] + sine * spread * .34 + cosine * spread * .15 * side
+                        ];
+                        twigs.push([stub, needleEnd]);
+                    }
+                }
+            }
+            const outline = [
+                point(.10), point(.38, length * .13, length * .07),
+                point(.58, length * .17, length * .13), point(.79, length * .10, length * .085),
+                point(1, 0, length * .029), point(.83, -length * .09, length * .075),
+                point(.57, -length * .16, length * .10), point(.36, -length * .12, length * .06)
+            ];
+            branches.push({ backbone, twigs, outline, center: point(.58), index });
+            if (index % 4 === layer % 4) {
+                ornaments.push({
+                    point: point(.92, 0, -.027),
+                    color: ['#cf2854', '#f3a31d', '#569fd1', '#c65592'][(index + layer) % 4],
+                    size: .020 + random() * .014
                 });
             }
         }
-        for (let index = 0; index < 8; index++) {
-            const angle = index * TAU / 8 + phase * 2;
-            const spread = radius * (.75 + .17 * Math.sin(index * 3));
-            ornaments.push({
-                point: [spread * Math.cos(angle), base - .073 + .054 * Math.sin(angle * 4), spread * Math.sin(angle)],
-                color: ['#ffd48b', '#ffc1db', '#a8e7ff', '#eaffbf'][(index + layer) % 4],
-                star: (index + layer) % 3 === 0
-            });
-        }
     }
-
+    for (let index = 0; index <= 195; index++) {
+        const fraction = index / 195;
+        const azimuth = fraction * TAU * 5.1;
+        const radius = .73 * (1 - fraction * .93) ** 1.04;
+        ribbon.push([radius * Math.cos(azimuth), .76 - fraction * 1.54, radius * Math.sin(azimuth)]);
+    }
     let width = 0;
     let height = 0;
     let sceneHeight = 1;
@@ -64,6 +99,9 @@
     let treeVisible = false;
     let scrollDirty = true;
     let angle = .42;
+    let focusTurn = null;
+    let selectedGift = null;
+    let focusTimer = 0;
     const clamp = value => Math.max(0, Math.min(1, value));
 
     function resize() {
@@ -83,6 +121,37 @@
         schedule();
     }
 
+    function drawAdventGarland(scale) {
+        const points = gifts.slice(0, 9).map((gift, index) => {
+            const y = height * .49 + scale * (.77 - index * .166);
+            const radius = scale * (.61 - index * .056);
+            const offset = Math.sin(index * 1.71 + .75) * radius * (.86 + .14 * Math.cos(angle + index));
+            const x = width / 2 + offset;
+            gift.style.setProperty('--x', (x / width * 100) + '%');
+            gift.style.setProperty('--y', (y / height * 100) + '%');
+            return [x, y];
+        });
+        points.push([width / 2, height * .49 - scale * .87]);
+        context.save();
+        context.shadowColor = '#ffd780';
+        context.shadowBlur = 10;
+        context.strokeStyle = '#ffd06b';
+        context.lineWidth = 1.8;
+        for (let index = 1; index < points.length; index++) {
+            const [previousX, previousY] = points[index - 1];
+            const [x, y] = points[index];
+            context.beginPath();
+            context.moveTo(previousX, previousY);
+            context.bezierCurveTo(previousX, previousY + 9, x, y + 19, x, y);
+            context.stroke();
+            context.fillStyle = '#fff1ae';
+            context.beginPath();
+            context.arc((x + previousX) / 2, (y + previousY) / 2 + 10.5, 2.1, 0, TAU);
+            context.fill();
+        }
+        context.restore();
+    }
+
     function drawTree() {
         if (!width || !height) return;
         const cosine = Math.cos(angle);
@@ -96,61 +165,106 @@
         }
 
         context.clearRect(0, 0, width, height);
-        const ground = height * .49 + scale * 1.03;
-        const glow = context.createRadialGradient(width / 2, ground, 0, width / 2, ground, scale * .87);
-        glow.addColorStop(0, '#86ffe03d');
-        glow.addColorStop(1, '#86ffe000');
+        const ground = height * .49 + scale * .99;
         context.save();
-        context.translate(0, ground * .69);
-        context.scale(1, .31);
-        context.fillStyle = glow;
-        // The gradient is centered in the scaled coordinate system.
-        context.fillRect(width / 2 - scale, ground - scale, scale * 2, scale * 2);
+        context.translate(width / 2, ground);
+        context.scale(1, .27);
+        const groundGlow = context.createRadialGradient(0, 0, 0, 0, 0, scale);
+        groundGlow.addColorStop(0, '#174c45bb');
+        groundGlow.addColorStop(1, '#174c4500');
+        context.fillStyle = groundGlow;
+        context.fillRect(-scale, -scale, scale * 2, scale * 2);
         context.restore();
-        context.fillStyle = '#9f7252';
-        context.fillRect(width / 2 - scale * .059, ground - scale * .30, scale * .118, scale * .31);
-        const shapes = mesh.map(face => {
-            const points = face.vertices.map(project);
-            return { points, depth: points.reduce((sum, point) => sum + point[2], 0) / points.length, face };
-        });
+        const trunk = context.createLinearGradient(width / 2 - scale * .06, 0, width / 2 + scale * .06, 0);
+        trunk.addColorStop(0, '#422c26');
+        trunk.addColorStop(.47, '#a67b55');
+        trunk.addColorStop(1, '#382423');
+        context.fillStyle = trunk;
+        context.fillRect(width / 2 - scale * .052, ground - scale * .22, scale * .104, scale * .21);
+
+        const shapes = branches.map(branch => ({ branch, depth: project(branch.center)[2] }));
         for (const ornament of ornaments) {
             const point = project(ornament.point);
-            shapes.push({ point, depth: point[2] + .026, ornament });
+            shapes.push({ point, depth: point[2] + .028, ornament });
+        }
+        for (let index = 1; index < ribbon.length; index++) {
+            const point = project(ribbon[index]);
+            shapes.push({ point, depth: point[2] + .043, segment: project(ribbon[index - 1]), bulb: index % 4 === 0 });
         }
         shapes.sort((left, right) => left.depth - right.depth);
+        context.lineCap = 'round';
         for (const shape of shapes) {
-            if (shape.ornament) {
+            if (shape.segment) {
                 const [x, y] = shape.point;
-                const size = scale * (.012 + .006 * (shape.depth + .6));
-                context.fillStyle = shape.ornament.color;
-                context.globalAlpha = .33;
+                context.strokeStyle = '#d3a34e8a';
+                context.lineWidth = .95;
                 context.beginPath();
-                context.arc(x, y, size * 1.8, 0, TAU);
-                context.fill();
-                context.globalAlpha = 1;
-                if (shape.ornament.star) {
-                    context.font = Math.max(10, size * 3.1) + 'px sans-serif';
-                    context.textAlign = 'center';
-                    context.textBaseline = 'middle';
-                    context.fillText('✦', x, y);
-                } else {
-                    context.beginPath();
-                    context.arc(x, y, size, 0, TAU);
-                    context.fill();
+                context.moveTo(shape.segment[0], shape.segment[1]);
+                context.lineTo(x, y);
+                context.stroke();
+                if (shape.bulb) {
+                    const size = Math.max(1.3, scale * .011);
+                    const light = context.createRadialGradient(x, y, 0, x, y, size * 3.5);
+                    light.addColorStop(0, '#fff8ce');
+                    light.addColorStop(.28, '#ffca69cf');
+                    light.addColorStop(1, '#ffbb4200');
+                    context.fillStyle = light;
+                    context.fillRect(x - size * 3.5, y - size * 3.5, size * 7, size * 7);
                 }
                 continue;
             }
-            const light = 15 + shape.face.light + Math.cos(shape.face.angle + angle + .82) * 9;
-            context.fillStyle = 'hsl(' + (156 + shape.face.light * .61) + ' 53% ' + light + '%)';
+            if (shape.ornament) {
+                const [x, y] = shape.point;
+                const size = shape.ornament.size * scale * 3.4 / (3.4 - shape.depth);
+                const glass = context.createRadialGradient(x - size * .34, y - size * .4, 0, x, y, size);
+                glass.addColorStop(0, '#fff0c9');
+                glass.addColorStop(.30, shape.ornament.color);
+                glass.addColorStop(.78, shape.ornament.color);
+                glass.addColorStop(1, '#302128');
+                context.fillStyle = '#e3b669';
+                context.fillRect(x - size * .22, y - size * 1.21, size * .44, size * .32);
+                context.fillStyle = glass;
+                context.beginPath();
+                context.arc(x, y, size, 0, TAU);
+                context.fill();
+                continue;
+            }
+
+            const { backbone, twigs, outline, index } = shape.branch;
+            const palette = Math.max(0, Math.min(3, Math.round(1.4 + shape.depth * 1.7 + index % 3 * .35)));
+            const [startX, startY] = project(outline[0]);
+            context.fillStyle = palette > 1 ? '#185034' : '#103926';
             context.beginPath();
-            context.moveTo(shape.points[0][0], shape.points[0][1]);
-            for (let index = 1; index < shape.points.length; index++) context.lineTo(shape.points[index][0], shape.points[index][1]);
+            context.moveTo(startX, startY);
+            for (let vertex = 1; vertex < outline.length; vertex++) {
+                const [x, y] = project(outline[vertex]);
+                context.lineTo(x, y);
+            }
             context.closePath();
             context.fill();
-            context.strokeStyle = '#a0f8d72c';
-            context.lineWidth = .64;
+            context.strokeStyle = branchColors[palette];
+            context.lineWidth = Math.max(.8, scale * .007);
+            context.beginPath();
+            for (let node = 0; node < backbone.length; node++) {
+                const [x, y] = project(backbone[node]);
+                if (node === 0) context.moveTo(x, y);
+                else context.lineTo(x, y);
+            }
             context.stroke();
+            context.strokeStyle = branchColors[palette + 1];
+            context.globalAlpha = .72;
+            context.lineWidth = Math.max(.53, scale * .0031);
+            context.beginPath();
+            for (const [start, end] of twigs) {
+                const [x, y] = project(start);
+                const [endX, endY] = project(end);
+                context.moveTo(x, y);
+                context.lineTo(endX, endY);
+            }
+            context.stroke();
+            context.globalAlpha = 1;
         }
+        drawAdventGarland(scale);
         const tip = project([0, -.90, 0]);
         tree.style.setProperty('--star-top', (tip[1] / height * 100) + '%');
     }
@@ -171,9 +285,12 @@
             tree.inert = !motion.matches && progress < .49;
             if (!treeVisible) previousDraw = -Infinity;
         }
-        if (treeVisible && time - previousDraw >= 33) {
-            if (!motion.matches && Number.isFinite(previousDraw)) {
-                angle = (angle + Math.min(70, time - previousDraw) * .00032) % TAU;
+        if (treeVisible && time - previousDraw >= 38) {
+            if (focusTurn) {
+                const progress = clamp((time - focusTurn.start) / 590);
+                angle = focusTurn.from + focusTurn.distance * (1 - (1 - progress) ** 3);
+            } else if (!selectedGift && !motion.matches && Number.isFinite(previousDraw)) {
+                angle = (angle + Math.min(70, time - previousDraw) * .00026) % TAU;
             }
             previousDraw = time;
             drawTree();
@@ -209,20 +326,35 @@
     });
     motion.addEventListener('change', resize);
 
-    intro.querySelector('.tree-gifts').addEventListener('click', event => {
-        const gift = event.target.closest('[data-day]');
-        if (!gift) return;
-        event.preventDefault();
-        const day = Number(gift.dataset.day);
-        const calendar = document.getElementById('pass-calendar');
-        const column = calendar.querySelector('thead th:nth-child(' + (day + 1) + ')');
-        const scrollTo = calendar.scrollLeft + column.getBoundingClientRect().left -
-            calendar.getBoundingClientRect().left - calendar.querySelector('th[scope=row]').offsetWidth - 8;
-        calendar.scrollLeft = scrollTo;
-        const selection = document.getElementById('pass-selection');
-        selection.textContent = 'Подарок №' + day + ' · ' + (day + 14) + ' декабря. Выбери доступный подарок в календаре.';
-        selection.focus();
-        selection.scrollIntoView({ block: 'center' });
+    const giftDialog = document.getElementById('advent-door');
+    giftDialog.addEventListener('close', () => {
+        tree.classList.remove('focusing');
+        const gift = selectedGift;
+        selectedGift = null;
+        focusTurn = null;
+        gift?.focus({ preventScroll: true });
+        schedule();
     });
+
+    for (const gift of gifts) {
+        gift.addEventListener('click', event => {
+            event.preventDefault();
+            const day = Number(gift.dataset.day);
+            const x = gift.offsetLeft;
+            const y = gift.offsetTop;
+            tree.style.setProperty('--focus-x', (x / width * 100) + '%');
+            tree.style.setProperty('--focus-y', (y / height * 100) + '%');
+            tree.style.setProperty('--focus-shift-x', ((width / 2 - x) * .33) + 'px');
+            tree.style.setProperty('--focus-shift-y', ((height / 2 - y) * .33) + 'px');
+            selectedGift = gift;
+            const target = day * 2.399;
+            const distance = ((target - angle + Math.PI) % TAU + TAU) % TAU - Math.PI;
+            focusTurn = { from: angle, distance, start: performance.now() };
+            tree.classList.add('focusing');
+            schedule();
+            clearTimeout(focusTimer);
+            focusTimer = setTimeout(() => openAdventDoor(day), motion.matches ? 0 : 610);
+        });
+    }
     resize();
 })();
