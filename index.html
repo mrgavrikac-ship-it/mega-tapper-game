@@ -228,12 +228,24 @@ body::before {
 
 body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%), radial-gradient(ellipse at 87% 38%, #2b80b94d, transparent 54%), var(--ink); }
 .card, .win {
-  background: linear-gradient(148deg, #ffffff14, transparent 47%), color-mix(in srgb, var(--panel) 74%, transparent);
-  border-color: #b7d5ff3d;
-  box-shadow: inset 0 1px 1px #ffffff30, 0 14px 36px #05091945;
-  backdrop-filter: blur(15px);
+  --glass-light: linear-gradient(130deg, #eff8ff26, #eff8ff08 35%, transparent 57%);
+  --glass-tint: color-mix(in srgb, var(--panel) 78%, transparent);
+  background: var(--glass-light), var(--glass-tint);
+  border-color: #c1d9ff38 #93b8e62b #8caff02b #cfebff46;
+  box-shadow: inset 1px 1px 0 #f2f8ff24, inset -1px -1px 0 #96a9ff13, 0 12px 28px #05091940;
+  backdrop-filter: blur(10px) saturate(1.15);
 }
-.stage { background: radial-gradient(ellipse at 50% 59%, #518eb942, transparent 61%), color-mix(in srgb, var(--panel) 79%, transparent); }
+.stage {
+  --glass-tint: color-mix(in srgb, var(--panel) 80%, transparent);
+  background: var(--glass-light), radial-gradient(ellipse at 50% 59%, var(--stage-glow), transparent 61%), var(--glass-tint);
+}
+.win { --glass-tint: color-mix(in srgb, var(--panel) 89%, transparent); }
+@media (max-width: 600px) {
+  .card, .win { backdrop-filter: blur(6px) saturate(1.1); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card, .win { --glass-tint: var(--panel); backdrop-filter: none; }
+}
 .brand-mark { background: transparent; }
 .top-actions { display: flex; justify-content: flex-end; gap: 6px; min-width: 0; }
 .top-actions .gbtn { max-width: 100%; }
