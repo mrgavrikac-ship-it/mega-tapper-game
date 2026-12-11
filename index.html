@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap Happens</title>
 <meta name="theme-color" content="#101827">
-<link rel="stylesheet" href="winter-intro.css?v=snow-light">
+<link rel="stylesheet" href="winter-intro.css?v=music">
 <link rel="icon" href="tap-happens.svg" type="image/svg+xml">
 <style>
 .rb{animation:rb 2s linear infinite;display:inline-block}
@@ -266,10 +266,12 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </style>
 </head>
 <body>
+<audio id="background-music" src="christmas-background.mp3" preload="none" loop></audio>
 <canvas id="weather-canvas" aria-hidden="true"></canvas>
 <section id="winter-intro" data-screen="lobby" aria-label="Лобби Tap Happens">
   <div id="tree-scene" tabindex="-1" aria-label="Новогодняя ёлка"></div>
   <div class="intro-scene">
+    <button class="music-toggle lobby-music" type="button" aria-pressed="true">Музыка</button>
     <div class="intro-grid" aria-hidden="true"></div>
     <div class="intro-rays" aria-hidden="true"></div>
     <div class="tree-light" aria-hidden="true"></div>
@@ -386,7 +388,8 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
             <option value="clear">Ясно</option>
           </select>
         </label>
-      <button class="gbtn" id="sound-toggle" type="button" aria-pressed="false">Звук</button>
+      <button class="gbtn" id="sound-toggle" type="button" aria-pressed="false">Звук игры</button>
+      <button class="gbtn music-toggle" type="button" aria-pressed="true">Музыка</button>
       </fieldset>
 
   </form>
@@ -1054,6 +1057,59 @@ soundToggle.addEventListener('click', () => {
     localStorage.setItem('tap_sound', soundEnabled ? 'on' : 'off');
     playTone(530);
 });
+
+const backgroundMusic = document.getElementById('background-music');
+const musicToggles = document.querySelectorAll('.music-toggle');
+let musicEnabled = localStorage.getItem('tap_music') !== 'off';
+let musicConnected = false;
+let musicStarting = false;
+backgroundMusic.volume = .18;
+
+function updateMusicControls() {
+    musicToggles.forEach(button => button.setAttribute('aria-pressed', String(musicEnabled)));
+}
+
+function startMusic() {
+    if (!musicEnabled || !backgroundMusic.paused || musicStarting) return;
+    if (window.AudioContext && !musicConnected) {
+        try {
+            audio ??= new AudioContext();
+            const bass = audio.createBiquadFilter();
+            bass.type = 'lowshelf';
+            bass.frequency.value = 135;
+            bass.gain.value = 2.5;
+            const level = audio.createGain();
+            level.gain.value = .18;
+            bass.connect(level).connect(audio.destination);
+            audio.createMediaElementSource(backgroundMusic).connect(bass);
+            backgroundMusic.volume = 1;
+            musicConnected = true;
+        } catch {
+            backgroundMusic.volume = .18;
+        }
+    }
+    if (musicConnected && audio.state === 'suspended') audio.resume().catch(() => {});
+    musicStarting = true;
+    backgroundMusic.play().then(() => {
+        if (!musicEnabled) backgroundMusic.pause();
+    }).catch(() => {}).finally(() => { musicStarting = false; });
+}
+
+for (const button of musicToggles) {
+    button.addEventListener('click', () => {
+        musicEnabled = !musicEnabled;
+        localStorage.setItem('tap_music', musicEnabled ? 'on' : 'off');
+        updateMusicControls();
+        if (musicEnabled) startMusic();
+        else backgroundMusic.pause();
+    });
+}
+function startMusicOnGesture(event) {
+    if (!event.target.closest?.('.music-toggle')) startMusic();
+}
+document.addEventListener('pointerup', startMusicOnGesture, { passive: true });
+document.addEventListener('keydown', startMusicOnGesture);
+updateMusicControls();
 
 function playTone(frequency) {
     if (!soundEnabled || !window.AudioContext) return;

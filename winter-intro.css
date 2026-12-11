@@ -332,3 +332,17 @@
 @media (prefers-reduced-motion: reduce) {
   .scroll-cue { transition: none; }
 }
+.lobby-music {
+  position: absolute;
+  z-index: 6;
+  top: max(12px, env(safe-area-inset-top));
+  left: 14px;
+  padding: 7px 11px;
+  border: 1px solid #c0eaff40;
+  border-radius: 999px;
+  background: #102232b3;
+  color: #e6f3fb;
+  font-size: 13px;
+}
+.music-toggle[aria-pressed="false"] { opacity: .68; }
+.lobby-music:focus-visible { outline: 2px solid #c1ffe0; outline-offset: 3px; }
