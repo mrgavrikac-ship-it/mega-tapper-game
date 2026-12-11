@@ -5,7 +5,8 @@
 }
 .intro-scene {
   position: relative;
-  height: 100svh;
+  height: 100vh;
+  height: 100dvh;
   overflow: clip;
   isolation: isolate;
   z-index: 4;
