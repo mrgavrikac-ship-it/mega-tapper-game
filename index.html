@@ -112,11 +112,8 @@ button:not(:disabled):hover { filter: brightness(1.10); }
 .win { width: min(100%, 520px); padding: clamp(12px, 4vw, 24px); max-height: 90dvh; }
 .mhead h3 { margin: 0; font-size: 22px; }
 .close { width: 36px; height: 36px; padding: 0; }
-.shop-games[hidden] { display: none; }
-.shop-games { margin: 12px 0; }
 .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .tab { padding-inline: 3px; font-size: 12px; }
-.item { background: #202737; border: 1px solid var(--line); }
 .buy:disabled { background: #333b4d; color: #b0b9cb; opacity: .85; }
 .plus { position: fixed; color: var(--accent); text-shadow: 0 2px 8px #000; }
 @media (max-width: 640px) {
@@ -257,7 +254,6 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   #char .skin-sprite { animation: skin-breathe 3.3s ease-in-out infinite alternate; }
 }
 @keyframes skin-breathe { to { transform: translateY(-4px) rotate(2deg); } }
-.item img { width: 30px; height: 30px; }
 .holiday-nickname { text-shadow: 0 0 8px #a0ddff; }
 @media (prefers-reduced-motion: reduce) { .rb { animation: none; } }
 .stage .ewrap { margin-top: 30px; }
@@ -267,6 +263,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 .profile-settings .gbtn { max-width: none; text-align: left; }
 .winter-holiday { background: none; border: 0; text-decoration: underline; }
 </style>
+<link rel="stylesheet" href="shop.css?v=liquid">
 </head>
 <body>
 <audio id="background-music" src="christmas-background.mp3" preload="none" loop></audio>
@@ -346,6 +343,8 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <section class="card">
         <div class="stat"><span class="stat-label">Доход в секунду</span><strong class="stat-value">+<span id="p-val">0</span></strong></div>
         <button class="sbtn" onclick="openShop()">Магазин</button>
+        <button class="gbtn games-link" id="open-games" type="button">Игры</button>
+        <button class="gbtn leaderboard-link" id="open-leaderboard" type="button">Топы</button>
         <a class="event-link" href="#tree-scene">Новогодняя ёлка</a>
       </section>
     </aside>
@@ -353,13 +352,46 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <footer class="credits">Авторы: MRGAVRIK &amp; ARSENIY</footer>
 </main>
 <button id="fly" type="button" onclick="catchCoin()">ПОЙМАЙ МЕНЯ!</button>
-<div class="modal" id="modal"><div class="win"><div class="mhead"><h3>Магазин</h3><button class="close" onclick="closeShop()">✕</button></div><div class="tabs"><button class="tab active" id="t-upg" onclick="setTab('upg')">Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button><button class="tab" id="t-games" onclick="setTab('games')">Игры</button></div><div id="shop-games" class="tabs shop-games" hidden aria-label="Выбор игры"><button class="tab" id="t-luck" onclick="setTab('luck')">Колесо</button><button class="tab" id="t-cups" onclick="setTab('cups')">Напёрстки</button><button class="tab" id="t-slot" onclick="setTab('slot')">Слоты 777</button></div><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+  <div class="win shop-window">
+    <header class="shop-header">
+      <h2 id="shop-title" tabindex="-1">Магазин</h2>
+      <p class="shop-wallet"><span>Баланс</span><strong><span id="shop-balance">0</span> $</strong></p>
+      <button class="close" type="button" aria-label="Закрыть магазин" onclick="closeShop()">✕</button>
+    </header>
+    <nav class="tabs shop-tabs" aria-label="Разделы магазина"><button class="tab active" id="t-upg" onclick="setTab('upg')">Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button></nav><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
         <label for="p-in">Промокод</label>
         <input type="text" id="p-in" placeholder="Введите код">
         <button type="submit" id="promo-submit">Активировать</button>
         <p id="promo-feedback" role="status"></p>
       </form>
-</div><div id="list-mine" style="display:none"></div><div id="list-chr" style="display:none"></div><div id="list-luck" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:6px 0">ИСПЫТАЙ УДАЧУ!</h3><div id="w-timer" style="font-size:14px;color:#7bed9f;font-weight:bold;margin-bottom:8px">Готово!</div><div class="w-wrap"><div class="w-ptr">▼</div><div id="w-disc"></div></div><div style="font-size:11px;color:#ccc;margin-bottom:10px">🟢+500 | 🔴-200 | 🟠+1500 | ⚫-100 | 🔵+250 | 🟣-50</div><button class="buy" id="spin-btn" style="width:100%;padding:12px;font-size:16px" onclick="spinWheel()">КРУТИТЬ (1 раз в 24ч)</button></div><div id="list-cups" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:4px 0">🥤 НАПЁРСТКИ</h3><div id="c-status" style="font-size:13px;color:#7bed9f;margin-bottom:4px">Следи за монетой!</div><div class="cups-arena"><div class="cup-slot" id="cup-0" style="left:15px" onclick="pickCup(0)"><div class="cup-emoji" id="ce-0">🥤</div><div class="cup-coin" id="cc-0">🪙</div></div><div class="cup-slot" id="cup-1" style="left:110px" onclick="pickCup(1)"><div class="cup-emoji" id="ce-1">🥤</div><div class="cup-coin" id="cc-1">🪙</div></div><div class="cup-slot" id="cup-2" style="left:205px" onclick="pickCup(2)"><div class="cup-emoji" id="ce-2">🥤</div><div class="cup-coin" id="cc-2">🪙</div></div></div><div id="c-free-timer" style="font-size:12px;color:#aaa;margin-bottom:8px"></div><button class="buy" id="c-play-btn" style="width:100%;padding:12px;font-size:15px" onclick="startCups()">ИГРАТЬ БЕСПЛАТНО</button></div><div id="list-slot" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:4px 0">🎰 СЛОТЫ 777</h3><div id="sl-status" style="font-size:13px;color:#7bed9f">Выбей 3 одинаковых (x4) или 777 (x10)!</div><div class="slot-machine"><div class="reel" id="rl-0">7️⃣</div><div class="reel" id="rl-1">7️⃣</div><div class="reel" id="rl-2">7️⃣</div></div><div id="sl-timer" style="font-size:12px;color:#aaa;margin-bottom:8px"></div><button class="buy" id="sl-btn" style="width:100%;padding:12px;font-size:15px" onclick="playSlots()">КРУТИТЬ БЕСПЛАТНО</button></div></div></div>
+</div><div id="list-mine" style="display:none"></div><div id="list-chr" style="display:none"></div></div></div>
+<div class="modal" id="games-modal" role="dialog" aria-modal="true" aria-labelledby="games-title">
+  <div class="win games-window">
+    <header class="shop-header">
+      <h2 id="games-title" tabindex="-1">Игры</h2>
+      <button class="close" type="button" id="close-games" aria-label="Закрыть игры">✕</button>
+    </header>
+    <nav class="game-rail" aria-label="Мини-игры">
+      <button type="button" id="t-luck" data-game="luck" aria-pressed="true"><span aria-hidden="true">◉</span>Колесо</button>
+      <button type="button" id="t-cups" data-game="cups" aria-pressed="false"><span aria-hidden="true">▱</span>Напёрстки</button>
+      <button type="button" id="t-slot" data-game="slot" aria-pressed="false"><span aria-hidden="true">777</span>Слоты 777</button>
+    </nav>
+    <div class="game-play-area"><div id="list-luck" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:6px 0">ИСПЫТАЙ УДАЧУ!</h3><div id="w-timer" style="font-size:14px;color:#7bed9f;font-weight:bold;margin-bottom:8px">Готово!</div><div class="w-wrap"><div class="w-ptr">▼</div><div id="w-disc"></div></div><div style="font-size:11px;color:#ccc;margin-bottom:10px">🟢+500 | 🔴-200 | 🟠+1500 | ⚫-100 | 🔵+250 | 🟣-50</div><button class="buy" id="spin-btn" style="width:100%;padding:12px;font-size:16px" onclick="spinWheel()">КРУТИТЬ (1 раз в 24ч)</button></div><div id="list-cups" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:4px 0">🥤 НАПЁРСТКИ</h3><div id="c-status" style="font-size:13px;color:#7bed9f;margin-bottom:4px">Следи за монетой!</div><div class="cups-arena"><div class="cup-slot" id="cup-0" style="left:15px" onclick="pickCup(0)"><div class="cup-emoji" id="ce-0">🥤</div><div class="cup-coin" id="cc-0">🪙</div></div><div class="cup-slot" id="cup-1" style="left:110px" onclick="pickCup(1)"><div class="cup-emoji" id="ce-1">🥤</div><div class="cup-coin" id="cc-1">🪙</div></div><div class="cup-slot" id="cup-2" style="left:205px" onclick="pickCup(2)"><div class="cup-emoji" id="ce-2">🥤</div><div class="cup-coin" id="cc-2">🪙</div></div></div><div id="c-free-timer" style="font-size:12px;color:#aaa;margin-bottom:8px"></div><button class="buy" id="c-play-btn" style="width:100%;padding:12px;font-size:15px" onclick="startCups()">ИГРАТЬ БЕСПЛАТНО</button></div><div id="list-slot" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:4px 0">🎰 СЛОТЫ 777</h3><div id="sl-status" style="font-size:13px;color:#7bed9f">Выбей 3 одинаковых (x4) или 777 (x10)!</div><div class="slot-machine"><div class="reel" id="rl-0">7️⃣</div><div class="reel" id="rl-1">7️⃣</div><div class="reel" id="rl-2">7️⃣</div></div><div id="sl-timer" style="font-size:12px;color:#aaa;margin-bottom:8px"></div><button class="buy" id="sl-btn" style="width:100%;padding:12px;font-size:15px" onclick="playSlots()">КРУТИТЬ БЕСПЛАТНО</button></div></div>
+  </div>
+</div>
+<dialog class="win leaderboard" id="leaderboard" aria-labelledby="leaderboard-title">
+  <header class="shop-header">
+    <div><h2 id="leaderboard-title">Топы</h2><p>Профили в этом браузере</p></div>
+    <form method="dialog"><button class="close" aria-label="Закрыть">✕</button></form>
+  </header>
+  <div class="tabs leaderboard-metrics" role="group" aria-label="Сортировка топа">
+    <button class="tab" type="button" data-metric="score" aria-pressed="true">Баланс</button>
+    <button class="tab" type="button" data-metric="power" aria-pressed="false">Сила тапа</button>
+    <button class="tab" type="button" data-metric="income" aria-pressed="false">Доход/сек</button>
+  </div>
+  <ol id="leaderboard-list"></ol>
+</dialog>
 <dialog class="win gift-dialog" id="gift-dialog" aria-labelledby="gift-title">
   <div class="mhead">
     <h3 id="gift-title">С новым годом!</h3>
@@ -1265,23 +1297,76 @@ function catchCoin(){
     alert('Поймал! +15 монет!');
 }
 setInterval(spawnCoin, 120000);
-function openShop(tab = 'upg'){setTab(tab); document.getElementById('modal').style.display = 'flex'; shop(); updateWheelUI(); updateCupsUI(); updateSlotUI();}
-function closeShop(){if(!spinning && cupState === 'idle' && !slotSpin) document.getElementById('modal').style.display = 'none';}
-const shopGameTabs = ['luck', 'cups', 'slot'];
+const shopModal = document.getElementById('modal');
+const shopBalance = document.getElementById('shop-balance');
+let shopTrigger;
 
-function setTab(tab) {
-    const selected = tab === 'games' ? 'luck' : tab;
-    const gamesOpen = shopGameTabs.includes(selected);
-    document.getElementById('shop-games').hidden = !gamesOpen;
-    document.getElementById('t-games').classList.toggle('active', gamesOpen);
-    for (const name of ['upg', 'mine', 'chr', 'promo', ...shopGameTabs]) {
-        document.getElementById('t-' + name).classList.toggle('active', name === selected);
-        document.getElementById('list-' + name).style.display = name === selected ? 'block' : 'none';
-    }
-    if (selected === 'luck') updateWheelUI();
-    if (selected === 'cups') updateCupsUI();
-    if (selected === 'slot') updateSlotUI();
+function openShop(tab = 'upg') {
+    shopTrigger = document.activeElement;
+    accrueProgress();
+    shopModal.style.display = 'flex';
+    shopBalance.textContent = s.score.toLocaleString('ru-RU');
+    setTab(tab);
+    shop();
+    document.getElementById('shop-title').focus({ preventScroll: true });
 }
+
+function closeShop() {
+    if (spinning || cupState !== 'idle' || slotSpin) return;
+    shopModal.style.display = 'none';
+    shopTrigger?.focus();
+}
+
+shopModal.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeShop();
+});
+function setTab(tab) {
+    for (const name of ['upg', 'mine', 'chr', 'promo']) {
+        const option = document.getElementById('t-' + name);
+        option.classList.toggle('active', name === tab);
+        if (name === tab) option.setAttribute('aria-current', 'true');
+        else option.removeAttribute('aria-current');
+        const panel = document.getElementById('list-' + name);
+        panel.hidden = name !== tab;
+        panel.style.display = name === tab ? 'block' : 'none';
+    }
+}
+
+const gamesModal = document.getElementById('games-modal');
+const gameChoices = gamesModal.querySelectorAll('[data-game]');
+const gamesTrigger = document.getElementById('open-games');
+let selectedGame = 'luck';
+
+function selectGame(name) {
+    if (spinning || cupState !== 'idle' || slotSpin) return;
+    selectedGame = name;
+    for (const button of gameChoices) {
+        const active = button.dataset.game === name;
+        button.setAttribute('aria-pressed', String(active));
+        const panel = document.getElementById('list-' + button.dataset.game);
+        panel.hidden = !active;
+        panel.style.display = active ? 'block' : 'none';
+    }
+    if (name === 'luck') updateWheelUI();
+    if (name === 'cups') updateCupsUI();
+    if (name === 'slot') updateSlotUI();
+}
+function closeGames() {
+    if (spinning || cupState !== 'idle' || slotSpin) return;
+    gamesModal.style.display = 'none';
+    gamesTrigger.focus({ preventScroll: true });
+}
+gamesTrigger.addEventListener('click', () => {
+    accrueProgress();
+    selectGame(selectedGame);
+    gamesModal.style.display = 'flex';
+    document.getElementById('games-title').focus({ preventScroll: true });
+});
+gameChoices.forEach(button => button.addEventListener('click', () => selectGame(button.dataset.game)));
+document.getElementById('close-games').addEventListener('click', closeGames);
+gamesModal.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeGames();
+});
 function buyUpg(i){var u = s.upg[i]; if(s.score >= u.cost && !u.ok){s.score -= u.cost; u.ok = true; if(u.val > s.base) s.base = u.val; ui(); shop(); save();}}
 function buyMine(i){accrueProgress(); var m = s.mine[i]; if(m.lvl < MAX_MINE_LEVEL && s.score >= m.cost){s.score -= m.cost; m.lvl++; m.cost = Math.round(m.cost * 1.5); ui(); shop(); save();}}
 function buyChr(i){var c = s.chr[i]; if(!c.own && !c.seasonal && s.score >= c.c){s.score -= c.c; c.own = true;} if(c.own){s.cur = i; ui(); shop(); save();}}
@@ -1403,6 +1488,12 @@ function ui(){
     document.getElementById('score').innerText = s.score; document.getElementById('pow').innerText = '+' + getPow(); document.getElementById('p-val').innerText = getInc();
     updateNewYear();
     updateAdventDoor(Date.now());
+    if (shopModal.style.display === 'flex') {
+        shopBalance.textContent = s.score.toLocaleString('ru-RU');
+        shopModal.querySelectorAll('[data-price]').forEach(button => {
+            button.disabled = s.score < Number(button.dataset.price);
+        });
+    }
     var bar = document.getElementById('ebar'), lbl = document.getElementById('elabel'), ev = document.getElementById('eval');
     if(infTime > 0){lbl.innerText = 'Бесконечная энергия'; ev.innerText = infTime + ' сек'; bar.style.width = '100%'; bar.className = 'efill inf';}
     else{lbl.innerText = 'Энергия'; ev.innerText = s.energy + ' / ' + s.maxE; bar.style.width = (s.energy / s.maxE * 100) + '%'; bar.className = 'efill';}
@@ -1422,25 +1513,113 @@ function makeSkinImage(skin) {
     image.draggable = false;
     return image;
 }
-function mkRow(parent, titleTxt, subTxt, col, iconTxt, btnTxt, dis, fn){
-    var r = document.createElement('div'); r.className = 'item'; var l = document.createElement('div'); l.style.display = 'flex'; l.style.alignItems = 'center'; l.style.gap = '8px';
-    if(iconTxt){var ic = document.createElement('span'); ic.style.fontSize = '28px'; ic.append(iconTxt); l.appendChild(ic);}
-    var inf = document.createElement('div'); var b = document.createElement('b'); b.innerText = titleTxt;
-    if(col){b.style.color = col; b.style.fontSize = '12px';} inf.appendChild(b);
-    if(subTxt){var d = document.createElement('div'); d.style.fontSize = '13px'; d.style.color = '#ccc'; d.innerText = subTxt; inf.appendChild(d);}
-    l.appendChild(inf); r.appendChild(l);
-    var btn = document.createElement('button'); btn.className = 'buy'; btn.innerText = btnTxt; btn.disabled = dis; btn.onclick = fn;
-    r.appendChild(btn); parent.appendChild(r);
+function addShopItem(parent, { name, detail, image, label, price, disabled, activate }) {
+    const card = document.createElement('article');
+    card.className = 'shop-item';
+    if (image) card.append(image);
+    const info = document.createElement('div');
+    const heading = document.createElement('h4');
+    heading.textContent = name;
+    info.append(heading);
+    if (detail) {
+        const subtitle = document.createElement('p');
+        subtitle.textContent = detail;
+        info.append(subtitle);
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'buy';
+    if (price !== undefined) button.dataset.price = price;
+    button.textContent = label ?? price.toLocaleString('ru-RU') + ' $';
+    button.disabled = disabled ?? s.score < price;
+    button.addEventListener('click', activate);
+    card.append(info, button);
+    parent.append(card);
 }
+
 function shop(){
-    var l1 = document.getElementById('list-upg'); l1.innerHTML = ''; s.upg.forEach(function(u, i){mkRow(l1, u.name, '', '', '', u.ok ? 'Куплено' : u.cost + ' $', u.ok || s.score < u.cost, function(){buyUpg(i);});});
-    var l2 = document.getElementById('list-mine'); l2.innerHTML = ''; s.mine.forEach(function(m, i){
-        const maxed = m.lvl >= MAX_MINE_LEVEL;
-        mkRow(l2, m.name + ' (ур. ' + m.lvl + '/15)', '+' + m.inc + ' $/сек', '', '',
-            maxed ? 'Макс. уровень' : m.cost + ' $', maxed || s.score < m.cost, function(){buyMine(i);});
+    const bonuses = document.getElementById('list-upg');
+    bonuses.replaceChildren();
+    s.upg.forEach((upgrade, index) => addShopItem(bonuses, {
+        name: upgrade.name, label: upgrade.ok ? 'Куплено' : undefined,
+        price: upgrade.ok ? undefined : upgrade.cost, disabled: upgrade.ok || s.score < upgrade.cost,
+        activate: () => buyUpg(index)
+    }));
+    const mining = document.getElementById('list-mine');
+    mining.replaceChildren();
+    s.mine.forEach((rig, index) => {
+        const maxed = rig.lvl >= MAX_MINE_LEVEL;
+        addShopItem(mining, {
+            name: rig.name, detail: 'Уровень ' + rig.lvl + '/' + MAX_MINE_LEVEL + ' · +' + rig.inc + ' $/сек за уровень',
+            label: maxed ? 'Макс. уровень' : undefined, price: maxed ? undefined : rig.cost,
+            disabled: maxed || s.score < rig.cost, activate: () => buyMine(index)
+        });
     });
-    var l3 = document.getElementById('list-chr'); l3.innerHTML = ''; s.chr.forEach(function(c, i){var t = c.c + ' $', d = s.score < c.c; if(s.cur === i){t = 'Выбрано'; d = true;} else if(c.own){t = 'Выбрать'; d = false;} else if(c.seasonal){t = 'Snow Pass Plus'; d = true;} mkRow(l3, c.r + ' (+' + c.b + ')', c.n, c.col, makeSkinImage(c), t, d, function(){buyChr(i);});});
+    const skins = document.getElementById('list-chr');
+    skins.replaceChildren();
+    const seasonal = document.createElement('section');
+    seasonal.className = 'seasonal-shop';
+    const heading = document.createElement('h3');
+    heading.textContent = 'Новогодние скины';
+    seasonal.append(heading);
+    s.chr.forEach((skin, index) => {
+        const equipped = s.cur === index;
+        const locked = skin.seasonal && !skin.own;
+        addShopItem(skin.seasonal ? seasonal : skins, {
+            name: skin.n, detail: skin.r + ' · +' + skin.b + ' к тапу', image: makeSkinImage(skin),
+            label: equipped ? 'Выбрано' : skin.own ? 'Выбрать' : locked ? 'Snow Pass Plus' : undefined,
+            price: skin.own || locked ? undefined : skin.c,
+            disabled: equipped || locked || (!skin.own && s.score < skin.c),
+            activate: () => buyChr(index)
+        });
+    });
+    if (seasonal.childElementCount > 1) skins.append(seasonal);
 }
+
+const leaderboard = document.getElementById('leaderboard');
+const metricButtons = leaderboard.querySelectorAll('[data-metric]');
+let leaderboardMetric = 'score';
+
+function renderLeaderboard() {
+    const profiles = new Map([[progressKey(s.user), s]]);
+    for (const key of Object.keys(localStorage)) {
+        if (!key.startsWith('tap_s_') || profiles.has(key)) continue;
+        try {
+            const profile = readProgress(key);
+            if (profile && typeof profile === 'object') profiles.set(key, profile);
+        } catch { /* An unreadable saved profile has no rank. */ }
+    }
+    const players = Array.from(profiles, ([key, profile]) => ({
+        name: profile.nick || (key === progressKey(null) ? 'Гость' : 'Игрок'),
+        current: key === progressKey(s.user),
+        score: Number(profile.score) || 0,
+        power: (Number(profile.base) || 1) + (Number(profile.chr?.[profile.cur]?.b) || 0),
+        income: Array.isArray(profile.mine) ? profile.mine.reduce((sum, mine) => sum + (Number(mine.inc) * Number(mine.lvl) || 0), 0) : 0
+    }));
+    players.sort((a, b) => b[leaderboardMetric] - a[leaderboardMetric] || a.name.localeCompare(b.name, 'ru'));
+    const entries = players.map(player => {
+        const entry = document.createElement('li');
+        const name = document.createElement('span');
+        name.textContent = player.name + (player.current ? ' (ты)' : '');
+        const value = document.createElement('strong');
+        value.textContent = player[leaderboardMetric].toLocaleString('ru-RU');
+        if (player.current) entry.dataset.current = '';
+        entry.append(name, value);
+        return entry;
+    });
+    document.getElementById('leaderboard-list').replaceChildren(...entries);
+}
+
+document.getElementById('open-leaderboard').addEventListener('click', () => {
+    accrueProgress();
+    renderLeaderboard();
+    leaderboard.showModal();
+});
+metricButtons.forEach(button => button.addEventListener('click', () => {
+    leaderboardMetric = button.dataset.metric;
+    metricButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    renderLeaderboard();
+}));
 load();
 </script>
 <script src="winter-intro.js?v=music-lobby"></script>
