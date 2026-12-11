@@ -376,7 +376,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <button type="button" id="t-cups" data-game="cups" aria-pressed="false"><span aria-hidden="true">▱</span>Напёрстки</button>
       <button type="button" id="t-slot" data-game="slot" aria-pressed="false"><span aria-hidden="true">777</span>Слоты 777</button>
     </nav>
-    <div class="game-play-area"><div id="list-luck" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:6px 0">ИСПЫТАЙ УДАЧУ!</h3><div id="w-timer" style="font-size:14px;color:#7bed9f;font-weight:bold;margin-bottom:8px">Готово!</div><div class="w-wrap"><div class="w-ptr">▼</div><div id="w-disc"></div></div><div style="font-size:11px;color:#ccc;margin-bottom:10px">🟢+500 | 🔴-200 | 🟠+1500 | ⚫-100 | 🔵+250 | 🟣-50</div><button class="buy" id="spin-btn" style="width:100%;padding:12px;font-size:16px" onclick="spinWheel()">КРУТИТЬ</button></div><div id="list-cups" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:4px 0">🥤 НАПЁРСТКИ</h3><div id="c-status" style="font-size:13px;color:#7bed9f;margin-bottom:4px">Следи за монетой!</div><div class="cups-arena"><div class="cup-slot" id="cup-0" style="left:15px" onclick="pickCup(0)"><div class="cup-emoji" id="ce-0">🥤</div><div class="cup-coin" id="cc-0">🪙</div></div><div class="cup-slot" id="cup-1" style="left:110px" onclick="pickCup(1)"><div class="cup-emoji" id="ce-1">🥤</div><div class="cup-coin" id="cc-1">🪙</div></div><div class="cup-slot" id="cup-2" style="left:205px" onclick="pickCup(2)"><div class="cup-emoji" id="ce-2">🥤</div><div class="cup-coin" id="cc-2">🪙</div></div></div><div id="c-free-timer" style="font-size:12px;color:#aaa;margin-bottom:8px"></div><button class="buy" id="c-play-btn" style="width:100%;padding:12px;font-size:15px" onclick="startCups()">ИГРАТЬ БЕСПЛАТНО</button></div><section id="list-slot" hidden>
+    <div class="game-play-area"><div id="list-luck" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:6px 0">ИСПЫТАЙ УДАЧУ!</h3><div class="w-wrap"><div class="w-ptr">▼</div><div id="w-disc"></div></div><div style="font-size:11px;color:#ccc;margin-bottom:10px">🟢+500 | 🔴-200 | 🟠+1500 | ⚫-100 | 🔵+250 | 🟣-50</div><button class="buy" id="spin-btn" style="width:100%;padding:12px;font-size:16px" onclick="spinWheel()">КРУТИТЬ</button></div><div id="list-cups" style="display:none;text-align:center"><h3 style="color:#ffd700;margin:4px 0">🥤 НАПЁРСТКИ</h3><div id="c-status" style="font-size:13px;color:#7bed9f;margin-bottom:4px">Следи за монетой!</div><div class="cups-arena"><div class="cup-slot" id="cup-0" style="left:15px" onclick="pickCup(0)"><div class="cup-emoji" id="ce-0">🥤</div><div class="cup-coin" id="cc-0">🪙</div></div><div class="cup-slot" id="cup-1" style="left:110px" onclick="pickCup(1)"><div class="cup-emoji" id="ce-1">🥤</div><div class="cup-coin" id="cc-1">🪙</div></div><div class="cup-slot" id="cup-2" style="left:205px" onclick="pickCup(2)"><div class="cup-emoji" id="ce-2">🥤</div><div class="cup-coin" id="cc-2">🪙</div></div></div><div id="c-free-timer" style="font-size:12px;color:#aaa;margin-bottom:8px"></div><button class="buy" id="c-play-btn" style="width:100%;padding:12px;font-size:15px" onclick="startCups()">ИГРАТЬ БЕСПЛАТНО</button></div><section id="list-slot" hidden>
         <div class="slot-cabinet">
           <div class="slot-body">
             <div class="slot-roof" aria-hidden="true"></div>
@@ -857,11 +857,11 @@ function openGift(index) {
 }
 
 const DAILY_COOLDOWN = 24 * 60 * 60 * 1000;
-const cooldownKeys = ['nextWheel', 'nextFreeCup', 'nextFreeSlot', 'nextPromo'];
+const cooldownKeys = ['nextFreeCup', 'nextFreeSlot', 'nextPromo'];
 var s = {
     user: null, nick: null, score: 0, base: 1, energy: 500, maxE: 500, cur: 0,
     lastFarmAt: Date.now(), energySeconds: 0,
-    adminPromoUsed: false, promoUses: 0, newYearGifts: {}, nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
+    adminPromoUsed: false, promoUses: 0, newYearGifts: {}, nextPromo: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
     upg: new Array({name: '+2 за тап', cost: 300, val: 2, ok: false},{name: '+3 за тап', cost: 700, val: 3, ok: false},{name: '+4 за тап', cost: 1100, val: 4, ok: false},{name: '+10 за тап', cost: 10000, val: 10, ok: false}),
     mine: new Array({name: 'Видеокарта', cost: 250, inc: 2, lvl: 0},{name: 'Майнинг-ферма', cost: 1200, inc: 10, lvl: 0},{name: 'Дата-центр', cost: 5000, inc: 45, lvl: 0}),
     chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', image: 'skins/sunny.svg', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', image: 'skins/monkey.svg', c: 900, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', image: 'skins/coin.svg', c: 2500, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', image: 'skins/swirl.svg', c: 6000, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', image: 'skins/royal.svg', c: 12000, b: 12, col: '#ff4757', own: false, rb: false})
@@ -1015,18 +1015,15 @@ function usePromo(){
 }
 function fmtTime(sec){var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), sc = sec % 60; return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m) + ':' + (sc < 10 ? '0' + sc : sc);}
 function updateWheelUI(){
-    var left = Math.max(0, Math.ceil(((s.nextWheel || 0) - Date.now()) / 1000)), tEl = document.getElementById('w-timer'), btn = document.getElementById('spin-btn');
-    if(left > 0){tEl.style.color = '#ff6b81'; tEl.innerText = 'Новое колесо через: ' + fmtTime(left); btn.disabled = true;}
-    else{tEl.style.color = '#7bed9f'; tEl.innerText = 'Доступно! Крути прямо сейчас!'; btn.disabled = spinning;}
+    document.getElementById('spin-btn').disabled = spinning;
 }
 function spinWheel(){
-    syncCooldowns();
-    if(Date.now() < (s.nextWheel || 0) || spinning) return;
+    if (spinning) return;
+    accrueProgress();
     spinning = true; document.getElementById('spin-btn').disabled = true;
     var idx = Math.floor(Math.random() * 6), target = 360 - (idx * 60 + 30);
     wDeg += (360 * 5) + ((target - (wDeg % 360) + 360) % 360);
     var prizes = [500, -200, 1500, -100, 250, -50], win = prizes[idx];
-    s.nextWheel = Date.now() + DAILY_COOLDOWN;
     s.pendingWheelPrize = win;
     save(false, win);
     document.getElementById('w-disc').style.transform = 'rotate(' + wDeg + 'deg)';
