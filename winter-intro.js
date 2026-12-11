@@ -277,16 +277,18 @@
         if (scrollDirty) {
             scrollDirty = false;
             const progress = clamp(scrollY / scrollRange);
-            const eased = progress * progress * (3 - 2 * progress);
+            const rise = clamp((progress - .05) / .95);
+            const eased = rise * rise * (3 - 2 * rise);
             const steady = motion.matches;
-            intro.style.setProperty('--copy-opacity', steady ? Number(progress < .5) : 1 - clamp(progress / .58));
+            intro.style.setProperty('--copy-opacity', steady ? Number(progress < .5) : 1 - clamp(progress / .50) ** 1.45);
             intro.style.setProperty('--copy-lift', (steady ? 0 : -eased * 74) + 'px');
-            intro.style.setProperty('--tree-opacity', steady ? Number(progress >= .5) : clamp((progress - .11) / .64));
+            intro.style.setProperty('--tree-opacity', steady ? Number(progress >= .5) : clamp((progress - .09) / .57));
             intro.style.setProperty('--tree-lift', (steady ? 0 : (1 - eased) * scene.offsetHeight * .75) + 'px');
             copy.inert = progress >= .55;
             tree.inert = progress < .62;
             treeVisible = progress >= (steady ? .5 : .12);
             if (tree.inert && selectedGift) closeGift(false);
+            intro.classList.toggle('has-scrolled', progress > .06);
             if (!treeVisible) previousDraw = -Infinity;
         }
         if (treeVisible && time - previousDraw >= 38) {
@@ -325,6 +327,7 @@
         giftPanel.hidden = true;
         tree.classList.remove('focusing');
         const gift = selectedGift;
+        selectedGift?.removeAttribute('aria-current');
         selectedGift = null;
         focusTurn = null;
         if (restoreFocus) gift?.focus({ preventScroll: true });
@@ -351,20 +354,22 @@
             const side = x < width / 2 ? 'right' : 'left';
             const roomy = innerWidth >= 850;
             const towardsOpenSide = roomy ? (side === 'left' ? 1 : -1) * Math.min(95, innerWidth * .07) : 0;
-            const lift = roomy ? 0 : -height * .11;
+            const lift = roomy ? 0 : -height * .17;
             giftPanel.hidden = true;
             tree.style.setProperty('--focus-x', (x / width * 100) + '%');
             tree.style.setProperty('--focus-y', (y / height * 100) + '%');
             tree.style.setProperty('--focus-shift-x', ((width / 2 - x) * .58 + towardsOpenSide) + 'px');
             tree.style.setProperty('--focus-shift-y', ((height / 2 - y) * .58 + lift) + 'px');
+            selectedGift?.removeAttribute('aria-current');
             selectedGift = gift;
+            gift.setAttribute('aria-current', 'true');
             const target = day * 2.399;
             const distance = ((target - angle + Math.PI) % TAU + TAU) % TAU - Math.PI;
             if (!motion.matches) focusTurn = { from: angle, distance, start: performance.now() };
             tree.classList.add('focusing');
             schedule();
             clearTimeout(focusTimer);
-            focusTimer = setTimeout(() => openAdventDoor(day, side), motion.matches ? 0 : 870);
+            focusTimer = setTimeout(() => openAdventDoor(day, side), motion.matches ? 0 : 610);
         });
     }
 
