@@ -2,6 +2,8 @@
     const intro = document.getElementById('winter-intro');
     const scene = intro.querySelector('.intro-scene');
     const tree = intro.querySelector('.intro-tree');
+    const copy = intro.querySelector('.intro-copy');
+    const treeAnchor = document.getElementById('tree-scene');
     const canvas = tree.querySelector('canvas');
     const context = canvas.getContext('2d');
     const game = document.getElementById('tap');
@@ -97,13 +99,18 @@
     let previousDraw = -Infinity;
     let active = false;
     let angle = .42;
+    let scrollRange = 1;
+    let treeVisible = false;
+    let scrollDirty = true;
     let focusTurn = null;
     let selectedGift = null;
     let focusTimer = 0;
     const clamp = value => Math.max(0, Math.min(1, value));
 
     function resize() {
-        if (intro.hidden || intro.dataset.screen !== 'tree') return;
+        if (intro.hidden) return;
+        scrollRange = Math.max(1, intro.offsetHeight - scene.offsetHeight);
+        scrollDirty = true;
         const bounds = canvas.getBoundingClientRect();
         const ratio = Math.min(devicePixelRatio || 1, 1.5);
         width = bounds.width;
@@ -267,7 +274,22 @@
     function render(time) {
         frame = 0;
         if (!active || document.hidden) return;
-        if (time - previousDraw >= 38) {
+        if (scrollDirty) {
+            scrollDirty = false;
+            const progress = clamp(scrollY / scrollRange);
+            const eased = progress * progress * (3 - 2 * progress);
+            const steady = motion.matches;
+            intro.style.setProperty('--copy-opacity', steady ? Number(progress < .5) : 1 - clamp(progress / .58));
+            intro.style.setProperty('--copy-lift', (steady ? 0 : -eased * 74) + 'px');
+            intro.style.setProperty('--tree-opacity', steady ? Number(progress >= .5) : clamp((progress - .11) / .64));
+            intro.style.setProperty('--tree-lift', (steady ? 0 : (1 - eased) * scene.offsetHeight * .75) + 'px');
+            copy.inert = progress >= .55;
+            tree.inert = progress < .62;
+            treeVisible = progress >= (steady ? .5 : .12);
+            if (tree.inert && selectedGift) closeGift(false);
+            if (!treeVisible) previousDraw = -Infinity;
+        }
+        if (treeVisible && time - previousDraw >= 38) {
             if (focusTurn) {
                 const progress = clamp((time - focusTurn.start) / 850);
                 angle = focusTurn.from + focusTurn.distance * (1 - (1 - progress) ** 3);
@@ -277,7 +299,7 @@
             previousDraw = time;
             drawTree();
         }
-        if (!motion.matches) schedule();
+        if (treeVisible && !motion.matches) schedule();
     }
 
     function schedule() {
@@ -285,6 +307,11 @@
     }
 
     new ResizeObserver(resize).observe(scene);
+    window.addEventListener('scroll', () => {
+        if (!active) return;
+        scrollDirty = true;
+        schedule();
+    }, { passive: true });
     document.addEventListener('visibilitychange', () => {
         previousDraw = -Infinity;
         schedule();
@@ -304,7 +331,9 @@
         schedule();
     }
 
-    document.getElementById('advent-close').addEventListener('click', () => closeGift());
+    scene.addEventListener('click', event => {
+        if (selectedGift && !event.target.closest('#advent-door, .tree-gift')) closeGift();
+    });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && selectedGift && document.getElementById('amodal').style.display !== 'flex') closeGift();
     });
@@ -312,6 +341,10 @@
     for (const gift of gifts) {
         gift.addEventListener('click', event => {
             event.preventDefault();
+            if (selectedGift === gift) {
+                closeGift();
+                return;
+            }
             const day = Number(gift.dataset.day);
             const x = gift.offsetLeft;
             const y = gift.offsetTop;
@@ -338,24 +371,21 @@
     function showScreen(focus = false) {
         const playing = location.hash === '#tap';
         const onTree = location.hash === '#tree-scene';
-        const screen = onTree ? 'tree' : 'lobby';
-        if (focus && game.hidden === !playing && intro.dataset.screen === screen) return;
-        active = onTree;
+        active = !playing;
         previousDraw = -Infinity;
         closeGift(false);
-        if (!onTree && frame) {
+        if (playing && frame) {
             cancelAnimationFrame(frame);
             frame = 0;
         }
         game.hidden = !playing;
         intro.hidden = playing;
-        intro.dataset.screen = screen;
-        intro.setAttribute('aria-label', onTree ? 'Новогодняя ёлка' : 'Лобби Tap Happens');
-        tree.inert = !onTree;
-        scrollTo(0, 0);
-        if (onTree) resize();
+        if (!playing) resize();
+        scrollTo(0, onTree ? scrollRange : 0);
+        scrollDirty = true;
+        schedule();
         if (focus) {
-            const target = playing ? game : onTree ? document.querySelector('.tree-back') : document.getElementById('intro-title');
+            const target = playing ? game : onTree ? treeAnchor : document.getElementById('intro-title');
             target.focus({ preventScroll: true });
         }
     }

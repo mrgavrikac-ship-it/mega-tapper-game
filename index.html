@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap Happens</title>
 <meta name="theme-color" content="#101827">
-<link rel="stylesheet" href="winter-intro.css?v=google-lobby">
+<link rel="stylesheet" href="winter-intro.css?v=snow-scroll">
 <link rel="icon" href="tap-happens.svg" type="image/svg+xml">
 <style>
 .rb{animation:rb 2s linear infinite;display:inline-block}
@@ -263,19 +263,16 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 .profile-settings legend { padding: 0 5px; font-weight: 650; }
 .profile-settings .gbtn { max-width: none; text-align: left; }
 .winter-holiday { background: none; border: 0; text-decoration: underline; }
-#advent-tier-field { margin: 0 0 12px; font-size: .82rem; }
-#advent-tier-field:not([hidden]) { display: grid; gap: 5px; }
-#advent-tier { color: inherit; background: #102232; border: 1px solid #baf8e579; border-radius: 8px; padding: 6px; }
 </style>
 </head>
 <body>
 <canvas id="weather-canvas" aria-hidden="true"></canvas>
 <section id="winter-intro" data-screen="lobby" aria-label="Лобби Tap Happens">
+  <div id="tree-scene" tabindex="-1" aria-label="Новогодняя ёлка"></div>
   <div class="intro-scene">
     <div class="intro-grid" aria-hidden="true"></div>
     <div class="intro-rays" aria-hidden="true"></div>
     <div class="intro-snow" aria-hidden="true"></div>
-    <a class="intro-link lobby-tree-link" href="#tree-scene">Новогодняя ёлка</a>
     <div class="intro-copy">
       <h1 id="intro-title" tabindex="-1">Tap Happens</h1>
       <p id="welcome-name" hidden></p>
@@ -303,18 +300,12 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <a class="tree-gift star-gift" href="#advent-door" data-day="10" aria-label="Подарок 10 в звезде, 24 декабря" style="--x:50%;--y:var(--star-top, 10%)">10</a>
       </div>
     </div>
-    <aside id="advent-door" class="advent-door" aria-labelledby="advent-door-title" hidden>
-      <button class="close" id="advent-close" type="button" aria-label="Закрыть">✕</button>
-      <p id="advent-kicker"></p>
+    <section id="advent-door" class="advent-caption" aria-labelledby="advent-door-title" hidden>
       <h2 id="advent-door-title" tabindex="-1"></h2>
       <p id="advent-door-note" role="status"></p>
-      <label id="advent-tier-field" hidden>Пропуск
-        <select id="advent-tier"></select>
-      </label>
-      <button id="advent-buy" class="buy" type="button">Купить</button>
-    </aside>
+      <button id="advent-buy" type="button" hidden>Забрать</button>
+    </section>
     <nav class="tree-nav" aria-label="Новогодняя ёлка">
-      <a class="intro-link tree-back" href="#tap">← В игру</a>
       <button class="intro-link winter-holiday" id="new-year-button" type="button" onclick="openNewYear()" hidden>Подарки 1 января</button>
     </nav>
   </div>
@@ -670,7 +661,6 @@ function winterGiftAvailable(track, day, now) {
 const adventDoor = document.getElementById('advent-door');
 const adventDoorNote = document.getElementById('advent-door-note');
 const adventBuy = document.getElementById('advent-buy');
-const adventTier = document.getElementById('advent-tier');
 let adventDay = 0;
 let adventTrack = 0;
 
@@ -679,22 +669,12 @@ adventBuy.addEventListener('click', () => {
     claimWinterGift(adventTrack, adventDay);
 });
 
-adventTier.addEventListener('change', () => {
-    adventTrack = Number(adventTier.value);
-    updateAdventDoor(Date.now());
-});
-
 function openAdventDoor(day, side) {
     adventDay = day - 1;
     const tracks = winterTracks.slice(0, s.winterAccess + 1);
     const unclaimed = tracks.findLastIndex((_, track) => !s.winterGifts[track + '-' + adventDay]);
     adventTrack = unclaimed >= 0 ? unclaimed : tracks.length - 1;
-    adventTier.replaceChildren(...tracks.map((track, index) => new Option(track.name, index)));
-    adventTier.value = adventTrack;
-    document.getElementById('advent-tier-field').hidden = tracks.length < 2;
     adventDoor.dataset.side = side;
-    adventDoor.dataset.day = day;
-    document.getElementById('advent-kicker').textContent = (day + 14) + ' декабря · ' + winterTracks[adventTrack].name;
     const title = document.getElementById('advent-door-title');
     title.textContent = 'Подарок №' + day;
     adventDoor.hidden = false;
@@ -710,11 +690,11 @@ function updateAdventDoor(now) {
     const hasSkin = adventTrack === 2 && adventDay === 9;
     const contents = reward + ' монет' + (hasSkin ? ' и новогодний скин Ultra' : '') + '.';
     const message = claimed ? 'Получено: ' + contents
-        : now < release ? contents + ' Откроется в 00:00 по Москве.'
+        : now < release ? contents + ' Откроется ' + (adventDay + 15) + ' декабря в 00:00 МСК.'
         : now >= WINTER_END ? contents + ' Сбор подарков завершился.' : contents;
     if (adventDoorNote.textContent !== message) adventDoorNote.textContent = message;
     adventBuy.disabled = claimed || !winterGiftAvailable(adventTrack, adventDay, now);
-    adventBuy.textContent = claimed ? 'Получено' : 'Купить · 0 $';
+    adventBuy.hidden = adventBuy.disabled;
 }
 
 function grantWinterGift(track, day) {
@@ -1317,7 +1297,7 @@ function shop(){
 }
 load();
 </script>
-<script src="winter-intro.js?v=lobby"></script>
+<script src="winter-intro.js?v=snow-scroll"></script>
 <script src="google-auth.js?v=1"></script>
 </body>
 </html>
