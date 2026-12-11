@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap Happens</title>
 <meta name="theme-color" content="#101827">
-<link rel="stylesheet" href="winter-intro.css?v=music-lobby">
+<link rel="stylesheet" href="winter-intro.css?v=welcome">
 <link rel="icon" href="tap-happens.svg" type="image/svg+xml">
 <style>
 .rb{animation:rb 2s linear infinite;display:inline-block}
@@ -277,8 +277,8 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     <div class="tree-light" aria-hidden="true"></div>
     <div class="intro-snow" aria-hidden="true"></div>
     <div class="intro-copy">
-      <h1 id="intro-title" tabindex="-1">Tap Happens</h1>
-      <p id="welcome-name" hidden></p>
+      <h1 id="intro-title" tabindex="-1"><span id="welcome-title">Tap Happens</span><span id="welcome-name" hidden></span></h1>
+      <p class="intro-description">Тапай и собирай монеты. Улучшай силу тапа, прокачивай майнинг и открывай новые скины. А когда захочется перерыва, заходи в мини-игры.</p>
       <div class="intro-actions" id="lobby-auth">
         <button type="button" onclick="openAuth('signin')">Войти</button>
         <button type="button" onclick="openAuth('signup')">Зарегистрироваться</button>
@@ -1477,14 +1477,19 @@ function logoutProfile(){
     closeAuth();
 }
 function ui(){
-    const title = document.getElementById('intro-title');
+    const title = document.getElementById('welcome-title');
     const welcome = Boolean(s.user);
-    title.textContent = welcome ? 'Добро пожаловать' : 'Tap Happens';
+    const heading = welcome ? 'Добро пожаловать,' : 'Tap Happens';
+    if (title.textContent !== heading) {
+        title.textContent = heading;
+        title.closest('.intro-copy').dataset.welcome = String(welcome);
+    }
     document.getElementById('lobby-auth').hidden = welcome;
     document.getElementById('lobby-play').hidden = !welcome;
     const welcomeName = document.getElementById('welcome-name');
     welcomeName.hidden = !welcome;
-    welcomeName.textContent = welcome ? (s.nick || s.user.split('@')[0]) : '';
+    const nickname = welcome ? (s.nick || s.user.split('@')[0]) : '';
+    if (welcomeName.textContent !== nickname) welcomeName.textContent = nickname;
     document.getElementById('score').innerText = s.score; document.getElementById('pow').innerText = '+' + getPow(); document.getElementById('p-val').innerText = getInc();
     updateNewYear();
     updateAdventDoor(Date.now());
