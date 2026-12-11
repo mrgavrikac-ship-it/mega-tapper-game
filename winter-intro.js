@@ -28,7 +28,7 @@
     const ornaments = [];
     const ribbon = [];
     const gifts = Array.from(intro.querySelectorAll('.tree-gift'));
-    const branchColors = ['#14482e', '#206844', '#308855', '#4fad65', '#86cb77'];
+    const branchColors = ['#0d5231', '#197546', '#269d55', '#47c06d', '#92da77'];
     for (let layer = 0; layer < 15; layer++) {
         const fraction = layer / 14;
         const height = .82 - fraction * 1.61;
@@ -233,7 +233,7 @@
             const { backbone, twigs, outline, index } = shape.branch;
             const palette = Math.max(0, Math.min(3, Math.round(1.4 + shape.depth * 1.7 + index % 3 * .35)));
             const [startX, startY] = project(outline[0]);
-            context.fillStyle = palette > 1 ? '#185034' : '#103926';
+            context.fillStyle = palette > 1 ? '#12623b' : '#0b4229';
             context.beginPath();
             context.moveTo(startX, startY);
             for (let vertex = 1; vertex < outline.length; vertex++) {
@@ -252,7 +252,7 @@
             }
             context.stroke();
             context.strokeStyle = branchColors[palette + 1];
-            context.globalAlpha = .72;
+            context.globalAlpha = .86;
             context.lineWidth = Math.max(.53, scale * .0031);
             context.beginPath();
             for (const [start, end] of twigs) {
