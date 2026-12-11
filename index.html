@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap Happens</title>
 <meta name="theme-color" content="#101827">
+<link rel="stylesheet" href="winter-intro.css">
 <link rel="icon" href="tap-happens.svg" type="image/svg+xml">
 <style>
 .rb{animation:rb 2s linear infinite;display:inline-block}
@@ -51,7 +52,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand-mark, .coin { display: grid; place-items: center; background: var(--accent); color: #171d10; font-weight: 900; }
 .brand-mark { width: 42px; height: 42px; border-radius: 13px; font-size: 24px; }
-.brand h1 { margin: 0; font-size: clamp(20px, 4vw, 28px); letter-spacing: -.045em; }
+.brand .game-brand { margin: 0; font-size: clamp(20px, 4vw, 28px); letter-spacing: -.045em; }
 .layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .card, .win { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; }
 .stage {
@@ -284,9 +285,44 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </head>
 <body>
 <canvas id="weather-canvas" aria-hidden="true"></canvas>
-<main class="shell">
+<section id="winter-intro" aria-labelledby="intro-title">
+  <div id="tree-scene" aria-hidden="true"></div>
+  <div class="intro-scene">
+    <div class="intro-grid" aria-hidden="true"></div>
+    <div class="intro-rays" aria-hidden="true"></div>
+    <div class="intro-snow" aria-hidden="true"></div>
+    <div class="intro-copy">
+      <h1 id="intro-title">Tap Happens</h1>
+      <p>Зимний Snow Pass · десять дней подарков</p>
+      <div class="intro-actions">
+        <button type="button" onclick="openAuth('signin')">Войти</button>
+        <button type="button" onclick="openAuth('signup')">Зарегистрироваться</button>
+      </div>
+    </div>
+    <div class="intro-tree" inert>
+      <canvas aria-hidden="true"></canvas>
+      <div class="tree-gifts" aria-label="Десять подарков Snow Pass">
+        <a class="tree-gift" href="#pass-calendar" data-day="1" aria-label="Подарок 1, 15 декабря" style="--x:32%;--y:24%;--wrap:linear-gradient(135deg,#8d2556,#dd587b);--round:13px"><span aria-hidden="true">✿ 1</span></a>
+        <a class="tree-gift" href="#pass-calendar" data-day="2" aria-label="Подарок 2, 16 декабря" style="--x:69%;--y:29%;--wrap:repeating-linear-gradient(135deg,#a32445 0 8px,#cc4463 8px 16px);--round:17px"><span aria-hidden="true">❄ 2</span></a>
+        <a class="tree-gift" href="#pass-calendar" data-day="3" aria-label="Подарок 3, 17 декабря" style="--x:21%;--y:40%;--wrap:linear-gradient(135deg,#173d82,#5289bf);--round:11px"><span aria-hidden="true">✦ 3</span></a>
+        <a class="tree-gift" href="#pass-calendar" data-day="4" aria-label="Подарок 4, 18 декабря" style="--x:80%;--y:45%;--wrap:linear-gradient(135deg,#5b3c99,#8e78d4);--round:19px"><span aria-hidden="true">✧ 4</span></a>
+        <a class="tree-gift" href="#pass-calendar" data-day="5" aria-label="Подарок 5, 19 декабря" style="--x:15%;--y:56%;--wrap:linear-gradient(135deg,#116d5a,#36a37c);--round:12px"><span aria-hidden="true">❋ 5</span></a>
+        <a class="tree-gift" href="#pass-calendar" data-day="6" aria-label="Подарок 6, 20 декабря" style="--x:84%;--y:61%;--wrap:linear-gradient(135deg,#984d23,#b46531);--round:10px"><span aria-hidden="true">✺ 6</span></a>
+        <a class="tree-gift" href="#pass-calendar" data-day="7" aria-label="Подарок 7, 21 декабря" style="--x:12%;--y:74%;--wrap:linear-gradient(135deg,#3c5787,#6f89ac);--round:17px"><span aria-hidden="true">❄ 7</span></a>
+        <a class="tree-gift" href="#pass-calendar" data-day="8" aria-label="Подарок 8, 22 декабря" style="--x:89%;--y:77%;--wrap:linear-gradient(135deg,#922f40,#c65950);--round:13px"><span aria-hidden="true">✦ 8</span></a>
+        <a class="tree-gift" href="#pass-calendar" data-day="9" aria-label="Подарок 9, 23 декабря" style="--x:50%;--y:92%;--wrap:linear-gradient(135deg,#37592a,#678b38);--round:11px"><span aria-hidden="true">✹ 9</span></a>
+        <a class="tree-gift star-gift" href="#pass-calendar" data-day="10" aria-label="Подарок 10 в звезде, 24 декабря" style="--x:50%;--y:var(--star-top, 10%)">10</a>
+      </div>
+    </div>
+    <div class="intro-links">
+      <a class="intro-link" href="#tree-scene">К подаркам ↓</a>
+      <a class="intro-link" href="#tap">К игре ↓</a>
+    </div>
+  </div>
+</section>
+<main class="shell" id="tap" tabindex="-1">
   <header class="top">
-    <div class="brand"><img class="brand-mark" src="tap-happens.svg" alt="" width="42" height="42"><h1>Tap Happens</h1></div>
+    <div class="brand"><img class="brand-mark" src="tap-happens.svg" alt="" width="42" height="42"><p class="game-brand">Tap Happens</p></div>
     <div class="top-actions">
       <button class="gbtn" id="sound-toggle" type="button" aria-pressed="false">Звук</button>
       <button class="gbtn" id="abtn" onclick="openAuth()">Профиль</button>
@@ -353,6 +389,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <p>Snow Pass открыт всем. Mega Snow Pass и Plus активируются промокодами.</p>
       </div>
     </div>
+    <p id="pass-selection" tabindex="-1"></p>
     <div class="pass-calendar" id="pass-calendar"></div>
     <p id="pass-status" role="status"></p>
   </section>
@@ -374,7 +411,16 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <p id="gift-status" role="status">Выбери три подарка по очереди.</p>
   <div class="gift-grid" id="gift-grid"></div>
 </dialog>
-<div class="modal" id="amodal"><div class="win"><div class="mhead"><h3>Локальный профиль</h3><button class="close" onclick="closeAuth()">✕</button></div><p style="font-size:13px;color:#ccc;margin:0">Придумай никнейм:</p><input type="text" id="nick" placeholder="Например: ProGamer"><p style="font-size:13px;color:#ccc;margin:0">Почта Gmail для локального сохранения:</p><input type="email" id="email" placeholder="example@gmail.com"><button class="buy" style="width:100%;padding:10px" onclick="login()">Создать и войти</button><button class="gbtn" id="logout" type="button" onclick="logout()" hidden>Выйти из профиля</button></div></div>
+<div class="modal" id="amodal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+  <form class="win" onsubmit="event.preventDefault(); login()">
+    <div class="mhead"><h3 id="auth-title">Локальный профиль</h3><button class="close" type="button" aria-label="Закрыть" onclick="closeAuth()">✕</button></div>
+    <label class="auth-field" id="nick-field">Никнейм<input type="text" id="nick" autocomplete="nickname" placeholder="Например: ProGamer"></label>
+    <label class="auth-field">Gmail локального профиля<input type="email" id="email" autocomplete="email" placeholder="example@gmail.com"></label>
+    <button class="buy" id="auth-submit" style="width:100%;padding:10px" type="submit">Создать и войти</button>
+    <button class="gbtn" id="logout" type="button" onclick="logoutProfile()" hidden>Выйти из профиля</button>
+    <p id="auth-error" role="status"></p>
+  </form>
+</div>
 <script>
 var SECRET_CODE = "ARS2027PROMO";
 var z0 = 0, z1 = 1, z2 = 2;
@@ -389,6 +435,7 @@ let particles = [];
 let snowPiles = [];
 let lastWeatherTime = 0;
 let weatherFrame = 0;
+let gameWeatherVisible = false;
 
 function restorePreference(picker, key) {
     const value = localStorage.getItem(key);
@@ -508,6 +555,7 @@ function drawSnowCrystal(ctx, particle, time) {
 
 
 function drawWeather(time) {
+    if (!gameWeatherVisible) return;
     const snow = weatherPicker.value === 'snow';
     const delta = Math.min((time - (lastWeatherTime || time)) / 1000, 0.05);
     lastWeatherTime = time;
@@ -620,6 +668,13 @@ const snowLayout = new ResizeObserver(() => {
 });
 snowLayout.observe(document.querySelector('.shell'));
 snowCards.forEach(card => snowLayout.observe(card));
+new IntersectionObserver(([entry]) => {
+    gameWeatherVisible = entry.isIntersecting;
+    cancelAnimationFrame(weatherFrame);
+    lastWeatherTime = 0;
+    positionPiles();
+    if (gameWeatherVisible && weatherPicker.value !== 'clear') drawWeather(performance.now());
+}).observe(document.getElementById('tap'));
 
 
 const WINTER_START = Date.parse('2026-12-15T00:00:00+03:00');
@@ -1129,22 +1184,78 @@ function setTab(t){new Array('upg', 'mine', 'chr', 'promo', 'luck', 'cups', 'slo
 function buyUpg(i){var u = s.upg[i]; if(s.score >= u.cost && !u.ok){s.score -= u.cost; u.ok = true; if(u.val > s.base) s.base = u.val; ui(); shop(); save();}}
 function buyMine(i){accrueProgress(); var m = s.mine[i]; if(m.lvl < MAX_MINE_LEVEL && s.score >= m.cost){s.score -= m.cost; m.lvl++; m.cost = Math.round(m.cost * 1.5); ui(); shop(); save();}}
 function buyChr(i){var c = s.chr[i]; if(!c.own && !c.seasonal && s.score >= c.c){s.score -= c.c; c.own = true;} if(c.own){s.cur = i; ui(); shop(); save();}}
-function openAuth(){
-    document.getElementById('logout').hidden = !s.user;
+let authMode = 'profile';
+let authTrigger;
+
+function openAuth(mode = 'profile'){
+    authMode = mode;
+    authTrigger = document.activeElement;
+    const signin = mode === 'signin';
+    document.getElementById('auth-title').textContent = { signin: 'Вход', signup: 'Регистрация', profile: 'Локальный профиль' }[mode];
+    document.getElementById('auth-submit').textContent = { signin: 'Войти', signup: 'Зарегистрироваться', profile: 'Создать и войти' }[mode];
+    document.getElementById('nick-field').hidden = signin;
+    document.getElementById('logout').hidden = !s.user || mode !== 'profile';
+    document.getElementById('auth-error').textContent = '';
     document.getElementById('amodal').style.display = 'flex';
+    document.getElementById(signin ? 'email' : 'nick').focus();
 }
-function closeAuth(){document.getElementById('amodal').style.display = 'none';}
-function login(){var nk = document.getElementById('nick').value.trim(), em = document.getElementById('email').value.trim(); if(!nk) return alert('Введи никнейм!'); if(!/^[^\s@]+@gmail\.com$/i.test(em)) return alert('Нужна почта @gmail.com'); if (spinning || cupState !== 'idle' || slotSpin) return alert('Сначала закончи мини-игру.');
+
+function closeAuth(restoreFocus = true){
+    document.getElementById('amodal').style.display = 'none';
+    if (restoreFocus) authTrigger?.focus();
+}
+
+document.getElementById('amodal').addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeAuth();
+});
+
+function login(){
+    const nick = document.getElementById('nick').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const error = document.getElementById('auth-error');
+    if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
+        error.textContent = 'Введи адрес Gmail.';
+        return;
+    }
+    const existing = readProgress(progressKey(email));
+    if (authMode === 'signin' && !existing) {
+        error.textContent = 'На этом устройстве такого профиля ещё нет.';
+        return;
+    }
+    if (authMode === 'signup' && existing) {
+        error.textContent = 'Такой профиль уже есть. Используй кнопку «Войти».';
+        return;
+    }
+    if (authMode !== 'signin' && !nick) {
+        error.textContent = 'Введи никнейм.';
+        return;
+    }
+    if (spinning || cupState !== 'idle' || slotSpin) {
+        error.textContent = 'Сначала закончи мини-игру.';
+        return;
+    }
+    const fromIntro = authMode !== 'profile';
     const priorUser = s.user;
+    accrueProgress();
     save();
-    const existing = readProgress(progressKey(em));
-    if (existing || priorUser) restoreProgress(existing || {}, em);
-    else s.user = em;
+    if (existing || priorUser) restoreProgress(existing || {}, email);
+    else s.user = email;
     infTime = 0;
     calendarStatus.dataset.notice = '';
     document.getElementById('promo-feedback').textContent = '';
-    accrueProgress(); s.nick = nk; save(); localStorage.setItem('tap_u', em); ui(); closeAuth();}
-function logout(){
+    accrueProgress();
+    if (authMode !== 'signin') s.nick = nick;
+    save();
+    localStorage.setItem('tap_u', email);
+    ui();
+    closeAuth(!fromIntro);
+    if (fromIntro) {
+        const tap = document.getElementById('tap');
+        tap.focus({ preventScroll: true });
+        tap.scrollIntoView();
+    }
+}
+function logoutProfile(){
     if (spinning || cupState !== 'idle' || slotSpin) return alert('Сначала закончи мини-игру.');
     accrueProgress();
     save();
@@ -1202,5 +1313,6 @@ function shop(){
 }
 load();
 </script>
+<script src="winter-intro.js"></script>
 </body>
 </html>
