@@ -171,8 +171,6 @@ body::before {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(var(--grid) 1px, transparent 1px) 50% 0 / 32px 32px,
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 50% 0 / 32px 32px,
     radial-gradient(ellipse at 32% 0%, var(--sky), transparent 70%);
 }
 .stage { background: radial-gradient(ellipse at 50% 62%, var(--stage-glow), transparent 64%), var(--panel); }
@@ -197,7 +195,7 @@ body::before {
   font: inherit;
 }
 .look select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-#weather-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+#weather-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: .52; }
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) { animation: 320ms ease both theme-out; }
   ::view-transition-new(root) { animation: 380ms ease both theme-in; }
@@ -205,9 +203,6 @@ body::before {
 }
 @keyframes theme-out { to { opacity: 0; } }
 @keyframes theme-in { from { opacity: 0; } }
-.new-year-card { display: grid; gap: 8px; }
-.new-year-card p, #gift-status, #promo-remaining { margin: 0; color: var(--muted); font-size: 13px; }
-.new-year-card .buy { width: 100%; }
 .gift-dialog { color: var(--text); }
 .gift-dialog::backdrop { background: #070a12b8; backdrop-filter: blur(6px); }
 .gift-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
@@ -258,29 +253,19 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 .games-menu summary { cursor: pointer; border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; font-weight: 700; }
 .games-menu div { display: grid; gap: 6px; padding-top: 6px; }
 .games-menu .tab { text-align: left; }
-.winter { margin-top: 16px; padding: clamp(14px, 4vw, 26px); }
-.winter-head { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(14px, 4vw, 38px); margin-bottom: 18px; }
-.winter h2 { margin: 0 0 6px; }
-.winter p { color: var(--muted); margin: 4px 0; }
-.symbol-tree { display: grid; justify-items: center; font: 700 17px/1.02 ui-monospace, Consolas, monospace; color: #91f4c5; text-shadow: 0 0 10px #64ffc477; }
-.symbol-tree i { color: #ff9ddf; font-style: normal; animation: ornament-glow 2.4s ease-in-out infinite alternate; }
-.symbol-tree span:nth-child(even) i { color: #83d5ff; animation-delay: -.9s; }
-.tree-star { color: #ffe29a; animation: ornament-glow 1.65s ease-in-out infinite alternate; }
-.tree-trunk { color: #cdad96; }
-@keyframes ornament-glow { from { opacity: .53; text-shadow: none; } to { opacity: 1; text-shadow: 0 0 13px currentColor; } }
-.pass-calendar { overflow-x: auto; border-radius: 13px; }
-.pass-calendar table { border-collapse: separate; border-spacing: 4px; width: 100%; font-size: 13px; text-align: center; }
-.pass-calendar th { white-space: nowrap; }
-.pass-calendar th[scope=row] { position: sticky; left: 0; z-index: 1; padding: 4px 8px; background: var(--panel); text-align: left; }
-.pass-calendar button { width: 100%; min-width: 43px; min-height: 42px; border: 1px solid #9bd7ff54; border-radius: 10px; background: #82cfff21; color: var(--text); font-weight: 700; }
-.pass-calendar button:disabled { cursor: default; opacity: .58; }
-.pass-calendar button[data-claimed] { background: #4cca9f46; opacity: 1; }
-.pass-calendar button[data-ultra] { border-color: #ffc77a; }
-.winter #pass-status { margin: 10px 0 0; }
 #char img { width: 1.2em; height: 1.2em; display: block; }
 .item img { width: 30px; height: 30px; }
 .holiday-nickname { text-shadow: 0 0 8px #a0ddff; }
-@media (prefers-reduced-motion: reduce) { .symbol-tree i, .tree-star, .rb { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rb { animation: none; } }
+.stage .ewrap { margin-top: 30px; }
+.profile-settings { border: 1px solid var(--line); border-radius: 13px; margin: 16px 0 0; padding: 12px; }
+.profile-settings[hidden] { display: none; }
+.profile-settings legend { padding: 0 5px; font-weight: 650; }
+.profile-settings .gbtn { max-width: none; text-align: left; }
+.winter-holiday { background: none; border: 0; text-decoration: underline; }
+#advent-tier-field { margin: 0 0 12px; font-size: .82rem; }
+#advent-tier-field:not([hidden]) { display: grid; gap: 5px; }
+#advent-tier { color: inherit; background: #102232; border: 1px solid #baf8e579; border-radius: 8px; padding: 6px; }
 </style>
 </head>
 <body>
@@ -303,16 +288,16 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     <div class="intro-tree" inert>
       <canvas aria-hidden="true"></canvas>
       <div class="tree-gifts" aria-label="Десять подарков Snow Pass">
-        <a class="tree-gift" href="#pass-calendar" data-day="1" aria-label="Подарок 1, 15 декабря" style="--x:32%;--y:24%;--wrap:linear-gradient(135deg,#8d2556,#dd587b);--round:13px"><span aria-hidden="true">1</span></a>
-        <a class="tree-gift" href="#pass-calendar" data-day="2" aria-label="Подарок 2, 16 декабря" style="--x:69%;--y:29%;--wrap:repeating-linear-gradient(135deg,#a32445 0 8px,#cc4463 8px 16px);--round:17px"><span aria-hidden="true">2</span></a>
-        <a class="tree-gift" href="#pass-calendar" data-day="3" aria-label="Подарок 3, 17 декабря" style="--x:21%;--y:40%;--wrap:linear-gradient(135deg,#173d82,#5289bf);--round:11px"><span aria-hidden="true">3</span></a>
-        <a class="tree-gift" href="#pass-calendar" data-day="4" aria-label="Подарок 4, 18 декабря" style="--x:80%;--y:45%;--wrap:linear-gradient(135deg,#5b3c99,#8e78d4);--round:19px"><span aria-hidden="true">4</span></a>
-        <a class="tree-gift" href="#pass-calendar" data-day="5" aria-label="Подарок 5, 19 декабря" style="--x:15%;--y:56%;--wrap:linear-gradient(135deg,#116d5a,#36a37c);--round:12px"><span aria-hidden="true">5</span></a>
-        <a class="tree-gift" href="#pass-calendar" data-day="6" aria-label="Подарок 6, 20 декабря" style="--x:84%;--y:61%;--wrap:linear-gradient(135deg,#984d23,#b46531);--round:10px"><span aria-hidden="true">6</span></a>
-        <a class="tree-gift" href="#pass-calendar" data-day="7" aria-label="Подарок 7, 21 декабря" style="--x:12%;--y:74%;--wrap:linear-gradient(135deg,#3c5787,#6f89ac);--round:17px"><span aria-hidden="true">7</span></a>
-        <a class="tree-gift" href="#pass-calendar" data-day="8" aria-label="Подарок 8, 22 декабря" style="--x:89%;--y:77%;--wrap:linear-gradient(135deg,#922f40,#c65950);--round:13px"><span aria-hidden="true">8</span></a>
-        <a class="tree-gift" href="#pass-calendar" data-day="9" aria-label="Подарок 9, 23 декабря" style="--x:50%;--y:92%;--wrap:linear-gradient(135deg,#37592a,#678b38);--round:11px"><span aria-hidden="true">9</span></a>
-        <a class="tree-gift star-gift" href="#pass-calendar" data-day="10" aria-label="Подарок 10 в звезде, 24 декабря" style="--x:50%;--y:var(--star-top, 10%)">10</a>
+        <a class="tree-gift" href="#advent-door" data-day="1" aria-label="Подарок 1, 15 декабря" style="--x:32%;--y:24%;--wrap:linear-gradient(135deg,#8d2556,#dd587b);--round:13px"><span aria-hidden="true">1</span></a>
+        <a class="tree-gift" href="#advent-door" data-day="2" aria-label="Подарок 2, 16 декабря" style="--x:69%;--y:29%;--wrap:repeating-linear-gradient(135deg,#a32445 0 8px,#cc4463 8px 16px);--round:17px"><span aria-hidden="true">2</span></a>
+        <a class="tree-gift" href="#advent-door" data-day="3" aria-label="Подарок 3, 17 декабря" style="--x:21%;--y:40%;--wrap:linear-gradient(135deg,#173d82,#5289bf);--round:11px"><span aria-hidden="true">3</span></a>
+        <a class="tree-gift" href="#advent-door" data-day="4" aria-label="Подарок 4, 18 декабря" style="--x:80%;--y:45%;--wrap:linear-gradient(135deg,#5b3c99,#8e78d4);--round:19px"><span aria-hidden="true">4</span></a>
+        <a class="tree-gift" href="#advent-door" data-day="5" aria-label="Подарок 5, 19 декабря" style="--x:15%;--y:56%;--wrap:linear-gradient(135deg,#116d5a,#36a37c);--round:12px"><span aria-hidden="true">5</span></a>
+        <a class="tree-gift" href="#advent-door" data-day="6" aria-label="Подарок 6, 20 декабря" style="--x:84%;--y:61%;--wrap:linear-gradient(135deg,#984d23,#b46531);--round:10px"><span aria-hidden="true">6</span></a>
+        <a class="tree-gift" href="#advent-door" data-day="7" aria-label="Подарок 7, 21 декабря" style="--x:12%;--y:74%;--wrap:linear-gradient(135deg,#3c5787,#6f89ac);--round:17px"><span aria-hidden="true">7</span></a>
+        <a class="tree-gift" href="#advent-door" data-day="8" aria-label="Подарок 8, 22 декабря" style="--x:89%;--y:77%;--wrap:linear-gradient(135deg,#922f40,#c65950);--round:13px"><span aria-hidden="true">8</span></a>
+        <a class="tree-gift" href="#advent-door" data-day="9" aria-label="Подарок 9, 23 декабря" style="--x:50%;--y:92%;--wrap:linear-gradient(135deg,#37592a,#678b38);--round:11px"><span aria-hidden="true">9</span></a>
+        <a class="tree-gift star-gift" href="#advent-door" data-day="10" aria-label="Подарок 10 в звезде, 24 декабря" style="--x:50%;--y:var(--star-top, 10%)">10</a>
       </div>
     </div>
     <aside id="advent-door" class="advent-door" aria-labelledby="advent-door-title" hidden>
@@ -320,10 +305,14 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <p id="advent-kicker"></p>
       <h2 id="advent-door-title" tabindex="-1"></h2>
       <p id="advent-door-note" role="status"></p>
+      <label id="advent-tier-field" hidden>Пропуск
+        <select id="advent-tier"></select>
+      </label>
       <button id="advent-buy" class="buy" type="button">Купить</button>
     </aside>
     <div class="intro-links">
       <a class="intro-link" href="#tree-scene">К подаркам ↓</a>
+      <button class="intro-link winter-holiday" id="new-year-button" type="button" onclick="openNewYear()" hidden>Подарки 1 января</button>
       <a class="intro-link" href="#tap">К игре ↓</a>
     </div>
   </div>
@@ -332,7 +321,6 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <header class="top">
     <a class="brand game-home" href="#winter-intro" aria-label="Tap Happens · на зимний экран"><img class="brand-mark" src="tap-happens.svg" alt="" width="42" height="42"><p class="game-brand">Tap Happens</p></a>
     <div class="top-actions">
-      <button class="gbtn" id="sound-toggle" type="button" aria-pressed="false">Звук</button>
       <button class="gbtn" id="abtn" onclick="openAuth()">Профиль</button>
     </div>
   </header>
@@ -342,9 +330,9 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <div class="score"><span class="coin" aria-hidden="true">$</span><span id="score">0</span></div>
       <div class="info">Сила тапа <b id="pow">+1</b></div>
       <button class="tap" type="button" onclick="tap(event)" aria-label="Заработать монеты"><span id="char" aria-hidden="true">🙂</span></button>
-      <p class="tap-hint">Нажимай, чтобы заработать монеты</p>
+
       <div class="ewrap">
-        <div class="etext"><span id="elabel">⚡ Энергия</span><span id="eval">500 / 500</span></div>
+        <div class="etext"><span id="elabel">Энергия</span><span id="eval">500 / 500</span></div>
         <div class="ebar"><div class="efill" id="ebar"></div></div>
       </div>
     </section>
@@ -357,53 +345,12 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
           <div><button class="tab" onclick="openShop('luck')">Колесо удачи</button><button class="tab" onclick="openShop('cups')">Напёрстки</button><button class="tab" onclick="openShop('slot')">Слоты 777</button></div>
         </details>
       </section>
-      <section class="card look" aria-label="Тема и погода">
-        <label for="theme-picker">Тема
-          <select id="theme-picker">
-            <option value="night">Ночь</option>
-            <option value="ice">Лёд</option>
-            <option value="sunset">Закат</option>
-          </select>
-        </label>
-        <label for="weather-picker">Погода
-          <select id="weather-picker">
-            <option value="snow">Снег</option>
-            <option value="rain">Дождь</option>
-            <option value="clear">Ясно</option>
-          </select>
-        </label>
-      </section>
-      <section class="card new-year-card" aria-label="Новогодняя акция">
-        <button class="buy" id="new-year-button" type="button" aria-describedby="new-year-date" onclick="openNewYear()">🎁 С новым годом!</button>
-        <p id="new-year-date">1 января 2027 · по Москве</p>
-      </section>
     </aside>
   </div>
-  <section class="card winter" aria-labelledby="winter-title">
-    <div class="winter-head">
-      <div class="symbol-tree" role="img" aria-label="Ёлка из символов">
-        <span class="tree-star">✦</span>
-        <span>╱╲</span>
-        <span>╱<i>◦</i>✧╲</span>
-        <span>╱✧<i>✦</i>◦✧╲</span>
-        <span>╱<i>◦</i>✧◦<i>◦</i>✧◦╲</span>
-        <span>╱✧◦<i>✧</i>◦✧<i>◦</i>◦✧╲</span>
-        <span>╰────────╯</span>
-        <span class="tree-trunk">║</span>
-      </div>
-      <div>
-        <h2 id="winter-title">Snow Pass</h2>
-        <p>10 подарков с 15 по 24 декабря. Забирай их до 1 января по Москве.</p>
-        <p>Snow Pass открыт всем. Mega Snow Pass и Plus активируются промокодами.</p>
-      </div>
-    </div>
-    <div class="pass-calendar" id="pass-calendar"></div>
-    <p id="pass-status" role="status"></p>
-  </section>
   <footer class="credits">Авторы: MRGAVRIK &amp; ARSENIY</footer>
 </main>
 <button id="fly" type="button" onclick="catchCoin()">ПОЙМАЙ МЕНЯ!</button>
-<div class="modal" id="modal"><div class="win"><div class="mhead"><h3>🛒 Магазин</h3><button class="close" onclick="closeShop()">✕</button></div><div class="tabs"><button class="tab active" id="t-upg" onclick="setTab('upg')">⚡ Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">⛏️ Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">👑 Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button><button class="tab" id="t-luck" onclick="setTab('luck')">🎡 Колесо</button><button class="tab" id="t-cups" onclick="setTab('cups')">🥤 Напёрстки</button><button class="tab" id="t-slot" onclick="setTab('slot')">🎰 Слоты 777</button></div><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
+<div class="modal" id="modal"><div class="win"><div class="mhead"><h3>Магазин</h3><button class="close" onclick="closeShop()">✕</button></div><div class="tabs"><button class="tab active" id="t-upg" onclick="setTab('upg')">Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button><button class="tab" id="t-luck" onclick="setTab('luck')">Колесо</button><button class="tab" id="t-cups" onclick="setTab('cups')">Напёрстки</button><button class="tab" id="t-slot" onclick="setTab('slot')">Слоты 777</button></div><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
         <label for="p-in">Промокод</label>
         <input type="text" id="p-in" placeholder="Введите код">
         <button type="submit" id="promo-submit">Активировать</button>
@@ -422,10 +369,29 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <form class="win" onsubmit="event.preventDefault(); login()">
     <div class="mhead"><h3 id="auth-title">Локальный профиль</h3><button class="close" type="button" aria-label="Закрыть" onclick="closeAuth()">✕</button></div>
     <label class="auth-field" id="nick-field">Никнейм<input type="text" id="nick" autocomplete="nickname" placeholder="Например: ProGamer"></label>
-    <label class="auth-field">Gmail локального профиля<input type="email" id="email" autocomplete="email" placeholder="example@gmail.com"></label>
+    <label class="auth-field" id="local-email-field">Почта<input type="email" id="email" autocomplete="email" placeholder="example@gmail.com"></label>
     <button class="buy" id="auth-submit" style="width:100%;padding:10px" type="submit">Создать и войти</button>
     <button class="gbtn" id="logout" type="button" onclick="logoutProfile()" hidden>Выйти из профиля</button>
     <p id="auth-error" role="status"></p>
+      <fieldset class="look profile-settings" id="profile-settings">
+        <legend>Настройки</legend>
+        <label for="theme-picker">Тема
+          <select id="theme-picker">
+            <option value="night">Ночь</option>
+            <option value="ice">Лёд</option>
+            <option value="sunset">Закат</option>
+          </select>
+        </label>
+        <label for="weather-picker">Погода
+          <select id="weather-picker">
+            <option value="snow">Снег</option>
+            <option value="rain">Дождь</option>
+            <option value="clear">Ясно</option>
+          </select>
+        </label>
+      <button class="gbtn" id="sound-toggle" type="button" aria-pressed="false">Звук</button>
+      </fieldset>
+
   </form>
 </div>
 <script>
@@ -436,7 +402,7 @@ const weatherPicker = document.getElementById('weather-picker');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const weatherCanvas = document.getElementById('weather-canvas');
 const weatherContext = weatherCanvas.getContext('2d');
-const snowCards = document.querySelectorAll('.stage, .sidebar > .card, .winter');
+const snowCards = document.querySelectorAll('.stage, .sidebar > .card');
 let weatherWidth, weatherHeight, weatherScale;
 let particles = [];
 let snowPiles = [];
@@ -693,34 +659,6 @@ const winterTracks = [
     { name: 'Mega Snow Pass Plus', access: 2, rewards: [3000, 4500, 6500, 9000, 12000, 16000, 21000, 27500, 36000, 100000] }
 ];
 const ultraSkin = { r: 'Ultra', n: 'Новогодняя шапка', i: '🎅', image: 'winter-hat.svg', c: 0, b: 40, col: '#ffc77a', own: false, rb: false, seasonal: true };
-const calendarStatus = document.getElementById('pass-status');
-const calendar = document.createElement('table');
-const calendarHeader = calendar.createTHead().insertRow();
-calendarHeader.appendChild(document.createElement('td'));
-for (let day = 15; day <= 24; day++) {
-    const heading = document.createElement('th');
-    heading.scope = 'col';
-    heading.textContent = day + ' дек';
-    calendarHeader.appendChild(heading);
-}
-const calendarBody = calendar.createTBody();
-const winterButtons = winterTracks.map((track, trackIndex) => {
-    const row = calendarBody.insertRow();
-    const label = document.createElement('th');
-    label.scope = 'row';
-    label.textContent = track.name;
-    row.appendChild(label);
-    return track.rewards.map((reward, dayIndex) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        if (trackIndex === 2 && dayIndex === 9) button.dataset.ultra = '';
-        button.addEventListener('click', () => claimWinterGift(trackIndex, dayIndex));
-        row.insertCell().appendChild(button);
-        return button;
-    });
-});
-document.getElementById('pass-calendar').appendChild(calendar);
-
 function winterGiftAvailable(track, day, now) {
     return s.winterAccess >= track && now >= WINTER_START + day * WINTER_DAY && now < WINTER_END;
 }
@@ -728,6 +666,7 @@ function winterGiftAvailable(track, day, now) {
 const adventDoor = document.getElementById('advent-door');
 const adventDoorNote = document.getElementById('advent-door-note');
 const adventBuy = document.getElementById('advent-buy');
+const adventTier = document.getElementById('advent-tier');
 let adventDay = 0;
 let adventTrack = 0;
 
@@ -736,11 +675,19 @@ adventBuy.addEventListener('click', () => {
     claimWinterGift(adventTrack, adventDay);
 });
 
+adventTier.addEventListener('change', () => {
+    adventTrack = Number(adventTier.value);
+    updateAdventDoor(Date.now());
+});
+
 function openAdventDoor(day, side) {
     adventDay = day - 1;
     const tracks = winterTracks.slice(0, s.winterAccess + 1);
     const unclaimed = tracks.findLastIndex((_, track) => !s.winterGifts[track + '-' + adventDay]);
     adventTrack = unclaimed >= 0 ? unclaimed : tracks.length - 1;
+    adventTier.replaceChildren(...tracks.map((track, index) => new Option(track.name, index)));
+    adventTier.value = adventTrack;
+    document.getElementById('advent-tier-field').hidden = tracks.length < 2;
     adventDoor.dataset.side = side;
     adventDoor.dataset.day = day;
     document.getElementById('advent-kicker').textContent = (day + 14) + ' декабря · ' + winterTracks[adventTrack].name;
@@ -766,25 +713,6 @@ function updateAdventDoor(now) {
     adventBuy.textContent = claimed ? 'Получено' : 'Купить · 0 $';
 }
 
-function updateWinter(now = Date.now()) {
-    updateAdventDoor(now);
-    const open = now >= WINTER_START && now < WINTER_END;
-    calendarStatus.dataset.notice ??= '';
-    const status = now < WINTER_START ? 'Календарь откроется 15 декабря в 00:00 по Москве.'
-        : open ? calendarStatus.dataset.notice || 'Доступные подарки можно забрать до полуночи 1 января.' : 'Календарь завершился.';
-    if (calendarStatus.textContent !== status) calendarStatus.textContent = status;
-    winterButtons.forEach((buttons, track) => buttons.forEach((button, day) => {
-        const claimed = Boolean(s.winterGifts[track + '-' + day]);
-        const available = winterGiftAvailable(track, day, now);
-        button.disabled = claimed || !available;
-        button.toggleAttribute('data-claimed', claimed);
-        const icon = claimed ? '✓' : available ? (button.hasAttribute('data-ultra') ? '✦' : '🎁') : '–';
-        if (button.textContent !== icon) button.textContent = icon;
-        button.setAttribute('aria-label', winterTracks[track].name + ', ' + (day + 15) + ' декабря, ' +
-            (claimed ? 'получено' : available ? 'открыть подарок' : 'недоступно'));
-    }));
-}
-
 function grantWinterGift(track, day) {
     const reward = winterTracks[track].rewards[day];
     s.winterGifts[track + '-' + day] = true;
@@ -797,9 +725,8 @@ function claimWinterGift(track, day) {
     accrueProgress();
     syncCooldowns();
     if (!winterGiftAvailable(track, day, Date.now()) || s.winterGifts[track + '-' + day]) return;
-    const reward = grantWinterGift(track, day);
+    grantWinterGift(track, day);
     save();
-    calendarStatus.dataset.notice = '+' + reward.toLocaleString('ru-RU') + ' монет' + (track === 2 && day === 9 ? ' и скин Ultra!' : '!');
     ui();
 }
 
@@ -823,10 +750,7 @@ function updateNewYear() {
     const now = Date.now();
     const active = now >= NEW_YEAR_START && now < NEW_YEAR_END;
     const count = Object.keys(s.newYearGifts).length;
-    document.getElementById('new-year-button').disabled = !active;
-    document.getElementById('new-year-date').textContent = now >= NEW_YEAR_END
-        ? 'Акция завершилась'
-        : active ? 'Открыто подарков: ' + count + ' из ' + GIFT_LIMIT : '1 января 2027 · по Москве';
+    document.getElementById('new-year-button').hidden = !active;
     if (!giftDialog.open) return;
 
     document.getElementById('gift-status').textContent = !active
@@ -1240,13 +1164,17 @@ function openAuth(mode = 'profile'){
     authMode = mode;
     authTrigger = document.activeElement;
     const signin = mode === 'signin';
-    document.getElementById('auth-title').textContent = { signin: 'Вход', signup: 'Регистрация', profile: 'Локальный профиль' }[mode];
+    document.getElementById('auth-title').textContent = { signin: 'Вход', signup: 'Регистрация', profile: 'Профиль' }[mode];
     document.getElementById('auth-submit').textContent = { signin: 'Войти', signup: 'Зарегистрироваться', profile: 'Создать и войти' }[mode];
-    document.getElementById('nick-field').hidden = signin;
+    const showSettings = mode === 'profile';
+    document.getElementById('profile-settings').hidden = !showSettings;
+    document.getElementById('nick-field').hidden = signin || (showSettings && Boolean(s.user));
+    document.getElementById('local-email-field').hidden = showSettings && Boolean(s.user);
+    document.getElementById('auth-submit').hidden = showSettings && Boolean(s.user);
     document.getElementById('logout').hidden = !s.user || mode !== 'profile';
     document.getElementById('auth-error').textContent = '';
     document.getElementById('amodal').style.display = 'flex';
-    document.getElementById(signin ? 'email' : 'nick').focus();
+    document.getElementById(showSettings ? 'theme-picker' : signin ? 'email' : 'nick').focus();
 }
 
 function closeAuth(restoreFocus = true){
@@ -1290,7 +1218,6 @@ function login(){
     if (existing || priorUser) restoreProgress(existing || {}, email);
     else s.user = email;
     infTime = 0;
-    calendarStatus.dataset.notice = '';
     document.getElementById('promo-feedback').textContent = '';
     accrueProgress();
     if (authMode !== 'signin') s.nick = nick;
@@ -1309,7 +1236,6 @@ function logoutProfile(){
     localStorage.removeItem('tap_u');
     restoreProgress(readProgress(progressKey(null)) || {}, null);
     infTime = 0;
-    calendarStatus.dataset.notice = '';
     document.getElementById('promo-feedback').textContent = '';
     document.getElementById('nick').value = '';
     document.getElementById('email').value = '';
@@ -1321,17 +1247,17 @@ function logoutProfile(){
 function ui(){
     document.getElementById('score').innerText = s.score; document.getElementById('pow').innerText = '+' + getPow(); document.getElementById('p-val').innerText = getInc();
     updateNewYear();
-    updateWinter();
+    updateAdventDoor(Date.now());
     var bar = document.getElementById('ebar'), lbl = document.getElementById('elabel'), ev = document.getElementById('eval');
-    if(infTime > 0){lbl.innerText = '🔥 БЕСКОНЕЧНАЯ ЭНЕРГИЯ'; ev.innerText = infTime + ' сек'; bar.style.width = '100%'; bar.className = 'efill inf';}
-    else{lbl.innerText = '⚡ Энергия'; ev.innerText = s.energy + ' / ' + s.maxE; bar.style.width = (s.energy / s.maxE * 100) + '%'; bar.className = 'efill';}
+    if(infTime > 0){lbl.innerText = 'Бесконечная энергия'; ev.innerText = infTime + ' сек'; bar.style.width = '100%'; bar.className = 'efill inf';}
+    else{lbl.innerText = 'Энергия'; ev.innerText = s.energy + ' / ' + s.maxE; bar.style.width = (s.energy / s.maxE * 100) + '%'; bar.className = 'efill';}
     var c = s.chr[s.cur], el = document.getElementById('char');
     if (el.dataset.skin !== c.i) {
         el.dataset.skin = c.i;
         el.replaceChildren(c.image ? makeSkinImage(c) : c.i);
         el.className = c.rb ? 'rb' : '';
     }
-    document.getElementById('abtn').innerText = s.user ? '🟢 ' + (s.nick || s.user.split('@')[z0]) : 'Профиль';
+    document.getElementById('abtn').innerText = s.user ? (s.nick || s.user.split('@')[z0]) : 'Профиль';
 }
 function makeSkinImage(skin) {
     const image = document.createElement('img');
