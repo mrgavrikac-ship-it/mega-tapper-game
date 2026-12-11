@@ -1,71 +1,134 @@
 .slot-cabinet {
-  --slot-gold: #e7bf73;
-  --slot-side: clamp(40px, 12vw, 61px);
+  --slot-side: clamp(39px, 12vw, 64px);
+  --slot-depth: clamp(56px, 17vw, 116px);
   position: relative;
-  margin: 4px auto 0;
-  max-width: 490px;
-  color: #fff1d1;
-  padding-right: var(--slot-side);
+  max-width: 450px;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 37px) var(--slot-side) 19px 4px;
+  perspective: 1000px;
+  perspective-origin: 50% 40%;
+  color: #fff4da;
+}
+.slot-cabinet::before {
+  content: '';
+  position: absolute;
+  inset: auto 2% 0 0;
+  height: 31px;
+  background: radial-gradient(ellipse, #030509bc, transparent 68%);
+  pointer-events: none;
+}
+.slot-body {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(-14deg) rotateY(-17deg);
+}
+.slot-roof, .slot-flank {
+  position: absolute;
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+.slot-roof {
+  inset: 0 0 auto;
+  height: var(--slot-depth);
+  transform-origin: center top;
+  transform: rotateX(90deg) translateY(-100%);
+  background: linear-gradient(143deg, #827052, #294239 33%, #122922 81%);
+  border: 1px solid #bba082;
+  border-radius: 9px 9px 1px 1px;
+  box-shadow: inset 0 3px #debc884b;
+}
+.slot-flank {
+  inset: 0 auto 0 100%;
+  width: var(--slot-depth);
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  background: linear-gradient(173deg, #30463e, #172e27 39%, #0b1a18 84%);
+  border: 1px solid #716355;
+  border-left-color: #bd956b;
+  border-radius: 0 11px 11px 0;
+}
+.slot-flank::after {
+  content: '';
+  position: absolute;
+  inset: 14% 16% 13% 13%;
+  border: 1px solid #e9bf8a52;
+  border-radius: 8px;
+  background: repeating-linear-gradient(0deg, transparent 0 6px, #080c158c 6px 8px) 50% 86% / 68% 26% no-repeat;
+  box-shadow: inset 0 1px #d8ecff13;
 }
 .slot-case {
   position: relative;
-  isolation: isolate;
-  padding: clamp(12px, 3.4vw, 23px);
-  border: 2px solid #bd8a4b;
-  border-radius: 24px 24px 14px 14px;
-  background: linear-gradient(132deg, #642b3e, #2d142d 57%, #2b1a24);
-  box-shadow: inset 0 1px #ffe9b69d, inset -5px -6px 12px #09081695,
-              0 9px 0 #190e1c, 0 14px 26px #050710a3;
-}
-.slot-case::before {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  border: 1px solid #ffe0a441;
-  border-radius: 18px 18px 10px 10px;
-  pointer-events: none;
+  border: 2px solid #ae8d63;
+  border-radius: 12px;
+  background: linear-gradient(123deg, #355848, #17362d 47%, #102621);
+  box-shadow: inset 0 1px #fff2d687, inset -3px -3px 6px #0008, 0 7px 0 #100e17;
 }
 .slot-marquee {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(5px, 2vw, 12px);
-  padding: 5px 8px 10px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: clamp(10px, 2.4vw, 16px) 8px;
+  text-align: center;
+  border-bottom: 1px solid #d1ad7780;
+  background: radial-gradient(ellipse at 50% 0, #eec08c3b, transparent 75%),
+              linear-gradient(90deg, #552734, #6d2a3c 52%, #4b2431);
+  border-radius: 10px 10px 0 0;
 }
+.slot-marquee::before, .slot-marquee::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border: 1px solid #eac58c;
+  transform: translateY(-50%) rotate(45deg);
+}
+.slot-marquee::before { left: 12%; }
+.slot-marquee::after { right: 12%; }
 .slot-marquee h3 {
   margin: 0;
-  color: #fff1c1;
-  font: 400 clamp(1.3rem, 5vw, 2.5rem)/1 Georgia, serif;
-  letter-spacing: .06em;
-  text-shadow: 0 1px 0 #9b5e39, 0 0 14px #ffbd6965;
+  color: #ffe8ad;
+  font: 700 clamp(1.5rem, 6vw, 2.85rem)/1 Georgia, serif;
+  letter-spacing: .035em;
+  text-shadow: 0 1px #775936, 0 0 13px #e9b36553;
 }
-.slot-marquee i {
-  width: 5px;
-  height: 5px;
-  background: #fcd28e;
-  border-radius: 50%;
-  box-shadow: 0 0 8px #ffda8b;
+.slot-console { padding: clamp(8px,2.5vw,16px); background: #11172084; }
+.slot-deck {
+  padding: 7px 10px 9px;
+  min-height: 48px;
+  text-align: center;
+  border-top: 1px solid #b79c775c;
+  background: linear-gradient(178deg, #45645288, #112820 78%);
+}
+.slot-tray {
+  display: block;
+  width: 44%;
+  height: 7px;
+  margin: 8px auto 0;
+  border-radius: 4px;
+  background: #080b13;
+  box-shadow: inset 0 1px #02060a, 0 1px #9681688a;
 }
 .slot-window {
-  --face-height: clamp(42px, 12vw, 62px);
+  --face-height: clamp(39px,11vw,69px);
   position: relative;
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
   gap: clamp(3px, 1vw, 7px);
-  overflow: hidden;
-  border: 2px solid #e7b974;
-  border-radius: 13px;
+  overflow: clip;
+  border: 2px solid #d7b17d;
+  border-radius: 9px;
   padding: 4px;
-  background: #38232d;
-  box-shadow: 0 2px #ffdf9755, 0 0 0 3px #170f1b;
+  background: #24202b;
+  box-shadow: 0 0 0 3px #080b11;
 }
 .slot-reel {
-  height: calc(var(--face-height) * 1.37);
+  height: calc(var(--face-height) * 1.43);
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   perspective: 940px;
-  background: #31202a;
-  border-radius: 7px;
+  background: #31252c;
+  border-radius: 5px;
 }
 .slot-cylinder {
   position: absolute;
@@ -80,60 +143,59 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: linear-gradient(#fbebc9, #fff8e9 51%, #e3c6a3);
+  background: linear-gradient(#eddec0, #fff8e7 53%, #dbc49e);
   border-block: 1px solid #6e483737;
-  color: #a31536;
   backface-visibility: hidden;
   transform: rotateX(var(--angle)) translateZ(calc(var(--face-height) * 1.866));
 }
-.slot-face svg { width: min(72%, 48px); height: auto; filter: drop-shadow(0 1px 1px #6446315c); }
+.slot-face svg { width: min(74%, 53px); height: auto; }
 .slot-window::after {
   content: '';
   position: absolute;
   inset: 4px;
   pointer-events: none;
-  border-radius: 7px;
-  background: linear-gradient(#1b112bd9, transparent 36%, transparent 64%, #1b112be1);
+  border-radius: 5px;
+  background: linear-gradient(#141424cc, transparent 35%, transparent 65%, #141424ce);
 }
-.slot-cabinet[data-result="win"] .slot-window { box-shadow: 0 0 20px #ffd48188, 0 0 0 3px #170f1b; }
-#sl-status { margin: 12px 0 0; min-height: 1.4em; font-size: clamp(.75rem, 3vw, .94rem); }
+.slot-cabinet[data-result="win"] .slot-window { box-shadow: 0 0 16px #ffd48177, 0 0 0 3px #170f1b; }
+#sl-status { margin: 0; min-height: 1.4em; font-size: clamp(.7rem, 2.8vw, .91rem); }
 .slot-cabinet[data-result="win"] #sl-status { color: #ffda8e; }
 .slot-lever {
   position: absolute;
-  right: 0;
-  top: 12%;
-  bottom: 13%;
+  left: calc(100% - 1px);
+  top: 20%;
+  bottom: 8%;
   width: var(--slot-side);
   border: 0;
   padding: 0;
   cursor: grab;
   touch-action: none;
+  transform: translateZ(-8px);
   background: none;
   perspective: 390px;
-  z-index: 2;
 }
 .slot-lever:active { cursor: grabbing; }
 .slot-lever:disabled { cursor: default; }
 .slot-lever::before {
   content: '';
   position: absolute;
-  left: 5%;
-  bottom: 10%;
-  width: 77%;
-  height: 28%;
-  border-radius: 11px;
-  background: linear-gradient(145deg, #dcab78, #745641 45%, #33242e);
-  border: 1px solid #fdd18a;
+  left: 8%;
+  bottom: 9%;
+  width: 73%;
+  height: 29%;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #c6af8f, #72604b 42%, #302933);
+  border: 1px solid #e4c79b;
   box-shadow: 0 3px #150c19;
 }
 .slot-lever-arm {
   position: absolute;
-  inset: 7% 46% 20% auto;
-  width: 11px;
+  inset: 7% 48% 20% auto;
+  width: 10px;
   border-radius: 10px;
   transform-origin: center bottom;
   transform: rotateX(var(--pull-angle, 10deg)) rotateZ(7deg);
-  background: linear-gradient(90deg,#76573f,#fff1c4 42%,#886344 74%);
+  background: linear-gradient(90deg,#594938,#fff1cf 46%,#80684f 75%);
   box-shadow: 2px 2px 3px #150c1a8c;
   transition: transform .28s cubic-bezier(.23,.88,.32,1.25);
 }
@@ -141,16 +203,16 @@
 .slot-lever-arm::before {
   content: '';
   position: absolute;
-  top: -10px;
+  top: -9px;
   left: 50%;
-  width: clamp(24px, 7vw, 36px);
+  width: clamp(24px, 7vw, 35px);
   aspect-ratio: 1;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(circle at 33% 27%, #ffb49b, #d44d51 36%, #6b2444 72%);
-  box-shadow: 0 3px 6px #110d1a9e;
+  background: radial-gradient(circle at 32% 24%, #ffba9f, #c53a47 39%, #601d36 74%);
+  box-shadow: 0 3px 6px #110d1aa8;
 }
-.slot-controls { max-width: 490px; margin: 18px auto 0; text-align: center; }
+.slot-controls { max-width: 490px; margin: 3px auto 0; text-align: center; }
 .slot-controls p { margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
 #sl-btn { padding: 9px 16px; }
 @media (prefers-reduced-motion: reduce) { .slot-lever-arm { transition: none; } }
