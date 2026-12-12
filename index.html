@@ -271,10 +271,10 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </style>
 <link rel="stylesheet" href="shop.css?v=liquid-2">
 <link rel="stylesheet" href="slots.css?v=fir">
-<link rel="stylesheet" href="holiday.css?v=tree-pass-2">
+<link rel="stylesheet" href="holiday.css?v=tree-pass-3">
 </head>
 <body>
-<audio id="background-music" src="christmas-background.mp3" preload="none" loop></audio>
+<audio id="background-music" src="christmas-background.mp3?v=trim" preload="none" loop></audio>
 <canvas id="weather-canvas" aria-hidden="true"></canvas>
 <section id="winter-intro" data-screen="lobby" aria-label="Лобби Tap Happens">
   <div id="tree-scene" tabindex="-1" aria-label="Новогодняя ёлка"></div>
@@ -320,7 +320,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     </section>
     <div class="tree-passes" role="group" aria-label="Пропуски ёлки">
       <p id="tree-pass-name" aria-live="polite">Snow Pass</p>
-      <button id="pass-previous" type="button" aria-label="Предыдущий пропуск">←</button>
+      <button id="pass-previous" type="button" disabled aria-label="Предыдущий пропуск">←</button>
       <button id="pass-next" type="button" aria-label="Следующий пропуск">→</button>
     </div>
     <button id="bag-inventory" class="intro-link" type="button" hidden>Мешки Санты</button>
@@ -772,7 +772,12 @@ const passName = document.getElementById('tree-pass-name');
 let passAnimation;
 
 function changeWinterTrack(direction) {
-    adventTrack = (adventTrack + direction + winterTracks.length) % winterTracks.length;
+    const nextTrack = adventTrack + direction;
+    if (nextTrack < 0 || nextTrack >= winterTracks.length) return;
+    winterScene.dispatchEvent(new Event('tap:pass-change'));
+    adventTrack = nextTrack;
+    document.getElementById('pass-previous').disabled = adventTrack === 0;
+    document.getElementById('pass-next').disabled = adventTrack === winterTracks.length - 1;
     winterScene.dataset.track = String(adventTrack);
     passName.textContent = winterTracks[adventTrack].name;
     updateAdventDoor(Date.now());
@@ -1934,7 +1939,7 @@ document.getElementById('save-nickname').addEventListener('click', () => {
 });
 load();
 </script>
-<script src="winter-intro.js?v=entry"></script>
+<script src="winter-intro.js?v=entry-2"></script>
 <script src="slots.js?v=fir"></script>
 <script src="google-auth.js?v=1"></script>
 </body>

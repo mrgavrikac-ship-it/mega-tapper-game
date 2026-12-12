@@ -306,6 +306,7 @@
         schedule();
     }
 
+    intro.addEventListener('tap:pass-change', () => closeGift(false));
     scene.addEventListener('click', event => {
         if (selectedGift && !event.target.closest('#advent-door, .tree-gift, .tree-passes')) closeGift();
     });
