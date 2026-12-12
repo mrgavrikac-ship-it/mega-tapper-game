@@ -1,0 +1,125 @@
+:root {
+  --holiday-fir: #193c39;
+  --holiday-ice: #c4eef5;
+  --holiday-gold: #e9c47e;
+}
+body::before {
+  background: radial-gradient(ellipse at 23% 0, #244869 0%, transparent 60%),
+              radial-gradient(ellipse at 88% 95%, #163d43 0%, transparent 49%);
+}
+.shell .card {
+  border-color: #9fc8d84a;
+  box-shadow: inset 1px 1px #e9faff25, 0 18px 40px #060b1980;
+}
+.shell .stage {
+  background: radial-gradient(ellipse at 50% 59%, #355d524b, transparent 63%), color-mix(in srgb, var(--panel) 91%, transparent);
+}
+.shell .stage::before, .sidebar .card::before {
+  content: '';
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  height: 2px;
+  inset: 0 16px auto;
+  background: linear-gradient(90deg, transparent, #ceecf2ad, transparent);
+}
+.shell .stage, .sidebar .card { position: relative; overflow: clip; }
+.holiday-logo { width: clamp(109px, 27vw, 153px); height: auto; }
+.event-link { display: flex; align-items: center; gap: 8px; color: var(--holiday-ice); }
+.event-link svg { width: 16px; height: 17px; color: #84d2bd; }
+.santa-profile::after { content: ' ◈'; color: var(--holiday-gold); }
+.shop-window, .games-window, .leaderboard, .santa-dialog {
+  border-color: #b7dfeb66;
+  background: linear-gradient(145deg, #274757, #142737 51%, #142a36);
+}
+.shop-item { background: #1c3546; border-color: #94bcce40; }
+.shop-tabs .tab.active, .leaderboard-metrics [aria-pressed="true"] {
+  background: var(--holiday-ice);
+  color: #102a37;
+}
+.shop-header h2, .santa-dialog h2 {
+  color: #e8f5ff;
+  font-family: Georgia, "Times New Roman", serif;
+}
+#bag-inventory {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  z-index: 7;
+  background: #102832;
+  border: 1px solid #b7dfeb60;
+  border-radius: 999px;
+}
+#bag-inventory[hidden], #winter-intro[data-screen="lobby"] #bag-inventory { display: none; }
+#advent-bag {
+  color: #fff1c8;
+  border: 0;
+  padding: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#santa-bag::backdrop { background: #050e1abf; backdrop-filter: blur(5px); }
+.santa-dialog { color: var(--text); text-align: center; overflow: auto; }
+.santa-dialog .shop-header { text-align: left; }
+#santa-count { color: var(--holiday-ice); }
+#santa-rewards { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+#santa-rewards li { padding: 8px; border: 1px solid #acced54b; background: #102638; border-radius: 8px; }
+.santa-art {
+  position: relative;
+  width: 88px;
+  height: 77px;
+  margin: 24px auto 0;
+  background: radial-gradient(at 29% 37%, #d05b60, #8d3449 52%, #552130);
+  border: 1px solid #efbca0;
+  border-radius: 51% 51% 34% 36% / 70% 70% 32% 35%;
+  box-shadow: inset 5px 1px 15px #ffbb8644, 0 8px 25px #03061485;
+}
+.santa-art span {
+  position: absolute;
+  top: -12px;
+  left: 30%;
+  width: 40%;
+  height: 18px;
+  background: #a83d51;
+  border-radius: 6px 6px 45% 45%;
+  border-bottom: 4px solid var(--holiday-gold);
+}
+.santa-dialog[data-opened="true"] .santa-art { animation: bag-open .5s cubic-bezier(.23,.78,.3,1.2); }
+@keyframes bag-open { from { translate: 0 10px; scale: .86 1.12; } to { translate: 0 0; scale: 1; } }
+.tap-flurry {
+  position: absolute;
+  pointer-events: none;
+  inset: 20%;
+  border-radius: 50%;
+  box-shadow: -55px -35px 0 -98px #eef9ff;
+  background: radial-gradient(circle at 7% 37%, white 0 1px, transparent 2px),
+              radial-gradient(circle at 90% 24%, white 0 2px, transparent 3px),
+              radial-gradient(circle at 72% 69%, #d7f0ff 0 1px, transparent 2px),
+              radial-gradient(circle at 21% 75%, #d7f0ff 0 2px, transparent 3px),
+              radial-gradient(circle at 34% 7%, white 0 1px, transparent 2px);
+  animation: snow-tap .42s ease-out both;
+}
+@keyframes snow-tap { from { scale: 1; opacity: .85; } to { scale: 2.1; translate: 0 -34px; opacity: 0; } }
+.profile-settings input[type="range"], .profile-settings input[type="checkbox"] { accent-color: var(--holiday-ice); }
+.profile-settings input[type="checkbox"] { width: auto; margin: 0; justify-self: start; }
+.wheel-status { font-size: 13px; color: var(--muted); }
+.slot-marquee h3 { font-size: clamp(1rem, 4.5vw, 1.9rem); }
+@media (max-width: 420px) {
+  #bag-inventory { top: max(92px, calc(env(safe-area-inset-top) + 90px)); font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .santa-dialog[data-opened="true"] .santa-art, .tap-flurry { animation: none; }
+}
+
+#winter-intro[data-track="1"] .tree-light { filter: hue-rotate(25deg); }
+#winter-intro[data-track="2"] .tree-light { filter: hue-rotate(315deg); }
+.tree-light { transition: filter .36s ease; }
+@media (prefers-reduced-motion: reduce) { .tree-light { transition: none; } }
+
+.sidebar .games-link, .sidebar .leaderboard-link { max-width: none; }
+.shell .stage::before {
+  height: 9px;
+  inset: 0 12px auto;
+  background: radial-gradient(ellipse at 50% 20%, #faf4bc 0 1px, #f7c471a0 2px, transparent 5px) 0 0 / 37px 9px repeat-x;
+}

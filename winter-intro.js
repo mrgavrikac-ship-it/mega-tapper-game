@@ -307,7 +307,7 @@
     }
 
     scene.addEventListener('click', event => {
-        if (selectedGift && !event.target.closest('#advent-door, .tree-gift')) closeGift();
+        if (selectedGift && !event.target.closest('#advent-door, .tree-gift, .tree-passes')) closeGift();
     });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && selectedGift && document.getElementById('amodal').style.display !== 'flex') closeGift();
