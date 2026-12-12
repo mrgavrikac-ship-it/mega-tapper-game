@@ -271,7 +271,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </style>
 <link rel="stylesheet" href="shop.css?v=liquid-2">
 <link rel="stylesheet" href="slots.css?v=fir">
-<link rel="stylesheet" href="holiday.css?v=tree-pass-3">
+<link rel="stylesheet" href="holiday.css?v=tree-pass-4">
 </head>
 <body>
 <audio id="background-music" src="christmas-background.mp3?v=trim" preload="none" loop></audio>
@@ -325,7 +325,6 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     </div>
     <button id="bag-inventory" class="intro-link" type="button" hidden>Мешки Санты</button>
     <nav class="tree-nav" aria-label="Новогодняя ёлка">
-      <button class="intro-link tree-back" id="demo-santa" type="button">Пробный мешок</button>
       <a class="intro-link tree-back" href="#tap">В игру</a>
       <button class="intro-link winter-holiday" id="new-year-button" type="button" onclick="openNewYear()" hidden>Подарки 1 января</button>
     </nav>
@@ -882,30 +881,26 @@ function claimWinterGift(track, day) {
 
 const santaDialog = document.getElementById('santa-bag');
 const santaNext = document.getElementById('santa-next');
-let demoBag = false;
-let demoRound = null;
 
 function openSantaBag() {
     if (s.santaBags <= 0 && !s.santaRound) return;
-    demoBag = false;
     if (!santaDialog.open) santaDialog.showModal();
     renderSantaBag();
 }
 
 function renderSantaBag() {
-    const round = demoBag ? demoRound : s.santaRound;
+    const round = s.santaRound;
     const shown = round?.shown || 0;
     const finished = shown === 4;
-    document.getElementById('santa-count').textContent = !round ?
-        (demoBag ? 'Пробное открытие · награды не начисляются' : 'Мешков: ' + s.santaBags) :
-        finished ? (demoBag ? 'Итоги пробного открытия' : 'Все награды') : 'Осталось открыть: ' + (4 - shown);
+    document.getElementById('santa-count').textContent = !round ? 'Мешков: ' + s.santaBags :
+        finished ? 'Все награды' : 'Осталось открыть: ' + (4 - shown);
     const items = (round?.rewards.slice(0, shown) || []).map(reward => {
         const li = document.createElement('li');
         li.textContent = rewardText(reward);
         return li;
     });
     document.getElementById('santa-rewards').replaceChildren(...items);
-    santaNext.textContent = !round ? 'Открыть мешок' : finished ? (demoBag ? 'Готово' : 'Забрать всё') : 'Следующая награда';
+    santaNext.textContent = !round ? 'Открыть мешок' : finished ? 'Забрать всё' : 'Следующая награда';
     santaDialog.dataset.opened = String(Boolean(round));
 }
 
@@ -919,14 +914,6 @@ function rollSantaReward() {
     return { discount: 3 };
 }
 
-document.getElementById('demo-santa').addEventListener('click', () => {
-    demoBag = true;
-    demoRound = null;
-    if (!santaDialog.open) santaDialog.showModal();
-    renderSantaBag();
-});
-santaDialog.addEventListener('close', () => { demoBag = false; demoRound = null; });
-
 function playBagOpening() {
     if (!soundEnabled) return;
     for (const [delay, pitch] of [[0, 102], [54, 108], [105, 117], [154, 131], [230, 460]]) {
@@ -936,17 +923,6 @@ function playBagOpening() {
 }
 
 santaNext.addEventListener('click', () => {
-    if (demoBag) {
-        if (demoRound?.shown === 4) { santaDialog.close(); return; }
-        if (demoRound) demoRound.shown++;
-        else {
-            demoRound = { shown: 1, rewards: Array.from({ length: 4 }, rollSantaReward) };
-            playBagOpening();
-        }
-        renderSantaBag();
-        playTone(270 + demoRound.shown * 80);
-        return;
-    }
     const round = s.santaRound;
     if (round?.shown === 4) {
         accrueProgress();

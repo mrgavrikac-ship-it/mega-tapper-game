@@ -227,7 +227,6 @@ body:has(#tap:not([hidden]))::before {
 }
 #pass-previous { left: max(9px, env(safe-area-inset-left)); }
 #pass-next { right: max(9px, env(safe-area-inset-right)); }
-#demo-santa { margin-right: auto; background: #102232; }
 @media (max-width: 420px) { #bag-inventory { top: 37px; } }
 
 #winter-intro .tree-passes button:disabled { opacity: .36; cursor: default; }
