@@ -371,7 +371,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </section>
 <main class="shell" id="tap" tabindex="-1" hidden>
   <header class="top">
-    <a class="brand game-home" href="#winter-intro" aria-label="Tap Happens · на зимний экран"><img class="holiday-logo" src="holiday-logo.svg?v=hat-p" alt="Tap Happens" width="164" height="55"></a>
+    <a class="brand game-home" href="#winter-intro" aria-label="Вернуться в лобби" style="flex-direction:column;gap:2px"><img class="holiday-logo" src="holiday-logo.svg?v=hat-p" alt="Tap Happens" width="164" height="55"><span style="font-size:14px;color:var(--holiday-ice)">← В лобби</span></a>
     <div class="top-actions">
       <button class="gbtn" id="admin-open" hidden>Админка</button>
       <button class="gbtn" id="abtn" onclick="openAuth()">Профиль</button>
@@ -2209,7 +2209,7 @@ load();
 </script>
 <script src="device.js"></script>
 <script>restoreSession();</script>
-<script src="winter-intro.js?v=remember"></script>
+<script src="winter-intro.js?v=lobby"></script>
 <script src="slots.js?v=fir"></script>
 <script src="support.js?v=5"></script>
 <script src="google-auth.js?v=2"></script>

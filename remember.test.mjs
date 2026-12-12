@@ -43,7 +43,10 @@ test('remember guest, restore Google admin and revoke on logout',async t=>{
     await page.evaluate(()=>{s.score=237;save()});
     await page.reload();
     assert.equal(await page.evaluate(()=>s.score),237);
-    assert.equal(await page.isVisible('#tap'),true);
+    assert.equal(await page.isVisible('#lobby-auth'),true);
+    await page.click('#lobby-auth a');
+    await page.click('.game-home');
+    await page.waitForSelector('#lobby-auth');
     await page.evaluate(async()=>{
         activateProfile('google:123','Old Name');
         s.score=765;save();
@@ -59,7 +62,9 @@ test('remember guest, restore Google admin and revoke on logout',async t=>{
     await page.evaluate(()=>authorizeAdmin('check'));
     assert.equal(await page.evaluate(async()=>(await (await sessionRequest('/api/tickets',identity,{nick:s.nick,action:'list'})).json()).message.admin),true);
     assert.equal(await page.evaluate(()=>s.score),765);
-    assert.equal(await page.isVisible('.tree-back'),true);
+    assert.equal(await page.isVisible('#lobby-play'),true);
+    await page.click('#lobby-play a');
+    await page.waitForSelector('#admin-open');
     assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('test-only')),false);
     await page.evaluate(()=>logoutProfile());
     await page.waitForResponse(r=>r.url().endsWith('/api/logout'),{timeout:1500}).catch(()=>{});
