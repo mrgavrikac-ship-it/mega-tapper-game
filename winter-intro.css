@@ -324,7 +324,7 @@
   right: 12px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   pointer-events: none;
 }
 .tree-nav > * { pointer-events: auto; }
