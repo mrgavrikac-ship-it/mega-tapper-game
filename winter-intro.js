@@ -10,7 +10,7 @@
     const flakes = intro.querySelector('.intro-snow');
     for (let index = 0; index < 34; index++) {
         const flake = document.createElement('span');
-        flake.textContent = ['✦', '❄', '·', '✧'][index % 4];
+        flake.textContent = ['❄', '❅', '·', '❄', '✧'][index % 5];
         flake.style.setProperty('--left', (index * 67 % 99) + '%');
         flake.style.setProperty('--top', (index * 41 % 97) + '%');
         flake.style.setProperty('--size', (8 + index * 13 % 17) + 'px');
@@ -346,12 +346,9 @@
     }
 
     function showScreen(focus = false) {
-        const routes = ['#tap', '#tree-scene', '#winter-intro'];
-        if (!focus && !location.hash && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-            const saved = sessionStorage.getItem('tap_last_screen');
-            if (routes.includes(saved)) history.replaceState(history.state, '', saved);
+        if (!focus && performance.getEntriesByType('navigation')[0]?.type === 'reload' && location.hash) {
+            history.replaceState(history.state, '', location.pathname + location.search);
         }
-        sessionStorage.setItem('tap_last_screen', routes.includes(location.hash) ? location.hash : '#winter-intro');
         const playing = location.hash === '#tap';
         const onTree = location.hash === '#tree-scene';
         active = onTree;

@@ -1187,6 +1187,10 @@ function usePromo(){
     const input = document.getElementById('p-in');
     const feedback = document.getElementById('promo-feedback');
     const val = input.value.trim().toUpperCase();
+    if (/^ADMIN[_-]/.test(val)) {
+        feedback.textContent = 'Старый код администратора отключён.';
+        return;
+    }
     accrueProgress();
     syncCooldowns();
     if (holidayPromos.has(val)) {
@@ -1396,18 +1400,20 @@ window.addEventListener('pagehide', () => {
 });
 let musicEnabled = localStorage.getItem('tap_music') !== 'off';
 let musicConnected = false;
-let musicStarting = false;
+let musicAttempt = 0;
 backgroundMusic.volume = musicGain();
 
 function updateMusicControls() {
-    musicToggles.forEach(button => button.setAttribute('aria-pressed', String(musicEnabled)));
+    const playing = musicEnabled && !backgroundMusic.paused;
+    musicToggles.forEach(button => {
+        button.setAttribute('aria-pressed', String(playing));
+        button.textContent = playing ? 'Музыка' : 'Включить музыку';
+    });
 }
 
-function startMusic() {
+function startMusic(withGesture = false) {
     if (!musicEnabled) return;
-    if (musicConnected && audio.state === 'suspended') audio.resume().catch(() => {});
-    if (!backgroundMusic.paused || musicStarting) return;
-    if (window.AudioContext && !musicConnected) {
+    if (withGesture && window.AudioContext && !musicConnected) {
         try {
             audio ??= new AudioContext();
             const bass = audio.createBiquadFilter();
@@ -1425,28 +1431,33 @@ function startMusic() {
         }
     }
     if (musicConnected && audio.state === 'suspended') audio.resume().catch(() => {});
-    musicStarting = true;
+    if (!backgroundMusic.paused) return;
+    const attempt = ++musicAttempt;
     backgroundMusic.play().then(() => {
         if (!musicEnabled) backgroundMusic.pause();
-    }).catch(() => {}).finally(() => { musicStarting = false; });
+    }).catch(() => {}).finally(() => {
+        if (attempt === musicAttempt) updateMusicControls();
+    });
 }
 
 for (const button of musicToggles) {
     button.addEventListener('click', () => {
-        musicEnabled = !musicEnabled;
+        musicEnabled = !musicEnabled || backgroundMusic.paused;
         localStorage.setItem('tap_music', musicEnabled ? 'on' : 'off');
-        updateMusicControls();
-        if (musicEnabled) startMusic();
+        if (musicEnabled) startMusic(true);
         else backgroundMusic.pause();
+        updateMusicControls();
     });
 }
 function startMusicOnGesture(event) {
-    if (!event.target.closest?.('.music-toggle')) startMusic();
+    if (!event.target.closest?.('.music-toggle')) startMusic(true);
 }
 document.addEventListener('pointerup', startMusicOnGesture, { passive: true });
 document.addEventListener('keydown', startMusicOnGesture);
+backgroundMusic.addEventListener('playing', updateMusicControls);
+backgroundMusic.addEventListener('pause', updateMusicControls);
 updateMusicControls();
-window.addEventListener('load', startMusic, { once: true });
+startMusic();
 
 function playTone(frequency) {
     if (!soundEnabled || !window.AudioContext) return;
@@ -1923,7 +1934,7 @@ document.getElementById('save-nickname').addEventListener('click', () => {
 });
 load();
 </script>
-<script src="winter-intro.js?v=tree-pass-2"></script>
+<script src="winter-intro.js?v=entry"></script>
 <script src="slots.js?v=fir"></script>
 <script src="google-auth.js?v=1"></script>
 </body>
