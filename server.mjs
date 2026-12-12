@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { transaction } from './database.mjs';
+const upstream=process.env.RENDER ? 'https://tap-happens-support.nazimov-in.workers.dev' : null;
+const transaction=upstream ? null : (await import('./database.mjs')).transaction;
 import { OAuth2Client } from 'google-auth-library';
 import { support } from './tickets.mjs';
 
@@ -25,20 +26,7 @@ export const server=createServer(async (req,res) => {
     }
     const path = req.url.split('?')[0];
 
-    if(process.env.RENDER && path==='/transfer' && req.method==='POST' &&
-       Date.now()<1797097130452 &&
-       createHash('sha256').update(req.headers.authorization||'').digest('hex')==='0bdb884b55328e999c38892985524a16c71b72043db97fa4ba7eaf6eef348c40'){
-        try{
-            const state=await transaction(async db=>{
-                await db.query('LOCK TABLE claims, tickets, messages IN ACCESS EXCLUSIVE MODE');
-                const out={};
-                for(const table of ['claims','tickets','messages']) out[table]=(await db.query('SELECT * FROM '+table+' ORDER BY 1')).rows;
-                return out;
-            });
-            return reply(200,state);
-        }catch {return reply(503)}
-    }
-    if(path==='/health') return reply(200,'ready');
+    if(path==='/health') return reply(200,upstream?'cloudflare':'ready');
     if (req.method==='GET' || req.method==='HEAD') {
         const file = path==='/' ? '/index.html' : path;
         const type = types[file.split('.').pop()];
@@ -55,6 +43,10 @@ export const server=createServer(async (req,res) => {
         for await (const chunk of req) {
             body+=chunk;
             if(body.length>12000) return reply(413);
+        }
+        if(upstream){
+            const result=await fetch(upstream+path,{method:'POST',headers:{'Content-Type':'application/json'},body,redirect:'error'});
+            return reply(result.status,(await result.json()).message);
         }
         const request=JSON.parse(body);
         const {credential,nick,action,code,subject}=request;
