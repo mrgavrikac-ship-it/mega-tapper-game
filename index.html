@@ -499,6 +499,8 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <button class="gbtn settings-promos" id="settings-promos" type="button">Промокоды</button>
   <fieldset class="profile-settings">
     <legend>Техподдержка</legend>
+    <button class="gbtn settings-promos" id="support-open" type="button">Написать в техподдержку</button>
+    <p>Переписку видите только вы и администраторы ARSENIY и MRGAVRIK.</p>
     <p>Если возникла проблема, укажи свой ник и опиши, что случилось. По возможности приложи скриншот. Пароли и коды входа не отправляй.</p>
     <a id="support-email" style="color:#a7eaff;overflow-wrap:anywhere;user-select:text" href="mailto:taphappensinc@gmail.com?subject=Tap%20Happens%20%E2%80%94%20Поддержка">taphappensinc@gmail.com</a>
     <p>Нажми на адрес, чтобы открыть почтовое приложение. Вход в игру через Google не нужен.</p>
@@ -2123,7 +2125,8 @@ async function authorizeAdmin(action,code){
     const result=await response.json().catch(()=>null);
     if(identity!==current || s.nick!==nick) throw Error(denied);
     if(!response.ok || result?.message!=='authorized'){
-        if(!result || [401,403].includes(response.status)) clearAdmin();
+        if(response.status===401) clearAdmin();
+        else if(!result || response.status===403){ verifiedNick=null; refreshAdmin(); }
         throw Error(result?.message || denied);
     }
 }
@@ -2175,6 +2178,7 @@ load();
 </script>
 <script src="winter-intro.js?v=entry-2"></script>
 <script src="slots.js?v=fir"></script>
+<script src="support.js"></script>
 <script src="google-auth.js?v=2"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { OAuth2Client } from 'google-auth-library';
+import { support } from './tickets.mjs';
 
 const audience = '873751568520-28gl0d391epfqp6i0vujepkdc5nntkg6.apps.googleusercontent.com';
 const google = new OAuth2Client(audience);
@@ -30,18 +31,22 @@ export const server=createServer(async (req,res) => {
             return res.end(data);
         } catch { return reply(404); }
     }
-    if (path!=='/api/admin' || req.method!=='POST') return reply(404);
+    if (!['/api/admin','/api/tickets'].includes(path) || req.method!=='POST') return reply(404);
     try {
         let body='';
         for await (const chunk of req) {
             body+=chunk;
             if(body.length>12000) return reply(413);
         }
-        const {credential,nick,action,code,subject}=JSON.parse(body);
-        if (!actions.has(action) || !['MRGAVRIK','ARSENIY'].includes(nick) || typeof credential!=='string') return reply(403);
+        const request=JSON.parse(body);
+        const {credential,nick,action,code,subject}=request;
+        if (typeof credential!=='string') return reply(403);
         const ticket=await google.verifyIdToken({idToken:credential,audience});
         const p=ticket.getPayload();
-        if (!p.sub || p.sub!==subject || p.email_verified!==true || !emails.get(nick) || emails.get(nick)!==p.email?.toLowerCase()) return reply(403);
+        if (!p.sub || p.sub!==subject || p.email_verified!==true) return reply(403);
+        const admin=Boolean(emails.get(nick) && emails.get(nick)===p.email?.toLowerCase());
+        if(path==='/api/tickets') return support(db,request,admin,reply);
+        if (!actions.has(action) || !admin) return reply(403);
         if(action==='legacy'){
             if(typeof code!=='string' || createHash('sha256').update(code.toUpperCase()).digest('hex')!==process.env.ADMIN_CODE_HASH)
                 return reply(400,'Неверный промокод.');

@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { OAuth2Client } from 'google-auth-library';
 import { createHash } from 'node:crypto';
 Object.assign(process.env,{PORT:'0',ADMIN_DB:':memory:',ADMIN_EMAIL_MRGAVRIK:'test@gmail.com',ADMIN_EMAIL_ARSENIY:'second@gmail.com',ADMIN_CODE_HASH:createHash('sha256').update('ADMIN_TEST').digest('hex')});
-OAuth2Client.prototype.verifyIdToken=async ({idToken})=>({getPayload:()=>({sub:'123',email:idToken,email_verified:true})});
+OAuth2Client.prototype.verifyIdToken=async ({idToken})=>({getPayload:()=>({sub:idToken.startsWith('player')?idToken:'123',email:idToken,email_verified:true})});
 const {server}=await import('./server.mjs');
 test('winter 2027',async t=>{
     t.after(()=>server.close());
@@ -110,5 +110,45 @@ test('winter 2027',async t=>{
         return count;
     });
     assert.equal(result,30);
+    await page.reload();
+    const login=async (token,nick)=>page.evaluate(async ([token,nick])=>{
+        const sub=token.startsWith('player')?token:'123';
+        activateProfile('google:'+sub,nick);
+        await startAdmin(token,{sub,exp:Date.now()/1000+3600});
+        document.getElementById('open-settings').click();
+        document.getElementById('support-open').click();
+    },[token,nick]);
+    page.setDefaultTimeout(3500);
+    await login('player1','Tester');
+    await page.click('#new-ticket');
+    await page.fill('#compose input','Ёлка');
+    await page.fill('#compose textarea','Где подарок?');
+    await page.click('#compose button');
+    await page.waitForSelector('#tickets article');
+    assert.equal(await page.isVisible('#resolve'),false);
+    for(const action of ['read','send','close','reopen']){
+        const response=await page.request.post(new URL('/api/tickets',page.url()).href,{data:{credential:'player2',subject:'player2',nick:'ARSENIY',action,id:1,text:'test'}});
+        assert.equal(response.status(),404);
+    }
+    await page.reload();
+    await login('test@gmail.com','MRGAVRIK');
+    await page.click('#tickets section button');
+    await page.fill('#compose textarea','Откройте ёлку');
+    await page.click('#compose button');
+    await page.waitForSelector('#tickets article.staff');
+    await page.click('#resolve');
+    await page.waitForSelector('#resolve:has-text("Открыть повторно")');
+    await page.reload();
+    await login('second@gmail.com','ARSENIY');
+    await page.click('#tickets section button');
+    await page.click('#resolve');
+    await page.waitForSelector('#compose textarea');
+    await page.reload();
+    await login('player1','Tester');
+    await page.click('#tickets section button');
+    await page.fill('#compose textarea','Спасибо!');
+    await page.click('#compose button');
+    await page.waitForSelector('#tickets article:has-text("Спасибо!")');
     assert.deepEqual(errors,[]);
 });
+
