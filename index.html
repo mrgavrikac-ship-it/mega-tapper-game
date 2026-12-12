@@ -922,11 +922,22 @@ document.getElementById('demo-santa').addEventListener('click', () => {
 });
 santaDialog.addEventListener('close', () => { demoBag = false; demoRound = null; });
 
+function playBagOpening() {
+    if (!soundEnabled) return;
+    for (const [delay, pitch] of [[0, 102], [54, 108], [105, 117], [154, 131], [230, 460]]) {
+        if (delay === 0) playTone(pitch);
+        else setTimeout(() => { if (santaDialog.open) playTone(pitch); }, delay);
+    }
+}
+
 santaNext.addEventListener('click', () => {
     if (demoBag) {
         if (demoRound?.shown === 4) { santaDialog.close(); return; }
         if (demoRound) demoRound.shown++;
-        else demoRound = { shown: 1, rewards: Array.from({ length: 4 }, rollSantaReward) };
+        else {
+            demoRound = { shown: 1, rewards: Array.from({ length: 4 }, rollSantaReward) };
+            playBagOpening();
+        }
         renderSantaBag();
         playTone(270 + demoRound.shown * 80);
         return;
@@ -946,6 +957,7 @@ santaNext.addEventListener('click', () => {
     else if (s.santaBags > 0) {
         s.santaBags--;
         s.santaRound = { shown: 1, rewards: Array.from({ length: 4 }, rollSantaReward) };
+        playBagOpening();
     }
     save();
     renderSantaBag();
