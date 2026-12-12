@@ -507,7 +507,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
           <summary>Правила игры и авторы</summary>
           <ol>
             <li><strong>Только игровая валюта:</strong> все монеты, ставки в мини-играх («Колесо удачи», «Угадай подарок», «Новогодний джекпот») и пропуски на Новогодней ёлке являются полностью виртуальными. Игра не использует и не выплачивает реальные деньги.</li>
-            <li><strong>Сохранение прогресса:</strong> в гостевом режиме весь прогресс хранится только до перезагрузки страницы. Чтобы не потерять монеты, редкие скины и открытые подарки, войдите в аккаунт.</li>
+            <li><strong>Сохранение прогресса:</strong> игра запоминает прогресс на этом устройстве в текущем браузере. Гостевое сохранение и профили хранятся отдельно. Очистка данных сайта удалит локальный прогресс.</li>
             <li><strong>Честная игра (Античит):</strong> запрещено использовать сторонние автокликеры-программы, скрипты для накрутки баланса и подмену времени на устройстве ради досрочного открытия дней на Новогодней ёлке. При обнаружении взлома весь прогресс аккаунта аннулируется.</li>
             <li><strong>Промокоды и подарки:</strong> секретные промокоды (включая финальный приз <em>Snow Pass</em>) являются одноразовыми. Попытки подбора кодов могут привести к блокировке доступа к акциям.</li>
             <li><strong>Временные события:</strong> награды Новогодней ёлки и «Мешки Санты» доступны только в период проведения зимнего ивента (с 15 по 24 декабря). Все полученные за это время скины и улучшения остаются у вас навсегда.</li>
@@ -1163,7 +1163,7 @@ function restoreProgress(progress, user) {
 
 function load() {
     const user = localStorage.getItem('tap_u');
-    const progress = user ? readProgress(progressKey(user)) : null;
+    const progress = readProgress(progressKey(user));
     if (progress) restoreProgress(progress, user);
     s.user = user;
     accrueProgress();
@@ -1172,7 +1172,6 @@ function load() {
 }
 
 function syncCooldowns() {
-    if (!s.user) return;
     const progress = readProgress(progressKey(s.user));
     if (!progress) return;
     for (const key of cooldownKeys) {
@@ -1205,7 +1204,6 @@ function syncCooldowns() {
 }
 
 function save(clearPendingWheel = false, newWheelPrize, resetTree = false) {
-    if (!s.user) return;
     syncCooldowns();
     if (resetTree) s.winterGifts = {};
     const key = progressKey(s.user);
@@ -1219,11 +1217,6 @@ function save(clearPendingWheel = false, newWheelPrize, resetTree = false) {
 
 function settleWheel() {
     if (typeof s.pendingWheelPrize !== 'number') return;
-    if (!s.user) {
-        s.score = Math.max(0, s.score + s.pendingWheelPrize);
-        delete s.pendingWheelPrize;
-        return;
-    }
     const saved = readProgress(progressKey(s.user));
     delete s.pendingWheelPrize;
     if (typeof saved?.pendingWheelPrize !== 'number') {
@@ -1686,7 +1679,7 @@ function tap(e){
     document.body.appendChild(el); setTimeout(function(){el.remove();}, 800);
 }
 function accrueProgress(now = Date.now()) {
-    const saved = s.user && readProgress(progressKey(s.user));
+    const saved = readProgress(progressKey(s.user));
     if (saved?.lastFarmAt > s.lastFarmAt) {
         syncCooldowns();
         s.lastFarmAt = saved.lastFarmAt;
@@ -1933,6 +1926,7 @@ function loginWithGoogle(subject, name) {
 }
 
 function activateProfile(user, nickname) {
+    forgetSession();
     clearAdmin();
     const fromIntro = authMode !== 'profile';
     accrueProgress();
@@ -1954,11 +1948,12 @@ function activateProfile(user, nickname) {
 }
 function logoutProfile(){
     if (spinning || cupState !== 'idle' || slotSpin) return alert('Сначала закончи мини-игру.');
+    forgetSession();
     clearAdmin();
     accrueProgress();
     save();
     localStorage.removeItem('tap_u');
-    restoreProgress({}, null);
+    restoreProgress(readProgress(progressKey(null)) || {}, null);
     infTime = 0;
     document.getElementById('promo-feedback').textContent = '';
     document.getElementById('nick').value = '';
@@ -2130,8 +2125,50 @@ function clearAdmin(){
 }
 async function startAdmin(credential,claims){
     identity={credential,subject:claims.sub,exp:claims.exp*1000};
-    await checkAdmin();
+    const current=identity;
+    await Promise.all([checkAdmin(),rememberSession(current)]);
 }
+const sessionKey='tap_session_v1';
+function forgetSession(){
+    const saved=localStorage.getItem(sessionKey);
+    localStorage.removeItem(sessionKey);
+    if(saved) fetch(serviceOrigin+'/api/logout',{method:'POST',credentials:'include',keepalive:true,
+        headers:{'Content-Type':'application/json'},body:saved}).catch(()=>{});
+}
+async function rememberSession(current){
+    if(!serviceOrigin) return;
+    const binding=crypto.randomUUID();
+    try {
+        const response=await fetch(serviceOrigin+'/api/session',{method:'POST',credentials:'include',
+            headers:{'Content-Type':'application/json'},body:JSON.stringify({...current,binding})});
+        if(!response.ok || identity!==current) return;
+        const {expires}= (await response.json()).message;
+        if(identity!==current || !Number.isFinite(expires)) return;
+        const saved={subject:current.subject,binding,exp:expires};
+        localStorage.setItem(sessionKey,JSON.stringify(saved));
+        current.binding=binding;
+        current.googleExpiry=current.exp;
+        current.exp=expires;
+    } catch { /* Keep the verified Google sign-in available for this page. */ }
+}
+function sessionPayload(current){
+    const {subject,binding,credential,googleExpiry}=current;
+    return {subject,binding,credential:googleExpiry<=Date.now()?undefined:credential};
+}
+function restoreSession(){
+    let saved;
+    try {saved=JSON.parse(localStorage.getItem(sessionKey));} catch {return}
+    if(!saved || s.user!=='google:'+saved.subject || !(saved.exp>Date.now())) return;
+    identity={subject:saved.subject,binding:saved.binding,exp:saved.exp};
+    checkAdmin();
+}
+window.addEventListener('storage',event=>{
+    if(event.key===sessionKey || event.key==='tap_u' || event.key===null){
+        clearAdmin();
+        restoreSession();
+        ui();
+    }
+});
 async function checkAdmin(){
     verifiedNick=null;
     if(!identity || !['ARSENIY','MRGAVRIK'].includes(s.nick)) return;
@@ -2146,8 +2183,8 @@ async function authorizeAdmin(action,code){
     const current=identity, nick=s.nick;
     const denied='Нужен повторный вход через Google с правами администратора.';
     if(!current || (action!=='check' && !isAdmin())) throw Error(denied);
-    const response=await fetch(serviceOrigin+'/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({...current,nick,action,code})});
+    const response=await fetch(serviceOrigin+'/api/admin',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({...sessionPayload(current),nick,action,code})});
     if(identity!==current || s.nick!==nick || s.user!=='google:'+current.subject) throw Error(denied);
     const result=await response.json().catch(()=>null);
     if(identity!==current || s.nick!==nick) throw Error(denied);
@@ -2202,10 +2239,11 @@ dateField.onchange=()=>runAdmin('date',dateField.value);
 panel.querySelectorAll('[data-op]').forEach(button=>button.onclick=()=>runAdmin(button.dataset.op));
 
 load();
+restoreSession();
 </script>
-<script src="winter-intro.js?v=entry-2"></script>
+<script src="winter-intro.js?v=remember"></script>
 <script src="slots.js?v=fir"></script>
-<script src="support.js?v=3"></script>
+<script src="support.js?v=4"></script>
 <script src="google-auth.js?v=2"></script>
 </body>
 </html>

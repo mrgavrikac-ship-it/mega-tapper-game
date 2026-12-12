@@ -15,3 +15,7 @@ CREATE TRIGGER IF NOT EXISTS reject_closed BEFORE INSERT ON messages
  BEGIN SELECT RAISE(ABORT,'ticket closed'); END;
 CREATE TRIGGER IF NOT EXISTS bump_ticket AFTER INSERT ON messages
  BEGIN UPDATE tickets SET updated=NEW.sent WHERE id=NEW.ticket; END;
+CREATE TABLE IF NOT EXISTS sessions(
+ digest TEXT PRIMARY KEY, subject TEXT NOT NULL, email_hash TEXT NOT NULL, expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);

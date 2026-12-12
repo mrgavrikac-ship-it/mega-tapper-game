@@ -347,9 +347,12 @@
     }
 
     function showScreen(focus = false) {
-        if (!focus && performance.getEntriesByType('navigation')[0]?.type === 'reload' && location.hash) {
-            history.replaceState(history.state, '', location.pathname + location.search);
+        const screenKey='tap_screen_'+(s.user || 'guest');
+        if(!focus && !location.hash){
+            const last=localStorage.getItem(screenKey);
+            if(last==='#tap'||last==='#tree-scene') history.replaceState(history.state,'',last);
         }
+        localStorage.setItem(screenKey,location.hash || '#winter-intro');
         const playing = location.hash === '#tap';
         const onTree = location.hash === '#tree-scene';
         active = onTree;

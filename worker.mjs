@@ -1,9 +1,10 @@
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {support} from './tickets.mjs';
 
+import {sha,issueSession,resume} from './sessions.mjs';
 const keys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const origin='https://mega-tapper-game.onrender.com';
-const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type',
+const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'Content-Type',
     'Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
 const reply=(status,message='')=>Response.json({message},{status,headers});
 
@@ -37,22 +38,34 @@ export default {
                 await env.DB.prepare('SELECT id FROM tickets LIMIT 1').first();
                 return reply(200,'ready');
             }
-            if(request.method!=='POST'||!['/api/tickets','/api/admin'].includes(path)) return reply(404);
+            if(request.method!=='POST'||!['/api/tickets','/api/admin','/api/session','/api/logout'].includes(path)) return reply(404);
             if(Number(request.headers.get('content-length'))>12000) return reply(413);
             const raw=await request.text();
             if(raw.length>12000) return reply(413);
             const data=JSON.parse(raw);
             const {credential,subject,nick,action,code}=data;
-            if(typeof credential!=='string') return reply(403);
-            const token=await jwtVerify(credential,keys,{
-                algorithms:['RS256'],issuer:['https://accounts.google.com','accounts.google.com'],
-                audience:'873751568520-28gl0d391epfqp6i0vujepkdc5nntkg6.apps.googleusercontent.com',
-                requiredClaims:['sub','exp','iat','email']
-            }).catch(()=>null);
-            if(!token) return reply(401);
-            const p=token.payload;
-            if(p.sub!==subject || p.email_verified!==true) return reply(403);
-            const admin=['ARSENIY','MRGAVRIK'].includes(nick) && p.email.toLowerCase()===env['ADMIN_EMAIL_'+nick];
+            const {binding}=data;
+            const sessionAllowed=request.headers.get('Origin')===origin && typeof binding==='string' && /^[a-f0-9-]{36}$/.test(binding);
+            let emailHash;
+            if(typeof credential==='string'){
+                const token=await jwtVerify(credential,keys,{
+                    algorithms:['RS256'],issuer:['https://accounts.google.com','accounts.google.com'],
+                    audience:'873751568520-28gl0d391epfqp6i0vujepkdc5nntkg6.apps.googleusercontent.com',
+                    requiredClaims:['sub','exp','iat','email']
+                }).catch(()=>null);
+                if(!token) return reply(401);
+                const p=token.payload;
+                if(p.sub!==subject || p.email_verified!==true) return reply(403);
+                emailHash=await sha(p.email.toLowerCase());
+                if(path==='/api/session' && sessionAllowed)
+                    return await issueSession(env.DB,subject,emailHash,binding,reply);
+            }else{
+                if(!sessionAllowed) return reply(401);
+                emailHash=await resume(env.DB,request,path,subject,binding,reply);
+                if(emailHash instanceof Response) return emailHash;
+            }
+            if(path!=='/api/admin' && path!=='/api/tickets') return reply(403);
+            const admin=['ARSENIY','MRGAVRIK'].includes(nick) && !!env['ADMIN_EMAIL_'+nick] && emailHash===await sha(env['ADMIN_EMAIL_'+nick]);
             if(path==='/api/tickets') return reply(...await support(d1Adapter(env.DB),data,admin));
             if(!admin || !['check','legacy','date','reset','mega','plus','bag','demo','small','big','zero','spin','energy'].includes(action)) return reply(403);
             if(action==='legacy'){
