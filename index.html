@@ -254,7 +254,13 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 #promo-feedback:empty { display: none; }
 #promo-feedback.success { white-space:pre-line; color:#98f3ca; line-height:1.5 }
 #promo-feedback.success::first-line { font-weight:800 }
-#fly { transition: left .22s ease, top .22s ease; }
+#tap, #tap *, #fly, .plus {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#tap img, #tap a { -webkit-user-drag: none; }
+#fly { transition: left .22s ease, top .22s ease; touch-action: manipulation; }
 .tap #char { display: grid; place-items: center; }
 #char img { width: 1.4em; height: 1.4em; display: block; filter: drop-shadow(0 5px 4px #26351f50); }
 @media (prefers-reduced-motion: no-preference) {
