@@ -123,3 +123,71 @@ body::before {
   inset: 0 12px auto;
   background: radial-gradient(ellipse at 50% 20%, #faf4bc 0 1px, #f7c471a0 2px, transparent 5px) 0 0 / 37px 9px repeat-x;
 }
+
+body:has(#tap:not([hidden]))::before {
+  background:
+    linear-gradient(180deg, #070f2460, #070f241c 47%, #060d2680),
+    radial-gradient(ellipse at 50% 33%, #111e38a0, transparent 75%),
+    url('winter-village.webp') center bottom / cover no-repeat;
+}
+#tap.shell { width: min(1120px, calc(100% - 36px)); padding-top: clamp(16px, 3vw, 34px); }
+#tap:focus { outline: none; }
+#tap .top { margin-bottom: clamp(16px, 3.2vw, 29px); }
+#tap .holiday-logo { width: clamp(127px, 16vw, 178px); filter: drop-shadow(0 4px 9px #050b18a3); }
+#tap .top-actions .gbtn { border-color: #d2eafd77; background: #142845d9; }
+#tap .layout { gap: clamp(12px, 2.2vw, 24px); grid-template-columns: minmax(0, 1.78fr) minmax(0, 1fr); }
+#tap .card {
+  border: 1px solid #c0deed84;
+  border-radius: clamp(19px, 3vw, 31px);
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px #f6ffff5c, 0 18px 40px #050c20b0;
+}
+#tap .stage {
+  background: radial-gradient(ellipse at 50% 58%, #355d6ac2, transparent 65%), #102444ed;
+  padding: clamp(25px, 5.5vw, 58px) clamp(13px, 4.4vw, 43px) clamp(22px, 4.8vw, 45px);
+}
+#tap .sidebar .card { background: linear-gradient(150deg, #293f5af0, #112540f0 65%); }
+#tap .stage::before, #tap .sidebar .card::before {
+  inset: 0 9px auto;
+  height: 15px;
+  background:
+    radial-gradient(circle at 50% 30%, #fff2c3 0 1.3px, #ffc97cac 2.7px, #ffc76d25 5px, transparent 7px) 0 3px / 31px 12px repeat-x,
+    radial-gradient(ellipse 25px 6px at 24px -1px, #eaf6ffdb 80%, #a1cbe7a8 94%, transparent 100%) top left / 45px 8px repeat-x;
+}
+#tap .score { font-size: clamp(25px, 7.4vw, 61px); letter-spacing: -.045em; }
+#tap #score { min-width: 0; overflow-wrap: anywhere; }
+#tap .tap {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--tap-rim) 24%, transparent),
+              0 11px 0 var(--tap-base), 0 0 32px #e7c16d53;
+}
+#tap .tap:active { box-shadow: 0 5px 0 var(--tap-base), 0 0 25px #e7c16d76; }
+#tap .sidebar :is(.sbtn, .games-link, .leaderboard-link, .event-link) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+}
+#tap .sidebar :is(.games-link, .leaderboard-link, .event-link) {
+  color: #ecf8ff;
+  background: #102442a7;
+  border: 1px solid #b8d7f04e;
+  font-weight: 660;
+}
+#tap .sidebar .event-link svg { margin-right: 2px; }
+#tap .sidebar button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#tap .credits { color: #d6e7fa; text-shadow: 0 1px 5px #091025; }
+@media (max-width: 690px) {
+  body:has(#tap:not([hidden]))::before {
+    background:
+      linear-gradient(180deg, #070f2455, #070f2460 55%, #060d265a),
+      url('winter-village-mobile.webp') center bottom / cover no-repeat;
+  }
+  #tap.shell { width: min(100% - 24px, 505px); }
+  #tap .layout { grid-template-columns: minmax(0, 1fr); }
+  #tap .stage { padding-top: 30px; }
+  #tap .card { backdrop-filter: blur(4px); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #tap .card { background: var(--panel); backdrop-filter: none; }
+}
