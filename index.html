@@ -782,7 +782,7 @@ new IntersectionObserver(([entry]) => {
 }).observe(document.getElementById('tap'));
 
 
-const WINTER_START = Date.parse('2026-12-15T00:00:00+03:00');
+const WINTER_START = Date.parse('2026-12-15T12:00:00+03:00');
 const WINTER_END = Date.parse('2027-01-01T00:00:00+03:00');
 const WINTER_DAY = 86_400_000;
 const winterTracks = [
@@ -870,7 +870,7 @@ function updateAdventDoor(now) {
     const reward = winterTracks[adventTrack].rewards[adventDay];
     const contents = rewardText(reward, claimed);
     const message = claimed ? 'Получено: ' + contents
-        : now < release ? contents + ' · ' + (adventDay + 15) + ' декабря · через ' + fmtTime(Math.ceil((release-now)/1000))
+        : now < release ? contents + ' · ' + (adventDay + 15) + ' декабря, 12:00 МСК · через ' + fmtTime(Math.ceil((release-now)/1000))
         : now >= WINTER_END ? 'Сбор подарков завершился'
         : locked ? contents + ' · нужен ' + winterTracks[adventTrack].name : contents;
     if (adventDoorNote.textContent !== message) adventDoorNote.textContent = message;
@@ -2143,7 +2143,7 @@ async function adminAction(action,date){
         case 'date':
             if(date && (!dateField.validity.valid || date<dateField.min || date>dateField.max)) throw Error('Выбери день с 15 декабря по 3 января.');
             dateField.value=date || '';
-            simulatedOffset=date ? Date.parse(date+'T00:00:00+03:00')-Date.now() : null;
+            simulatedOffset=date ? Date.parse(date+'T12:00:00+03:00')-Date.now() : null;
             break;
         case 'reset': break;
         case 'mega': grantHolidayPromo('MEGASNOW2027'); break;

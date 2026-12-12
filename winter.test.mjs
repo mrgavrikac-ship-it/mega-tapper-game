@@ -68,7 +68,7 @@ test('winter 2027',async t=>{
                 changeWinterTrack(1);
             }
             for(let i=0;i<10;i++){
-                const release=WINTER_START+i*WINTER_DAY;
+                const release=Date.UTC(2026,11,15+i,9);
                 verify(!winterGiftAvailable(track,i,release-1) && winterGiftAvailable(track,i,release),'release');
                 await adminAction('date','2026-12-'+(15+i));
                 openAdventDoor(i+1,'left');
