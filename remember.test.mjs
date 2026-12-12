@@ -60,8 +60,15 @@ test('remember guest, restore Google admin and revoke on logout',async t=>{
     await page.reload();
     await page.waitForFunction(()=>isAdmin());
     await page.evaluate(()=>authorizeAdmin('check'));
+    await page.evaluate(async()=>{
+        for(let i=0;i<2;i++){
+            document.getElementById('p-in').value='PROMO-COIN87';
+            await usePromo();
+        }
+    });
+    assert.equal(await page.evaluate(()=>s.score),2000765);
     assert.equal(await page.evaluate(async()=>(await (await sessionRequest('/api/tickets',identity,{nick:s.nick,action:'list'})).json()).message.admin),true);
-    assert.equal(await page.evaluate(()=>s.score),765);
+    assert.equal(await page.evaluate(()=>s.score),2000765);
     assert.equal(await page.isVisible('#lobby-play'),true);
     await page.click('#lobby-play a');
     await page.waitForSelector('#admin-open');
@@ -80,5 +87,12 @@ test('remember guest, restore Google admin and revoke on logout',async t=>{
     await page.waitForFunction(()=>isAdmin());
     assert.equal(await page.evaluate(()=>s.nick),'ARSENIY');
     assert.equal(await page.evaluate(()=>s.score),0);
-    assert.equal(await page.evaluate(()=>readProgress(progressKey('google:123')).score),765);
+    assert.equal(await page.evaluate(()=>readProgress(progressKey('google:123')).score),2000765);
+    await page.evaluate(async()=>{
+        for(let i=0;i<2;i++){
+            document.getElementById('p-in').value='PROMO-COIN87';
+            await usePromo();
+        }
+    });
+    assert.equal(await page.evaluate(()=>s.score),2000000);
 });

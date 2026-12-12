@@ -419,6 +419,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <input type="text" id="p-in" placeholder="Введите код">
         <button type="submit" id="promo-submit">Активировать</button>
         <p id="promo-feedback" role="status"></p>
+        <small id="promo-admin" hidden>Админ · Промокоды можно использовать повторно.</small>
       </form>
 </div><div id="list-mine" style="display:none"></div><div id="list-chr" style="display:none"></div></div></div>
 <div class="modal" id="games-modal" role="dialog" aria-modal="true" aria-labelledby="games-title">
@@ -1294,11 +1295,11 @@ async function usePromo(){
     const feedback = document.getElementById('promo-feedback');
     const val = input.value.trim().toUpperCase();
     if (/^ADMIN[_-]/.test(val)) {
-        if (s.adminPromoUsed) return void (feedback.textContent='Авторский набор уже получен.');
         try {
             feedback.textContent='Проверяем права администратора…';
             if(identity && !isAdmin()) await checkAdmin();
             await authorizeAdmin('legacy', val);
+            if(attempt!==promoAttempt) return;
             grantAdminPromo();
             input.value='';
             save();
@@ -1309,8 +1310,25 @@ async function usePromo(){
     }
     accrueProgress();
     syncCooldowns();
+    const energyCode=val===SECRET_CODE || val==='ARSPROMO2027';
+    const used=energyCode ? s.promoUses>0 : holidayPromos.has(val) && s.holidayPromos[val];
+    if(used){
+        if(!identity || !['ARSENIY','MRGAVRIK'].includes(s.nick)){
+            feedback.textContent='Этот промокод уже использован.';
+            return;
+        }
+        feedback.textContent='Проверяем права администратора…';
+        try{
+            await authorizeAdmin('check');
+        }catch{
+            if(attempt===promoAttempt) feedback.textContent=isAdmin()
+                ? 'Не удалось проверить права. Попробуйте ещё раз.'
+                : 'Этот промокод уже использован. Повтор доступен только администраторам.';
+            return;
+        }
+        if(attempt!==promoAttempt) return;
+    }
     if (holidayPromos.has(val)) {
-        if (s.holidayPromos[val]) return void (feedback.textContent = 'Этот промокод уже использован.');
         const promo = holidayPromos.get(val);
         grantHolidayPromo(val, Date.now() + (promo.boost || 0));
         input.value = '';
@@ -1320,12 +1338,8 @@ async function usePromo(){
         return;
     }
 
-    if (val !== SECRET_CODE && val !== 'ARSPROMO2027') {
+    if (!energyCode) {
         feedback.textContent = 'Неверный промокод.';
-        return;
-    }
-    if (s.promoUses > 0) {
-        feedback.textContent = 'Этот промокод уже использован.';
         return;
     }
     s.promoUses = 1;
@@ -2122,6 +2136,7 @@ function isAdmin(){
 function winterNow(){ return Date.now() + (isAdmin() ? simulatedOffset || 0 : 0); }
 function refreshAdmin(){
     adminButton.hidden=!isAdmin();
+    document.getElementById('promo-admin').hidden=adminButton.hidden;
     if(adminButton.hidden){
         panel.close();
         dateField.value='';

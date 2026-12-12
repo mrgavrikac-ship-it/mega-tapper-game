@@ -61,7 +61,7 @@ export const server=createServer(async (req,res) => {
         if(action==='legacy'){
             if(typeof code!=='string' || createHash('sha256').update(code.toUpperCase()).digest('hex')!==process.env.ADMIN_CODE_HASH)
                 return reply(400,'Неверный промокод.');
-            if(!(await transaction(db=>db.query('INSERT INTO claims VALUES ($1) ON CONFLICT DO NOTHING RETURNING subject',[p.sub]))).rows.length) return reply(409,'Авторский набор уже получен.');
+            await transaction(db=>db.query('INSERT INTO claims VALUES ($1) ON CONFLICT DO NOTHING',[p.sub]));
         }
         reply(200,'authorized');
     } catch { reply(503,'Сервис временно недоступен.'); }

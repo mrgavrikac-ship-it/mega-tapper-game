@@ -80,8 +80,7 @@ export default {
                 const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(code).toUpperCase()));
                 const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
                 if(hash!==env.ADMIN_CODE_HASH) return reply(400,'Неверный промокод.');
-                const row=await env.DB.prepare('INSERT OR IGNORE INTO claims VALUES (?) RETURNING subject').bind(subject).first();
-                if(!row) return reply(409,'Авторский набор уже получен.');
+                await env.DB.prepare('INSERT OR IGNORE INTO claims VALUES (?)').bind(subject).run();
             }
             return reply(200,'authorized');
         }catch(error){
