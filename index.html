@@ -1275,6 +1275,8 @@ async function usePromo(){
     if (/^ADMIN[_-]/.test(val)) {
         if (s.adminPromoUsed) return void (feedback.textContent='Авторский набор уже получен.');
         try {
+            feedback.textContent='Проверяем права администратора…';
+            if(identity && !isAdmin()) await checkAdmin();
             await authorizeAdmin('legacy', val);
             grantAdminPromo();
             input.value='';
@@ -2121,11 +2123,12 @@ async function checkAdmin(){
         ui();
     } catch { refreshAdmin(); }
 }
+const serviceOrigin=location.hostname==='mega-tapper-game.onrender.com'?'https://tap-happens-support.onrender.com':'';
 async function authorizeAdmin(action,code){
     const current=identity, nick=s.nick;
     const denied='Нужен повторный вход через Google с правами администратора.';
     if(!current || (action!=='check' && !isAdmin())) throw Error(denied);
-    const response=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},
+    const response=await fetch(serviceOrigin+'/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({...current,nick,action,code})});
     if(identity!==current || s.nick!==nick || s.user!=='google:'+current.subject) throw Error(denied);
     const result=await response.json().catch(()=>null);
@@ -2184,7 +2187,7 @@ load();
 </script>
 <script src="winter-intro.js?v=entry-2"></script>
 <script src="slots.js?v=fir"></script>
-<script src="support.js?v=2"></script>
+<script src="support.js?v=3"></script>
 <script src="google-auth.js?v=2"></script>
 </body>
 </html>
