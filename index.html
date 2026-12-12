@@ -1935,7 +1935,7 @@ document.getElementById('save-nickname').addEventListener('click', () => {
     s.nick = name;
     save();
     ui();
-    document.getElementById('auth-error').textContent = 'Никнейм сохранён';
+    closeAuth();
 });
 load();
 </script>
