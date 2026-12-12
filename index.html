@@ -306,7 +306,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </style>
 <link rel="stylesheet" href="shop.css?v=liquid-2">
 <link rel="stylesheet" href="slots.css?v=fir">
-<link rel="stylesheet" href="holiday.css?v=tree-pass-5">
+<link rel="stylesheet" href="holiday.css?v=tree-pass-6">
 <style>
 #admin-panel{width:min(390px,92vw);max-height:85dvh;background:#11273c;color:#fff;border:1px solid #60819b;border-radius:22px;padding:20px;overflow:auto}
 #admin-panel::backdrop{background:#031423bf}
@@ -842,7 +842,7 @@ const winterTracks = [
     { name: 'Mega Snow Pass', access: 1, rewards: [5000,{ spins:3 },5500,{ income:true },7000,{ weather:true },7400,7600,{ tap:10 },{ bags:1 }] },
     { name: 'Mega Snow Pass Plus', access: 2, rewards: [30000,{ spins:5 },32000,{ bags:1 },{ bags:1 },{ discount:25 },35000,{ tap:10 },50000,{ bags:3, coins:100000, ultra:true }] }
 ];
-const ultraSkin = { r: 'Ultra', n: 'Новогодняя шапка', i: '🎅', image: 'winter-hat.svg', c: 0, b: 45, col: '#ffc77a', own: false, rb: false, seasonal: true };
+const ultraSkin = { r: 'Ultra', n: 'Новогодняя шапка', i: '🎅', image: 'winter-hat.svg?v=2', c: 0, b: 45, col: '#ffc77a', own: false, rb: false, seasonal: true };
 function winterGiftAvailable(track, day, now) {
     return Number.isInteger(day) && day >= 0 && day < 10 && Boolean(winterTracks[track]) && s.winterAccess >= track && now >= WINTER_START + day * WINTER_DAY && now < WINTER_END;
 }
@@ -1099,30 +1099,39 @@ const giftButtons = Array.from({ length: 9 }, (_, index) => {
     return button;
 });
 
+// Old newYearGifts entries came from previews before the event launched.
+let previewGifts = {};
+function testingNewYear() {
+    return simulatedOffset !== null && isAdmin();
+}
+
 function updateNewYear() {
     const now = winterNow();
     const active = now >= NEW_YEAR_START && now < NEW_YEAR_END;
-    const count = Object.keys(s.newYearGifts).length;
+    const testing = testingNewYear();
+    const gifts = !active ? {} : testing ? previewGifts : s.newYear2027Gifts;
+    const count = Object.keys(gifts).length;
     const trigger = document.getElementById('new-year-button');
     trigger.hidden = now >= NEW_YEAR_END;
     const label = active ? 'Забрать подарки · ' + count + '/3' : '🎁 1 января · 12:00 МСК';
     if (trigger.textContent !== label) trigger.textContent = label;
     if (!giftDialog.open) return;
 
-    const total=Object.values(s.newYearGifts).reduce((sum,value)=>sum+value,0);
+    const total=Object.values(gifts).reduce((sum,value)=>sum+value,0);
     const status = now < NEW_YEAR_START
         ? '1 января в 12:00 МСК откроются 9 коробок. Выбери любые 3, ведь там тебя ждут еще подарки!'
         : !active
         ? 'Акция завершилась.'
+        : testing ? 'Тест без начисления монет. Открыто ' + count + ' из 3. Сумма наград — ' + total + ' монет.'
         : count === GIFT_LIMIT ? 'На баланс зачислено ' + total.toLocaleString('ru-RU') + ' монет. Ты открыл 3 из 9 коробок. Остальные 6 останутся закрытыми.'
         : 'Выбери любые 3 из 9 коробок. В каждой — игровые монеты, которые сразу попадают на баланс. Открыто ' + count + ' из 3.';
     const statusNode=document.getElementById('gift-status');
     if(statusNode.textContent!==status) statusNode.textContent=status;
     for (let i = 0; i < giftButtons.length; i++) {
         const button = giftButtons[i];
-        const reward = s.newYearGifts[i];
+        const reward = gifts[i];
         if (reward) button.dataset.opened = '';
-        else delete button.dataset.opened;
+        else { delete button.dataset.opened; delete button.dataset.reveal; }
         button.textContent = reward ? '+' + reward : '🎁';
         button.disabled = !active || Boolean(reward) || count >= GIFT_LIMIT;
         button.setAttribute('aria-label', 'Подарок ' + (i + 1) + (reward ? ', +' + reward + ' монет' : ''));
@@ -1142,12 +1151,16 @@ function openGift(index) {
     if (!Number.isInteger(index) || index < 0 || index >= giftButtons.length ||
         now < NEW_YEAR_START || now >= NEW_YEAR_END) return;
     syncCooldowns();
-    if (Object.hasOwn(s.newYearGifts, index) || Object.keys(s.newYearGifts).length >= GIFT_LIMIT) return;
+    const testing = testingNewYear();
+    const gifts = testing ? previewGifts : s.newYear2027Gifts;
+    if (Object.hasOwn(gifts, index) || Object.keys(gifts).length >= GIFT_LIMIT) return;
 
     const reward = (2 + Math.floor(Math.random() * 9)) * 50;
-    s.newYearGifts[index] = reward;
-    s.score += reward;
-    save();
+    gifts[index] = reward;
+    if (!testing) {
+        s.score += reward;
+        save();
+    }
     ui();
     updateNewYear();
     giftButtons[index].dataset.reveal = '';
@@ -1158,7 +1171,7 @@ const cooldownKeys = ['nextWheel', 'nextFreeCup', 'nextFreeSlot', 'nextPromo'];
 var s = {
     user: null, nick: null, score: 0, base: 1, energy: 500, maxE: 500, cur: 0,
     lastFarmAt: Date.now(), energySeconds: 0,
-    adminPromoUsed: false, promoUses: 0, newYearGifts: {}, nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
+    adminPromoUsed: false, promoUses: 0, newYear2027Gifts: {}, nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
     upg: new Array({name: '+2 за тап', cost: 1000, val: 2, ok: false},{name: '+3 за тап', cost: 3500, val: 3, ok: false},{name: '+4 за тап', cost: 12000, val: 4, ok: false},{name: '+10 за тап', cost: 50000, val: 10, ok: false}),
     mine: new Array({name: 'Мастерская эльфов', cost: 1200, inc: 2, lvl: 0},{name: 'Фабрика игрушек', cost: 7500, inc: 10, lvl: 0},{name: 'Резиденция Санты', cost: 35000, inc: 45, lvl: 0}),
     chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', image: 'skins/sunny.svg', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', image: 'skins/monkey.svg', c: 2500, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', image: 'skins/coin.svg', c: 10000, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', image: 'skins/swirl.svg', c: 30000, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', image: 'skins/royal.svg', c: 85000, b: 12, col: '#ff4757', own: false, rb: true})
@@ -1232,9 +1245,9 @@ function syncCooldowns() {
     for (const key of Object.keys(progress.winterGifts || {})) {
         if (!s.winterGifts[key]) grantWinterGift(...key.split('-').map(Number));
     }
-    for (const [index, reward] of Object.entries(progress.newYearGifts || {})) {
-        if (!Object.hasOwn(s.newYearGifts, index)) {
-            s.newYearGifts[index] = reward;
+    for (const [index, reward] of Object.entries(progress.newYear2027Gifts || {})) {
+        if (!Object.hasOwn(s.newYear2027Gifts, index)) {
+            s.newYear2027Gifts[index] = reward;
             s.score += reward;
         }
     }
@@ -2167,6 +2180,7 @@ function refreshAdmin(){
         panel.close();
         dateField.value='';
         simulatedOffset=null;
+        previewGifts={};
     }
 }
 function clearAdmin(){
@@ -2207,7 +2221,7 @@ async function authorizeAdmin(action,code){
 }
 adminButton.onclick=()=>{
     if(!isAdmin()) return;
-    notice.textContent='Тестовые награды сохраняются в профиле.';
+    notice.textContent='Тест коробок 1 января не влияет на баланс. Награды ёлки сохраняются.';
     panel.showModal();
 };
 async function adminAction(action,date){
@@ -2217,6 +2231,7 @@ async function adminAction(action,date){
     switch(action){
         case 'date':
             if(date && (!dateField.validity.valid || date<dateField.min || date>dateField.max)) throw Error('Выбери день с 15 декабря по 3 января.');
+            previewGifts={};
             dateField.value=date || '';
             simulatedOffset=date ? Date.parse(date+'T12:00:00+03:00')-Date.now() : null;
             break;

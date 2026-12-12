@@ -34,7 +34,7 @@ body::before {
   height: 17px;
   margin-left: 5px;
   vertical-align: -3px;
-  background: url('winter-hat.svg') center / contain no-repeat;
+  background: url('winter-hat.svg?v=2') center / contain no-repeat;
 }
 .shop-window, .games-window, .santa-dialog {
   border-color: #b7dfeb66;
