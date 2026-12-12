@@ -221,7 +221,10 @@ body::before {
   .gift[data-reveal] { animation: gift-reveal .32s ease-out; }
 }
 @keyframes gift-reveal { 45% { transform: scale(.91); } 75% { transform: scale(1.05); } }
-.credits { margin-top: 22px; color: var(--muted); font-size: 13px; text-align: center; }
+.credits { margin-top: 16px; color: var(--muted); font-size: 13px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; text-align:center; }
+.credits .game-home { justify-self:start; padding:10px 16px; border-radius:999px; border:1px solid #c0eaff65; background:#123041; color:#e6f3fb; font-size:14px; white-space:nowrap; }
+.credits .game-home:hover { background:#20516a; }
+@media(max-width:600px) { .credits { grid-template-columns:auto 1fr; } .credits span { justify-self:end; } }
 
 body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%), radial-gradient(ellipse at 87% 38%, #2b80b94d, transparent 54%), var(--ink); }
 .card, .win {
@@ -371,7 +374,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </section>
 <main class="shell" id="tap" tabindex="-1" hidden>
   <header class="top">
-    <a class="brand game-home" href="#winter-intro" aria-label="Вернуться в лобби" style="flex-direction:column;gap:2px"><img class="holiday-logo" src="holiday-logo.svg?v=hat-p" alt="Tap Happens" width="164" height="55"><span style="font-size:14px;color:var(--holiday-ice)">← В лобби</span></a>
+    <a class="brand" href="#winter-intro" aria-label="Tap Happens · Вернуться в лобби"><img class="holiday-logo" src="holiday-logo.svg?v=hat-p" alt="Tap Happens" width="164" height="55"></a>
     <div class="top-actions">
       <button class="gbtn" id="admin-open" hidden>Админка</button>
       <button class="gbtn" id="abtn" onclick="openAuth()">Профиль</button>
@@ -401,7 +404,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       </section>
     </aside>
   </div>
-  <footer class="credits">Авторы: MRGAVRIK &amp; ARSENIY</footer>
+  <footer class="credits"><a class="game-home" href="#winter-intro">← В лобби</a><span>Авторы: MRGAVRIK &amp; ARSENIY</span></footer>
 </main>
 <button id="fly" type="button" onclick="catchCoin()">ПОЙМАЙ МЕНЯ!</button>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="shop-title">
