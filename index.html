@@ -2120,9 +2120,11 @@ async function authorizeAdmin(action,code){
     const response=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({...current,nick,action,code})});
     if(identity!==current || s.nick!==nick || s.user!=='google:'+current.subject) throw Error(denied);
-    if(!response.ok){
-        if([401,403].includes(response.status)) clearAdmin();
-        throw Error((await response.json().catch(()=>null))?.message || denied);
+    const result=await response.json().catch(()=>null);
+    if(identity!==current || s.nick!==nick) throw Error(denied);
+    if(!response.ok || result?.message!=='authorized'){
+        if(!result || [401,403].includes(response.status)) clearAdmin();
+        throw Error(result?.message || denied);
     }
 }
 adminButton.onclick=()=>{

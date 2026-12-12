@@ -47,6 +47,6 @@ export const server=createServer(async (req,res) => {
                 return reply(400,'Неверный промокод.');
             if(!claim.run(p.sub).changes) return reply(409,'Авторский набор уже получен.');
         }
-        reply(200);
+        reply(200,'authorized');
     } catch { reply(401); }
 }).listen(Number(process.env.PORT || 3000));
