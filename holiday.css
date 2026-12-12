@@ -27,13 +27,21 @@ body::before {
 .holiday-logo { width: clamp(109px, 27vw, 153px); height: auto; }
 .event-link { display: flex; align-items: center; gap: 8px; color: var(--holiday-ice); }
 .event-link svg { width: 16px; height: 17px; color: #84d2bd; }
-.santa-profile::after { content: ' ◈'; color: var(--holiday-gold); }
-.shop-window, .games-window, .leaderboard, .santa-dialog {
+.santa-profile::after {
+  content: '';
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  margin-left: 5px;
+  vertical-align: -3px;
+  background: url('winter-hat.svg') center / contain no-repeat;
+}
+.shop-window, .games-window, .santa-dialog {
   border-color: #b7dfeb66;
   background: linear-gradient(145deg, #274757, #142737 51%, #142a36);
 }
 .shop-item { background: #1c3546; border-color: #94bcce40; }
-.shop-tabs .tab.active, .leaderboard-metrics [aria-pressed="true"] {
+.shop-tabs .tab.active {
   background: var(--holiday-ice);
   color: #102a37;
 }
@@ -117,7 +125,7 @@ body::before {
 .tree-light { transition: filter .36s ease; }
 @media (prefers-reduced-motion: reduce) { .tree-light { transition: none; } }
 
-.sidebar .games-link, .sidebar .leaderboard-link { max-width: none; }
+.sidebar .games-link { max-width: none; }
 .shell .stage::before {
   height: 9px;
   inset: 0 12px auto;
@@ -161,14 +169,14 @@ body:has(#tap:not([hidden]))::before {
               0 11px 0 var(--tap-base), 0 0 32px #e7c16d53;
 }
 #tap .tap:active { box-shadow: 0 5px 0 var(--tap-base), 0 0 25px #e7c16d76; }
-#tap .sidebar :is(.sbtn, .games-link, .leaderboard-link, .event-link) {
+#tap .sidebar :is(.sbtn, .games-link, .event-link) {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
   min-height: 43px;
 }
-#tap .sidebar :is(.games-link, .leaderboard-link, .event-link) {
+#tap .sidebar :is(.games-link, .event-link) {
   color: #ecf8ff;
   background: #102442a7;
   border: 1px solid #b8d7f04e;
@@ -191,3 +199,33 @@ body:has(#tap:not([hidden]))::before {
 @media (prefers-reduced-transparency: reduce) {
   #tap .card { background: var(--panel); backdrop-filter: none; }
 }
+
+#winter-intro[data-screen="tree"] .lobby-music { display: none; }
+#tree-pass-name {
+  margin: 0;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  font-weight: 650;
+  color: #d8f6eb;
+  white-space: nowrap;
+}
+#winter-intro .tree-passes { position: absolute; inset: max(15px, env(safe-area-inset-top)) 0 0; pointer-events: none; }
+#winter-intro .tree-passes button {
+  position: absolute;
+  top: 47%;
+  pointer-events: auto;
+  width: clamp(35px, 7vw, 48px);
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: clamp(18px, 3vw, 23px);
+  line-height: 1;
+  background: #102232b8;
+  color: #e6f3fb;
+}
+#pass-previous { left: max(9px, env(safe-area-inset-left)); }
+#pass-next { right: max(9px, env(safe-area-inset-right)); }
+#demo-santa { margin-right: auto; background: #102232; }
+@media (max-width: 420px) { #bag-inventory { top: 37px; } }

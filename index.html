@@ -269,9 +269,9 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 .settings-promos { margin-top: 12px; max-width: none; width: 100%; }
 #profile-nickname-field[hidden] { display: none; }
 </style>
-<link rel="stylesheet" href="shop.css?v=liquid">
+<link rel="stylesheet" href="shop.css?v=liquid-2">
 <link rel="stylesheet" href="slots.css?v=fir">
-<link rel="stylesheet" href="holiday.css?v=village">
+<link rel="stylesheet" href="holiday.css?v=tree-pass-2">
 </head>
 <body>
 <audio id="background-music" src="christmas-background.mp3" preload="none" loop></audio>
@@ -318,13 +318,14 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <button id="advent-bag" type="button" hidden>Мешок Санты</button>
       <button id="advent-promo" type="button" hidden>Ввести промокод</button>
     </section>
-    <div class="tree-passes" role="group" aria-label="Пропуск Snow Pass">
-      <button type="button" data-winter-track="0" aria-pressed="true">Snow Pass</button>
-      <button type="button" data-winter-track="1" aria-pressed="false">Mega Snow Pass</button>
-      <button type="button" data-winter-track="2" aria-pressed="false">Mega Snow Pass Plus</button>
+    <div class="tree-passes" role="group" aria-label="Пропуски ёлки">
+      <p id="tree-pass-name" aria-live="polite">Snow Pass</p>
+      <button id="pass-previous" type="button" aria-label="Предыдущий пропуск">←</button>
+      <button id="pass-next" type="button" aria-label="Следующий пропуск">→</button>
     </div>
     <button id="bag-inventory" class="intro-link" type="button" hidden>Мешки Санты</button>
     <nav class="tree-nav" aria-label="Новогодняя ёлка">
+      <button class="intro-link tree-back" id="demo-santa" type="button">Пробный мешок</button>
       <a class="intro-link tree-back" href="#tap">В игру</a>
       <button class="intro-link winter-holiday" id="new-year-button" type="button" onclick="openNewYear()" hidden>Подарки 1 января</button>
     </nav>
@@ -332,7 +333,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </section>
 <main class="shell" id="tap" tabindex="-1" hidden>
   <header class="top">
-    <a class="brand game-home" href="#winter-intro" aria-label="Tap Happens · на зимний экран"><img class="holiday-logo" src="holiday-logo.svg" alt="Tap Happens" width="153" height="53"></a>
+    <a class="brand game-home" href="#winter-intro" aria-label="Tap Happens · на зимний экран"><img class="holiday-logo" src="holiday-logo.svg?v=stars" alt="Tap Happens" width="164" height="55"></a>
     <div class="top-actions">
       <button class="gbtn" id="abtn" onclick="openAuth()">Профиль</button>
       <button class="gbtn settings-trigger" id="open-settings" type="button" aria-label="Настройки" aria-haspopup="dialog">
@@ -357,7 +358,6 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <div class="stat"><span class="stat-label">Доход в секунду</span><strong class="stat-value">+<span id="p-val">0</span></strong></div>
         <button class="sbtn" onclick="openShop()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 11h11l3-8H6M9 20h.01M18 20h.01"/></svg>Магазин</button>
         <button class="gbtn games-link" id="open-games" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10c3 0 4 3 5 6s-1 5-3 4l-3-3H8l-3 3c-2 1-4-1-3-4s2-6 5-6Zm0 2v4m-2-2h4m8 0h.01m3 1h.01"/></svg>Игры</button>
-        <button class="gbtn leaderboard-link" id="open-leaderboard" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v8a4 4 0 0 1-8 0V4ZM8 6H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 3v4m-4 0h8"/></svg>Топы</button>
         <a class="event-link" href="#tree-scene"><svg aria-hidden="true" viewBox="0 0 20 22"><path d="M10 1 4 9h3l-5 6h5l-2 3h10l-2-3h5l-5-6h3zM9 18h2v3H9z" fill="currentColor"/></svg>Новогодняя ёлка</a>
       </section>
     </aside>
@@ -426,18 +426,6 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <p id="santa-count" role="status"></p>
   <ul id="santa-rewards"></ul>
   <button id="santa-next" class="buy" type="button">Открыть мешок</button>
-</dialog>
-<dialog class="win leaderboard" id="leaderboard" aria-labelledby="leaderboard-title">
-  <header class="shop-header">
-    <div><h2 id="leaderboard-title">Топы</h2><p>Профили в этом браузере</p></div>
-    <form method="dialog"><button class="close" aria-label="Закрыть">✕</button></form>
-  </header>
-  <div class="tabs leaderboard-metrics" role="group" aria-label="Сортировка топа">
-    <button class="tab" type="button" data-metric="score" aria-pressed="true">Баланс</button>
-    <button class="tab" type="button" data-metric="power" aria-pressed="false">Сила тапа</button>
-    <button class="tab" type="button" data-metric="income" aria-pressed="false">Доход/сек</button>
-  </div>
-  <ol id="leaderboard-list"></ol>
 </dialog>
 <dialog class="win gift-dialog" id="gift-dialog" aria-labelledby="gift-title">
   <div class="mhead">
@@ -779,12 +767,40 @@ adventPromo.addEventListener('click', () => {
     openShop('promo');
 });
 
-const passButtons = Array.from(document.querySelectorAll('[data-winter-track]'));
-passButtons.forEach((button, track) => button.addEventListener('click', () => {
-    adventTrack = track;
-    passButtons.forEach((option, index) => option.setAttribute('aria-pressed', String(index === track)));
+const winterScene = document.getElementById('winter-intro');
+const passName = document.getElementById('tree-pass-name');
+let passAnimation;
+
+function changeWinterTrack(direction) {
+    adventTrack = (adventTrack + direction + winterTracks.length) % winterTracks.length;
+    winterScene.dataset.track = String(adventTrack);
+    passName.textContent = winterTracks[adventTrack].name;
     updateAdventDoor(Date.now());
-}));
+    if (reducedMotion.matches) return;
+    passAnimation?.cancel();
+    passAnimation = winterScene.querySelector('.intro-tree').animate([
+        { opacity: .5, transform: 'translateX(-50%) rotateY(' + (direction * 9) + 'deg)' },
+        { opacity: 1, transform: 'translateX(-50%) rotateY(0deg)' }
+    ], { duration: 430, easing: 'cubic-bezier(.2,.75,.3,1)' });
+}
+
+document.getElementById('pass-previous').addEventListener('click', () => changeWinterTrack(-1));
+document.getElementById('pass-next').addEventListener('click', () => changeWinterTrack(1));
+let passTouch;
+winterScene.addEventListener('touchstart', event => {
+    const touch = event.changedTouches[0];
+    passTouch = winterScene.dataset.screen === 'tree' && event.touches.length === 1 &&
+        !event.target.closest('button, a, #advent-door') ? [touch.clientX, touch.clientY] : null;
+}, { passive: true });
+winterScene.addEventListener('touchend', event => {
+    const start = passTouch;
+    passTouch = null;
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start[0];
+    const dy = touch.clientY - start[1];
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) changeWinterTrack(dx < 0 ? 1 : -1);
+}, { passive: true });
 
 function openAdventDoor(day, side) {
     adventDay = day - 1;
@@ -861,26 +877,30 @@ function claimWinterGift(track, day) {
 
 const santaDialog = document.getElementById('santa-bag');
 const santaNext = document.getElementById('santa-next');
+let demoBag = false;
+let demoRound = null;
 
 function openSantaBag() {
     if (s.santaBags <= 0 && !s.santaRound) return;
+    demoBag = false;
     if (!santaDialog.open) santaDialog.showModal();
     renderSantaBag();
 }
 
 function renderSantaBag() {
-    const round = s.santaRound;
+    const round = demoBag ? demoRound : s.santaRound;
     const shown = round?.shown || 0;
     const finished = shown === 4;
-    document.getElementById('santa-count').textContent = !round ? 'Мешков: ' + s.santaBags :
-        finished ? 'Все награды' : 'Осталось открыть: ' + (4 - shown);
+    document.getElementById('santa-count').textContent = !round ?
+        (demoBag ? 'Пробное открытие · награды не начисляются' : 'Мешков: ' + s.santaBags) :
+        finished ? (demoBag ? 'Итоги пробного открытия' : 'Все награды') : 'Осталось открыть: ' + (4 - shown);
     const items = (round?.rewards.slice(0, shown) || []).map(reward => {
         const li = document.createElement('li');
         li.textContent = rewardText(reward);
         return li;
     });
     document.getElementById('santa-rewards').replaceChildren(...items);
-    santaNext.textContent = !round ? 'Открыть мешок' : finished ? 'Забрать всё' : 'Следующая награда';
+    santaNext.textContent = !round ? 'Открыть мешок' : finished ? (demoBag ? 'Готово' : 'Забрать всё') : 'Следующая награда';
     santaDialog.dataset.opened = String(Boolean(round));
 }
 
@@ -894,7 +914,23 @@ function rollSantaReward() {
     return { discount: 3 };
 }
 
+document.getElementById('demo-santa').addEventListener('click', () => {
+    demoBag = true;
+    demoRound = null;
+    if (!santaDialog.open) santaDialog.showModal();
+    renderSantaBag();
+});
+santaDialog.addEventListener('close', () => { demoBag = false; demoRound = null; });
+
 santaNext.addEventListener('click', () => {
+    if (demoBag) {
+        if (demoRound?.shown === 4) { santaDialog.close(); return; }
+        if (demoRound) demoRound.shown++;
+        else demoRound = { shown: 1, rewards: Array.from({ length: 4 }, rollSantaReward) };
+        renderSantaBag();
+        playTone(270 + demoRound.shown * 80);
+        return;
+    }
     const round = s.santaRound;
     if (round?.shown === 4) {
         accrueProgress();
@@ -1792,7 +1828,7 @@ function ui(){
     }
     const profileButton = document.getElementById('abtn');
     profileButton.innerText = s.user ? (s.nick || s.user.split('@')[z0]) : 'Профиль';
-    profileButton.classList.toggle('santa-profile', s.nick?.toUpperCase() === 'ARSENIY');
+    profileButton.classList.toggle('santa-profile', /^(ARSENIY|АРСЕНИЙ)(?:[_-]\d+)?$/iu.test(s.nick || ''));
 }
 function makeSkinImage(skin) {
     const image = document.createElement('img');
@@ -1865,57 +1901,6 @@ function shop(){
     if (seasonal.childElementCount > 1) skins.append(seasonal);
 }
 
-const leaderboard = document.getElementById('leaderboard');
-const metricButtons = leaderboard.querySelectorAll('[data-metric]');
-let leaderboardMetric = 'score';
-
-function renderLeaderboard() {
-    const profiles = new Map(s.user ? [[progressKey(s.user), s]] : []);
-    for (const key of Object.keys(localStorage)) {
-        if (!key.startsWith('tap_s_') || key === progressKey(null) || profiles.has(key)) continue;
-        try {
-            const profile = readProgress(key);
-            if (profile && typeof profile === 'object') profiles.set(key, profile);
-        } catch { /* An unreadable saved profile has no rank. */ }
-    }
-    const players = Array.from(profiles, ([key, profile]) => ({
-        name: profile.nick || 'Игрок',
-        current: key === progressKey(s.user),
-        score: Number(profile.score) || 0,
-        power: (Number(profile.base) || 1) + (Number(profile.extraTap) || 0) + (Number(profile.chr?.[profile.cur]?.b) || 0),
-        income: Array.isArray(profile.mine) ? profile.mine.reduce((sum, mine) => sum + (Number(mine.inc) * Number(mine.lvl) || 0), 0) : 0
-    }));
-    players.sort((a, b) => b[leaderboardMetric] - a[leaderboardMetric] || a.name.localeCompare(b.name, 'ru'));
-    const entries = players.map(player => {
-        const entry = document.createElement('li');
-        const name = document.createElement('span');
-        name.textContent = player.name + (player.current ? ' (ты)' : '');
-        const value = document.createElement('strong');
-        value.textContent = player[leaderboardMetric].toLocaleString('ru-RU');
-        if (player.current) entry.dataset.current = '';
-        entry.append(name, value);
-        return entry;
-    });
-    document.getElementById('leaderboard-empty')?.remove();
-    if (!entries.length) {
-        const empty = document.createElement('p');
-        empty.textContent = 'Здесь появятся результаты профилей после входа.';
-        document.getElementById('leaderboard-list').replaceChildren();
-        document.getElementById('leaderboard-list').after(empty);
-        empty.id = 'leaderboard-empty';
-    } else document.getElementById('leaderboard-list').replaceChildren(...entries);
-}
-
-document.getElementById('open-leaderboard').addEventListener('click', () => {
-    accrueProgress();
-    renderLeaderboard();
-    leaderboard.showModal();
-});
-metricButtons.forEach(button => button.addEventListener('click', () => {
-    leaderboardMetric = button.dataset.metric;
-    metricButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
-    renderLeaderboard();
-}));
 document.getElementById('save-nickname').addEventListener('click', () => {
     const name = document.getElementById('profile-nickname').value.trim();
     if (!s.user || !name) return;
@@ -1926,7 +1911,7 @@ document.getElementById('save-nickname').addEventListener('click', () => {
 });
 load();
 </script>
-<script src="winter-intro.js?v=holiday"></script>
+<script src="winter-intro.js?v=tree-pass-2"></script>
 <script src="slots.js?v=fir"></script>
 <script src="google-auth.js?v=1"></script>
 </body>

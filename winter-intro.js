@@ -346,6 +346,12 @@
     }
 
     function showScreen(focus = false) {
+        const routes = ['#tap', '#tree-scene', '#winter-intro'];
+        if (!focus && !location.hash && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+            const saved = sessionStorage.getItem('tap_last_screen');
+            if (routes.includes(saved)) history.replaceState(history.state, '', saved);
+        }
+        sessionStorage.setItem('tap_last_screen', routes.includes(location.hash) ? location.hash : '#winter-intro');
         const playing = location.hash === '#tap';
         const onTree = location.hash === '#tree-scene';
         active = onTree;

@@ -14,7 +14,6 @@
 .shop-wallet strong { font-size: 13px; font-variant-numeric: tabular-nums; }
 .shop-tabs { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
 .shop-tabs .tab { flex: 1 0 auto; min-height: 42px; padding: 7px 11px; }
-.leaderboard-metrics .tab { min-height: 39px; }
 .shop-item {
   display: flex;
   align-items: center;
@@ -34,17 +33,6 @@
 .seasonal-shop { border-top: 1px solid var(--line); margin-top: 19px; padding-top: 15px; }
 .seasonal-shop h3 { margin: 0 0 9px; font: 400 1.3rem Georgia, serif; }
 .seasonal-shop .shop-item { border-color: color-mix(in srgb, var(--line), #e2b271 40%); }
-.leaderboard-link { display: block; width: 100%; margin-top: 8px; }
-.leaderboard { color: var(--text); }
-.leaderboard .shop-header { justify-content: space-between; }
-.leaderboard .shop-header p { color: var(--muted); margin: 4px 0 0; font-size: 12px; }
-.leaderboard::backdrop { background: #080d1ab8; }
-.leaderboard-metrics [aria-pressed="true"] { background: var(--accent); color: #171d10; }
-#leaderboard-list { padding-left: 28px; margin: 15px 0 0; }
-#leaderboard-list li { padding: 11px 8px; border-bottom: 1px solid var(--line); }
-#leaderboard-list li > span { overflow-wrap: anywhere; }
-#leaderboard-list li > strong { float: right; margin-left: 10px; font-variant-numeric: tabular-nums; }
-#leaderboard-list li[data-current] { color: var(--accent); }
 
 #modal, #games-modal {
   background: radial-gradient(ellipse at 27% 12%, #8cc8db35, transparent 52%),
