@@ -1,0 +1,1 @@
+{"name":"tap-happens","private":true,"scripts":{"start":"node --env-file-if-exists=.env server.mjs","test":"node --test"},"dependencies":{"google-auth-library":"^11.4.0"},"devDependencies":{"playwright-core":"^1.66.0"}}

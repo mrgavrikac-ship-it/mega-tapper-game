@@ -246,6 +246,8 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 #sound-toggle[aria-pressed=true] { border-color: var(--accent); }
 #logout { margin-top: 10px; max-width: 100%; }
 #promo-feedback:empty { display: none; }
+#promo-feedback.success { white-space:pre-line; color:#98f3ca; line-height:1.5 }
+#promo-feedback.success::first-line { font-weight:800 }
 #fly { transition: left .22s ease, top .22s ease; }
 .tap #char { display: grid; place-items: center; }
 #char img { width: 1.4em; height: 1.4em; display: block; filter: drop-shadow(0 5px 4px #26351f50); }
@@ -279,7 +281,16 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 <link rel="stylesheet" href="shop.css?v=liquid-2">
 <link rel="stylesheet" href="slots.css?v=fir">
 <link rel="stylesheet" href="holiday.css?v=tree-pass-4">
-</head>
+<style>
+#admin-panel{width:min(390px,92vw);max-height:85dvh;background:#11273c;color:#fff;border:1px solid #60819b;border-radius:22px;padding:20px;overflow:auto}
+#admin-panel::backdrop{background:#031423bf}
+#admin-panel h2,#admin-panel h3{color:#ffe29b;margin:12px 0}
+#admin-panel [data-op],#admin-panel input{background:#214363;color:white;border:1px solid #55809c;padding:10px;border-radius:12px;margin:4px 0;cursor:pointer;color-scheme:dark}
+#admin-panel [data-op]:hover{background:#306187}
+#admin-panel [data-op=reset],#admin-panel [data-op=zero]{color:#ffbebe}
+#admin-panel p{font-size:14px;color:#9de6da}
+#admin-open[hidden]{display:none!important}
+</style></head>
 <body>
 <audio id="background-music" src="christmas-background.mp3?v=trim" preload="none" loop></audio>
 <script>
@@ -350,6 +361,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <header class="top">
     <a class="brand game-home" href="#winter-intro" aria-label="Tap Happens · на зимний экран"><img class="holiday-logo" src="holiday-logo.svg?v=hat" alt="Tap Happens" width="164" height="55"></a>
     <div class="top-actions">
+      <button class="gbtn" id="admin-open" hidden>Админка</button>
       <button class="gbtn" id="abtn" onclick="openAuth()">Профиль</button>
       <button class="gbtn settings-trigger" id="open-settings" type="button" aria-label="Настройки" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
@@ -485,6 +497,12 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <details><summary>Правила и авторы</summary><p>Ставки и награды используют игровые монеты. Гостевой прогресс сбрасывается после перезагрузки.</p><p>Авторы: ARSENIY и MRGAVRIK.</p></details>
       </fieldset>
   <button class="gbtn settings-promos" id="settings-promos" type="button">Промокоды</button>
+  <fieldset class="profile-settings">
+    <legend>Техподдержка</legend>
+    <p>Если возникла проблема, укажи свой ник и опиши, что случилось. По возможности приложи скриншот. Пароли и коды входа не отправляй.</p>
+    <a id="support-email" style="color:#a7eaff;overflow-wrap:anywhere;user-select:text" href="mailto:taphappensinc@gmail.com?subject=Tap%20Happens%20%E2%80%94%20Поддержка">taphappensinc@gmail.com</a>
+    <p>Нажми на адрес, чтобы открыть почтовое приложение. Вход в игру через Google не нужен.</p>
+  </fieldset>
 </dialog>
 <div class="modal" id="amodal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
   <form class="win" onsubmit="event.preventDefault(); login()">
@@ -772,7 +790,7 @@ const winterTracks = [
 ];
 const ultraSkin = { r: 'Ultra', n: 'Новогодняя шапка', i: '🎅', image: 'winter-hat.svg', c: 0, b: 45, col: '#ffc77a', own: false, rb: false, seasonal: true };
 function winterGiftAvailable(track, day, now) {
-    return s.winterAccess >= track && now >= WINTER_START + day * WINTER_DAY && now < WINTER_END;
+    return Number.isInteger(day) && day >= 0 && day < 10 && Boolean(winterTracks[track]) && s.winterAccess >= track && now >= WINTER_START + day * WINTER_DAY && now < WINTER_END;
 }
 
 const adventDoor = document.getElementById('advent-door');
@@ -805,7 +823,7 @@ function changeWinterTrack(direction) {
     document.getElementById('pass-next').hidden = adventTrack === winterTracks.length - 1;
     winterScene.dataset.track = String(adventTrack);
     passName.textContent = winterTracks[adventTrack].name;
-    updateAdventDoor(Date.now());
+    updateAdventDoor(winterNow());
     if (reducedMotion.matches) return;
     passAnimation?.cancel();
     passAnimation = winterScene.querySelector('.intro-tree').animate([
@@ -838,7 +856,7 @@ function openAdventDoor(day, side) {
     const title = document.getElementById('advent-door-title');
     title.textContent = 'Подарок №' + day;
     adventDoor.hidden = false;
-    updateAdventDoor(Date.now());
+    updateAdventDoor(winterNow());
     title.focus({ preventScroll: true });
 }
 
@@ -850,7 +868,7 @@ function updateAdventDoor(now) {
     const reward = winterTracks[adventTrack].rewards[adventDay];
     const contents = rewardText(reward, claimed);
     const message = claimed ? 'Получено: ' + contents
-        : now < release ? contents + ' · ' + (adventDay + 15) + ' декабря, 00:00 МСК'
+        : now < release ? contents + ' · ' + (adventDay + 15) + ' декабря · через ' + fmtTime(Math.ceil((release-now)/1000))
         : now >= WINTER_END ? 'Сбор подарков завершился'
         : locked ? contents + ' · нужен ' + winterTracks[adventTrack].name : contents;
     if (adventDoorNote.textContent !== message) adventDoorNote.textContent = message;
@@ -897,7 +915,7 @@ function grantWinterGift(track, day) {
 function claimWinterGift(track, day) {
     accrueProgress();
     syncCooldowns();
-    if (!winterGiftAvailable(track, day, Date.now()) || s.winterGifts[track + '-' + day]) return;
+    if (!winterGiftAvailable(track, day, winterNow()) || s.winterGifts[track + '-' + day]) return;
     grantWinterGift(track, day);
     save();
     ui();
@@ -908,25 +926,28 @@ function claimWinterGift(track, day) {
 const santaDialog = document.getElementById('santa-bag');
 const santaNext = document.getElementById('santa-next');
 
+let demoBag=false, demoRound=null;
 function openSantaBag() {
     if (s.santaBags <= 0 && !s.santaRound) return;
+    demoBag = false;
     if (!santaDialog.open) santaDialog.showModal();
     renderSantaBag();
 }
 
 function renderSantaBag() {
-    const round = s.santaRound;
+    const round = demoBag ? demoRound : s.santaRound;
     const shown = round?.shown || 0;
     const finished = shown === 4;
-    document.getElementById('santa-count').textContent = !round ? 'Мешков: ' + s.santaBags :
-        finished ? 'Все награды' : 'Осталось открыть: ' + (4 - shown);
+    document.getElementById('santa-count').textContent = !round ?
+        (demoBag ? 'Пробное открытие · награды не начисляются' : 'Мешков: ' + s.santaBags) :
+        finished ? (demoBag ? 'Итоги пробного открытия' : 'Все награды') : 'Осталось открыть: ' + (4 - shown);
     const items = (round?.rewards.slice(0, shown) || []).map(reward => {
         const li = document.createElement('li');
         li.textContent = rewardText(reward);
         return li;
     });
     document.getElementById('santa-rewards').replaceChildren(...items);
-    santaNext.textContent = !round ? 'Открыть мешок' : finished ? 'Забрать всё' : 'Следующая награда';
+    santaNext.textContent = !round ? 'Открыть мешок' : finished ? (demoBag ? 'Готово' : 'Забрать всё') : 'Следующая награда';
     santaDialog.dataset.opened = String(Boolean(round));
 }
 
@@ -940,6 +961,14 @@ function rollSantaReward() {
     return { discount: 3 };
 }
 
+function previewBag() {
+    demoBag = true;
+    demoRound = null;
+    if (!santaDialog.open) santaDialog.showModal();
+    renderSantaBag();
+}
+santaDialog.addEventListener('close', () => { demoBag = false; demoRound = null; });
+
 function playBagOpening() {
     if (!soundEnabled) return;
     for (const [delay, pitch] of [[0, 102], [54, 108], [105, 117], [154, 131], [230, 460]]) {
@@ -949,6 +978,17 @@ function playBagOpening() {
 }
 
 santaNext.addEventListener('click', () => {
+    if (demoBag) {
+        if (demoRound?.shown === 4) { santaDialog.close(); return; }
+        if (demoRound) demoRound.shown++;
+        else {
+            demoRound = { shown: 1, rewards: Array.from({ length: 4 }, rollSantaReward) };
+            playBagOpening();
+        }
+        renderSantaBag();
+        playTone(270 + demoRound.shown * 80);
+        return;
+    }
     const round = s.santaRound;
     if (round?.shown === 4) {
         accrueProgress();
@@ -1138,9 +1178,10 @@ function syncCooldowns() {
     }
 }
 
-function save(clearPendingWheel = false, newWheelPrize) {
+function save(clearPendingWheel = false, newWheelPrize, resetTree = false) {
     if (!s.user) return;
     syncCooldowns();
+    if (resetTree) s.winterGifts = {};
     const key = progressKey(s.user);
     const savedPrize = readProgress(key)?.pendingWheelPrize;
     const progress = { ...s };
@@ -1190,12 +1231,49 @@ function grantHolidayPromo(code, boostUntil) {
     if (promo.boost) s.tapBoostUntil = Math.max(s.tapBoostUntil, boostUntil || 0);
 }
 
-function usePromo(){
+function grantAdminPromo() {
+    s.adminPromoUsed = true;
+    s.score += 100_000;
+    s.energy = s.maxE;
+    for (const skin of s.chr) skin.own = true;
+    for (const upgrade of s.upg) {
+        upgrade.ok = true;
+        s.base = Math.max(s.base, upgrade.val);
+    }
+}
+
+let promoTimer, promoAttempt=0;
+function clearPromoNotice(){
+    clearTimeout(promoTimer);
+    promoAttempt++;
+    const feedback=document.getElementById('promo-feedback');
+    feedback.classList.remove('success');
+    feedback.textContent='';
+}
+function promoSuccess(message, attempt){
+    if(attempt!==promoAttempt) return;
+    const feedback=document.getElementById('promo-feedback');
+    feedback.classList.add('success');
+    feedback.textContent='Промокод сработан!\n'+message;
+    promoTimer=setTimeout(closeShop,6000);
+}
+document.getElementById('p-in').addEventListener('input',clearPromoNotice);
+async function usePromo(){
+    clearPromoNotice();
+    const attempt=promoAttempt;
     const input = document.getElementById('p-in');
     const feedback = document.getElementById('promo-feedback');
     const val = input.value.trim().toUpperCase();
     if (/^ADMIN[_-]/.test(val)) {
-        feedback.textContent = 'Старый код администратора отключён.';
+        if (s.adminPromoUsed) return void (feedback.textContent='Авторский набор уже получен.');
+        try {
+            await authorizeAdmin('legacy', val);
+            grantAdminPromo();
+            input.value='';
+            save();
+            ui();
+            promoSuccess('Получено 100 000 монет, полная энергия, все скины и улучшения тапа.',attempt);
+        } catch(error) { if(attempt===promoAttempt) feedback.textContent=error.message; }
         return;
     }
     accrueProgress();
@@ -1207,7 +1285,7 @@ function usePromo(){
         input.value = '';
         save();
         ui();
-        feedback.textContent = promo.message;
+        promoSuccess(promo.message,attempt);
         return;
     }
 
@@ -1224,7 +1302,7 @@ function usePromo(){
     input.value = '';
     save();
     ui();
-    feedback.textContent = 'Бесконечная энергия на 30 секунд!';
+    promoSuccess('Бесконечная энергия на 30 секунд!',attempt);
 }
 function fmtTime(sec){var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), sc = sec % 60; return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m) + ':' + (sc < 10 ? '0' + sc : sc);}
 function updateWheelUI(){
@@ -1663,6 +1741,7 @@ function openShop(tab = 'upg') {
 
 function closeShop() {
     if (spinning || cupState !== 'idle' || slotSpin) return;
+    clearPromoNotice();
     shopModal.style.display = 'none';
     shopTrigger?.focus();
 }
@@ -1671,6 +1750,7 @@ shopModal.addEventListener('keydown', event => {
     if (event.key === 'Escape') closeShop();
 });
 function setTab(tab) {
+    clearPromoNotice();
     for (const name of ['upg', 'mine', 'chr', 'promo']) {
         const option = document.getElementById('t-' + name);
         option.classList.toggle('active', name === tab);
@@ -1825,6 +1905,7 @@ function loginWithGoogle(subject, name) {
 }
 
 function activateProfile(user, nickname) {
+    clearAdmin();
     const fromIntro = authMode !== 'profile';
     accrueProgress();
     save();
@@ -1845,6 +1926,7 @@ function activateProfile(user, nickname) {
 }
 function logoutProfile(){
     if (spinning || cupState !== 'idle' || slotSpin) return alert('Сначала закончи мини-игру.');
+    clearAdmin();
     accrueProgress();
     save();
     localStorage.removeItem('tap_u');
@@ -1868,13 +1950,14 @@ function ui(){
     }
     document.getElementById('lobby-auth').hidden = welcome;
     document.getElementById('lobby-play').hidden = !welcome;
+    refreshAdmin();
     const welcomeName = document.getElementById('welcome-name');
     welcomeName.hidden = !welcome;
     const nickname = welcome ? (s.nick || s.user.split('@')[0]) : '';
-    if (welcomeName.textContent !== nickname) welcomeName.textContent = nickname;
+    welcomeName.textContent = nickname + (nickname && isAdmin() ? ' · Админ' : '');
     document.getElementById('score').innerText = s.score.toLocaleString('ru-RU'); document.getElementById('pow').innerText = '+' + getPow(); document.getElementById('p-val').innerText = getInc();
     updateNewYear();
-    updateAdventDoor(Date.now());
+    updateAdventDoor(winterNow());
     syncWinterOptions();
     if (shopModal.style.display === 'flex') {
         shopBalance.textContent = s.score.toLocaleString('ru-RU');
@@ -1893,6 +1976,7 @@ function ui(){
     }
     const profileButton = document.getElementById('abtn');
     profileButton.innerText = s.user ? (s.nick || s.user.split('@')[z0]) : 'Профиль';
+    if(isAdmin()) profileButton.innerText += ' · Админ';
     profileButton.classList.toggle('santa-profile', /^(ARSENIY|АРСЕНИЙ)(?:[_-]\d+)?$/iu.test(s.nick || ''));
 }
 function makeSkinImage(skin) {
@@ -1970,14 +2054,125 @@ document.getElementById('save-nickname').addEventListener('click', () => {
     const name = document.getElementById('profile-nickname').value.trim();
     if (!s.user || !name) return;
     s.nick = name;
+    checkAdmin();
     save();
     ui();
     closeAuth();
 });
+const adminButton = document.getElementById('admin-open');
+const panel = document.createElement('dialog');
+panel.id='admin-panel';
+panel.innerHTML=`<form method="dialog"><button class="close" style="float:right" aria-label="Закрыть">×</button></form>
+<h2>Админ · Зима 2027</h2>
+<label>Дата ёлки по Москве <input type="date" min="2026-12-15" max="2027-01-03"></label>
+<button data-op="date">Настоящая дата</button>
+<button data-op="mega">Открыть Mega Snow Pass</button>
+<button data-op="plus">Открыть Mega Snow Pass Plus</button>
+<button data-op="reset">Сбросить подарки всех трёх ёлок</button>
+<h3>Мешки Санты</h3>
+<button data-op="bag">Выдать +1 и открыть</button>
+<button data-op="demo">Пробное открытие без наград</button>
+<h3>Баланс и игры</h3>
+<button data-op="small">+10 000 $</button>
+<button data-op="big">+100 000 $</button>
+<button data-op="zero">Обнулить баланс</button>
+<button data-op="spin">777 · +5 попыток</button>
+<button data-op="energy">Энергия 500/500</button>
+<p role="status"></p>`;
+document.body.append(panel);
+const dateField=panel.querySelector('input');
+const notice=panel.querySelector('p');
+let identity=null, verifiedNick=null, simulatedOffset=null;
+function isAdmin(){
+    return Boolean(identity && identity.exp>Date.now() && s.user==='google:'+identity.subject && verifiedNick && verifiedNick===s.nick);
+}
+function winterNow(){ return Date.now() + (isAdmin() ? simulatedOffset || 0 : 0); }
+function refreshAdmin(){
+    adminButton.hidden=!isAdmin();
+    if(adminButton.hidden){
+        panel.close();
+        dateField.value='';
+        simulatedOffset=null;
+    }
+}
+function clearAdmin(){
+    identity=null;
+    verifiedNick=null;
+    refreshAdmin();
+}
+async function startAdmin(credential,claims){
+    identity={credential,subject:claims.sub,exp:claims.exp*1000};
+    await checkAdmin();
+}
+async function checkAdmin(){
+    verifiedNick=null;
+    if(!identity || !['ARSENIY','MRGAVRIK'].includes(s.nick)) return;
+    try {
+        await authorizeAdmin('check');
+        verifiedNick=s.nick;
+        ui();
+    } catch { refreshAdmin(); }
+}
+async function authorizeAdmin(action,code){
+    const current=identity, nick=s.nick;
+    const denied='Нужен повторный вход через Google с правами администратора.';
+    if(!current || (action!=='check' && !isAdmin())) throw Error(denied);
+    const response=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({...current,nick,action,code})});
+    if(identity!==current || s.nick!==nick || s.user!=='google:'+current.subject) throw Error(denied);
+    if(!response.ok){
+        if([401,403].includes(response.status)) clearAdmin();
+        throw Error((await response.json().catch(()=>null))?.message || denied);
+    }
+}
+adminButton.onclick=()=>{
+    if(!isAdmin()) return;
+    notice.textContent='Тестовые награды сохраняются в профиле.';
+    panel.showModal();
+};
+async function adminAction(action,date){
+    await authorizeAdmin(action);
+    if(!isAdmin()) return;
+    syncCooldowns();
+    switch(action){
+        case 'date':
+            if(date && (!dateField.validity.valid || date<dateField.min || date>dateField.max)) throw Error('Выбери день с 15 декабря по 3 января.');
+            dateField.value=date || '';
+            simulatedOffset=date ? Date.parse(date+'T00:00:00+03:00')-Date.now() : null;
+            break;
+        case 'reset': break;
+        case 'mega': grantHolidayPromo('MEGASNOW2027'); break;
+        case 'plus': grantHolidayPromo('SNOWPLUS2027'); break;
+        case 'small': s.score+=10000; break;
+        case 'big': s.score+=100000; break;
+        case 'zero': s.score=0; break;
+        case 'spin': s.freeSpins+=5; break;
+        case 'energy': s.energy=s.maxE=500; break;
+        case 'bag': s.santaBags++; break;
+        case 'demo': break;
+        default: return;
+    }
+    save(false,undefined,action==='reset');
+    ui();
+    notice.textContent='Готово · '+s.score.toLocaleString('ru-RU')+' $ · 777 × '+s.freeSpins;
+    if(action==='bag' || action==='demo'){
+        panel.close();
+        if(action==='demo') previewBag();
+        else openSantaBag();
+        if(action==='demo' || !s.santaRound) santaNext.click();
+    }
+}
+function runAdmin(action,date){
+    if(['zero','reset'].includes(action) && !confirm(action==='zero'?'Обнулить баланс?':'Закрыть все подарки на трёх ёлках? Полученные награды останутся.')) return;
+    adminAction(action,date).catch(error=>notice.textContent=error.message);
+}
+dateField.onchange=()=>runAdmin('date',dateField.value);
+panel.querySelectorAll('[data-op]').forEach(button=>button.onclick=()=>runAdmin(button.dataset.op));
+
 load();
 </script>
 <script src="winter-intro.js?v=entry-2"></script>
 <script src="slots.js?v=fir"></script>
-<script src="google-auth.js?v=1"></script>
+<script src="google-auth.js?v=2"></script>
 </body>
 </html>

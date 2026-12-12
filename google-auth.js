@@ -57,6 +57,7 @@
                     const claims = await verifyCredential(credential, nonce);
                     if (attempt !== generation || modal.style.display !== 'flex') return;
                     loginWithGoogle(claims.sub, claims.given_name || claims.name || 'Игрок');
+                    if (s.user === 'google:' + claims.sub) startAdmin(credential, claims);
                 } catch {
                     if (attempt === generation && modal.style.display === 'flex') {
                         error.textContent = 'Не удалось подтвердить вход через Google. Попробуй ещё раз.';
