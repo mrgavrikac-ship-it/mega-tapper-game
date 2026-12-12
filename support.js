@@ -48,7 +48,7 @@
         resolve.hidden=login.hidden=true;
         compose.hidden=mode!=='create';
         title.disabled=title.hidden=mode!=='create';
-        find('#new-ticket').hidden=mode!=='list';
+        find('#new-ticket').hidden=true;
         find('#threads').textContent=mode==='list'?'Обновить':'К списку';
         find('h2').textContent=mode==='create'?'Новое обращение':'Техподдержка';
     }
@@ -83,6 +83,7 @@
             stamp=next;
             area.replaceChildren();
             if(data.rows){
+                find('#new-ticket').hidden=false;
                 find('h2').textContent=data.admin?'Все обращения':'Мои обращения';
                 if(!data.rows.length) add('p','Здесь пока нет обращений.');
                 for(const row of data.rows){
@@ -108,7 +109,16 @@
             compose.hidden=Boolean(current.closed);
             if(!quiet){body.value='';dialog.scrollTop=dialog.scrollHeight}
         }catch{
-            if(key===version) status.textContent='Не удалось связаться с сервером. Напишите на taphappensinc@gmail.com.';
+            if(key===version){
+                find('#new-ticket').hidden=true;
+                stamp='';
+                status.textContent=action==='create'||action==='send'
+                    ? 'Отправка не подтверждена. Скопируйте текст перед закрытием окна. '
+                    : 'Обращения в игре пока недоступны. ';
+                const mail=add('a','Написать на taphappensinc@gmail.com',status);
+                mail.href='mailto:taphappensinc@gmail.com';
+                mail.style.color='#a7eaff';
+            }
         }finally{
             busy=false;
             controls.forEach(el=>el.disabled=false);
