@@ -263,6 +263,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 .profile-settings legend { padding: 0 5px; font-weight: 650; }
 .profile-settings .gbtn { max-width: none; text-align: left; }
 .winter-holiday { background: none; border: 0; text-decoration: underline; }
+#new-year-button { white-space:normal; font-size:clamp(13px,3.5vw,17px); text-align:center; max-width:60%; }
 #game-settings { color: var(--text); overflow: auto; }
 #game-settings::backdrop { background: #081123bf; backdrop-filter: blur(4px); }
 #game-settings-controls { min-width: 0; margin: 0; }
@@ -1031,8 +1032,8 @@ function syncWinterOptions() {
     inventory.hidden = !s.santaBags && !s.santaRound;
     inventory.textContent = 'Мешки Санты · ' + (s.santaBags + Number(Boolean(s.santaRound)));
 }
-const NEW_YEAR_START = Date.parse('2027-01-01T00:00:00+03:00');
-const NEW_YEAR_END = Date.parse('2027-01-02T00:00:00+03:00');
+const NEW_YEAR_START = Date.parse('2027-01-01T12:00:00+03:00');
+const NEW_YEAR_END = Date.parse('2027-01-02T12:00:00+03:00');
 const GIFT_LIMIT = 3;
 const MAX_MINE_LEVEL = 15;
 const PURCHASE_LIMIT = 5;
@@ -1048,13 +1049,18 @@ const giftButtons = Array.from({ length: 9 }, (_, index) => {
 });
 
 function updateNewYear() {
-    const now = Date.now();
+    const now = winterNow();
     const active = now >= NEW_YEAR_START && now < NEW_YEAR_END;
     const count = Object.keys(s.newYearGifts).length;
-    document.getElementById('new-year-button').hidden = !active;
+    const trigger = document.getElementById('new-year-button');
+    trigger.hidden = now >= NEW_YEAR_END;
+    const label = active ? 'Забрать подарки · ' + count + '/3' : '🎁 1 января · 12:00 МСК';
+    if (trigger.textContent !== label) trigger.textContent = label;
     if (!giftDialog.open) return;
 
-    document.getElementById('gift-status').textContent = !active
+    document.getElementById('gift-status').textContent = now < NEW_YEAR_START
+        ? '1 января в 12:00 МСК откроются 9 коробок. Выбери любые 3 до 12:00 МСК 2 января. До начала: ' + fmtTime(Math.ceil((NEW_YEAR_START-now)/1000))
+        : !active
         ? 'Акция завершилась.'
         : count === GIFT_LIMIT ? 'Все три подарка открыты!' : 'Открыто ' + count + ' из ' + GIFT_LIMIT + '. Выбери подарок.';
     for (let i = 0; i < giftButtons.length; i++) {
@@ -1069,15 +1075,15 @@ function updateNewYear() {
 }
 
 function openNewYear() {
-    const now = Date.now();
-    if (now < NEW_YEAR_START || now >= NEW_YEAR_END) return;
+    const now = winterNow();
+    if (now >= NEW_YEAR_END) return;
     syncCooldowns();
     giftDialog.showModal();
     updateNewYear();
 }
 
 function openGift(index) {
-    const now = Date.now();
+    const now = winterNow();
     if (!Number.isInteger(index) || index < 0 || index >= giftButtons.length ||
         now < NEW_YEAR_START || now >= NEW_YEAR_END) return;
     syncCooldowns();
@@ -2066,7 +2072,7 @@ const panel = document.createElement('dialog');
 panel.id='admin-panel';
 panel.innerHTML=`<form method="dialog"><button class="close" style="float:right" aria-label="Закрыть">×</button></form>
 <h2>Админ · Зима 2027</h2>
-<label>Дата ёлки по Москве <input type="date" min="2026-12-15" max="2027-01-03"></label>
+<label>Дата событий · 12:00 МСК <input type="date" min="2026-12-15" max="2027-01-03"></label>
 <button data-op="date">Настоящая дата</button>
 <button data-op="mega">Открыть Mega Snow Pass</button>
 <button data-op="plus">Открыть Mega Snow Pass Plus</button>
