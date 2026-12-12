@@ -261,6 +261,13 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 .profile-settings legend { padding: 0 5px; font-weight: 650; }
 .profile-settings .gbtn { max-width: none; text-align: left; }
 .winter-holiday { background: none; border: 0; text-decoration: underline; }
+#game-settings { color: var(--text); overflow: auto; }
+#game-settings::backdrop { background: #081123bf; backdrop-filter: blur(4px); }
+#game-settings-controls { min-width: 0; margin: 0; }
+.settings-trigger { flex: 0 0 auto; padding: 8px 10px; display: grid; place-items: center; }
+.settings-trigger svg { width: 20px; height: 20px; fill: var(--panel); stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.settings-promos { margin-top: 12px; max-width: none; width: 100%; }
+#profile-nickname-field[hidden] { display: none; }
 </style>
 <link rel="stylesheet" href="shop.css?v=liquid">
 <link rel="stylesheet" href="slots.css?v=fir">
@@ -328,6 +335,9 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     <a class="brand game-home" href="#winter-intro" aria-label="Tap Happens · на зимний экран"><img class="holiday-logo" src="holiday-logo.svg" alt="Tap Happens" width="153" height="53"></a>
     <div class="top-actions">
       <button class="gbtn" id="abtn" onclick="openAuth()">Профиль</button>
+      <button class="gbtn settings-trigger" id="open-settings" type="button" aria-label="Настройки" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+      </button>
     </div>
   </header>
   <div class="layout">
@@ -437,17 +447,9 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <p id="gift-status" role="status">Выбери три подарка по очереди.</p>
   <div class="gift-grid" id="gift-grid"></div>
 </dialog>
-<div class="modal" id="amodal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-  <form class="win" onsubmit="event.preventDefault(); login()">
-    <div class="mhead"><h3 id="auth-title">Локальный профиль</h3><button class="close" type="button" aria-label="Закрыть" onclick="closeAuth()">✕</button></div>
-    <label class="auth-field" id="nick-field">Никнейм<input type="text" id="nick" autocomplete="nickname" placeholder="Например: ProGamer"></label>
-    <label class="auth-field" id="local-email-field">Почта<input type="email" id="email" autocomplete="email" placeholder="example@gmail.com"></label>
-    <button class="buy" id="auth-submit" style="width:100%;padding:10px" type="submit">Создать и войти</button>
-    <button class="gbtn" id="logout" type="button" onclick="logoutProfile()" hidden>Выйти из профиля</button>
-    <div id="google-auth" class="google-auth"></div>
-    <p id="auth-error" role="status"></p>
-      <fieldset class="look profile-settings" id="profile-settings">
-        <legend>Настройки</legend>
+<dialog id="game-settings" class="win" aria-labelledby="settings-title">
+  <header class="shop-header"><h2 id="settings-title">Настройки</h2><form method="dialog"><button class="close" aria-label="Закрыть настройки">✕</button></form></header>
+      <fieldset class="look profile-settings" id="game-settings-controls">
         <label for="theme-picker">Тема
           <select id="theme-picker">
             <option value="night">Ночь</option>
@@ -467,16 +469,34 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <label><input id="vibration-toggle" type="checkbox"> Вибрация при тапе</label>
       <button class="gbtn" id="sound-toggle" type="button" aria-pressed="false">Звук игры</button>
       <button class="gbtn music-toggle" type="button" aria-pressed="true">Музыка</button>
-        <label id="profile-nickname-field" hidden>Никнейм<input id="profile-nickname" maxlength="48" autocomplete="nickname"></label>
-        <button class="gbtn" type="button" id="save-nickname" hidden>Сохранить никнейм</button>
         <details><summary>Правила и авторы</summary><p>Ставки и награды используют игровые монеты. Гостевой прогресс сбрасывается после перезагрузки.</p><p>Авторы: ARSENIY и MRGAVRIK.</p></details>
       </fieldset>
+  <button class="gbtn settings-promos" id="settings-promos" type="button">Промокоды</button>
+</dialog>
+<div class="modal" id="amodal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+  <form class="win" onsubmit="event.preventDefault(); login()">
+    <div class="mhead"><h3 id="auth-title">Локальный профиль</h3><button class="close" type="button" aria-label="Закрыть" onclick="closeAuth()">✕</button></div>
+    <label class="auth-field" id="nick-field">Никнейм<input type="text" id="nick" autocomplete="nickname" placeholder="Например: ProGamer"></label>
+    <label class="auth-field" id="local-email-field">Почта<input type="email" id="email" autocomplete="email" placeholder="example@gmail.com"></label>
+    <button class="buy" id="auth-submit" style="width:100%;padding:10px" type="submit">Создать и войти</button>
+    <button class="gbtn" id="logout" type="button" onclick="logoutProfile()" hidden>Выйти из профиля</button>
+    <div id="google-auth" class="google-auth"></div>
+    <p id="auth-error" role="status"></p>
+        <label id="profile-nickname-field" hidden>Никнейм<input id="profile-nickname" maxlength="48" autocomplete="nickname"></label>
+        <button class="gbtn" type="button" id="save-nickname" hidden>Сохранить никнейм</button>
 
   </form>
 </div>
 <script>
 var SECRET_CODE = "ARS2027PROMO";
 var z0 = 0, z1 = 1, z2 = 2;
+const gameSettings = document.getElementById('game-settings');
+document.getElementById('open-settings').addEventListener('click', () => gameSettings.showModal());
+document.getElementById('settings-promos').addEventListener('click', () => {
+    gameSettings.close();
+    document.getElementById('open-settings').focus({ preventScroll: true });
+    openShop('promo');
+});
 const themePicker = document.getElementById('theme-picker');
 const weatherPicker = document.getElementById('weather-picker');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1646,7 +1666,6 @@ function openAuth(mode = 'profile'){
     document.getElementById('auth-title').textContent = { signin: 'Вход', signup: 'Регистрация', profile: 'Профиль' }[mode];
     document.getElementById('auth-submit').textContent = { signin: 'Войти', signup: 'Зарегистрироваться', profile: 'Создать и войти' }[mode];
     const showSettings = mode === 'profile';
-    document.getElementById('profile-settings').hidden = !showSettings;
     document.getElementById('nick-field').hidden = showSettings && Boolean(s.user);
     document.getElementById('profile-nickname-field').hidden = document.getElementById('save-nickname').hidden = !showSettings || !s.user;
     document.getElementById('profile-nickname').value = s.nick || '';
@@ -1657,7 +1676,7 @@ function openAuth(mode = 'profile'){
     const modal = document.getElementById('amodal');
     modal.style.display = 'flex';
     modal.dispatchEvent(new Event('tap:auth-open'));
-    document.getElementById(showSettings ? 'theme-picker' : 'nick').focus();
+    document.getElementById(showSettings && s.user ? 'profile-nickname' : 'nick').focus();
 }
 
 function closeAuth(restoreFocus = true){
