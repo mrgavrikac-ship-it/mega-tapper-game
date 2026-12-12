@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tap Happens</title>
 <meta name="theme-color" content="#101827">
-<link rel="stylesheet" href="winter-intro.css?v=viewport">
+<link rel="stylesheet" href="winter-intro.css?v=first-snow">
 <link rel="icon" href="tap-happens.svg" type="image/svg+xml">
 <style>
 .rb{animation:rb 2s linear infinite;display:inline-block}
@@ -268,6 +268,9 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 .settings-trigger svg { width: 20px; height: 20px; fill: var(--panel); stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .settings-promos { margin-top: 12px; max-width: none; width: 100%; }
 #profile-nickname-field[hidden] { display: none; }
+.music-volume-label { display: flex; justify-content: space-between; gap: 10px; }
+#music-volume-value { color: var(--text); font-variant-numeric: tabular-nums; }
+#music-volume { padding: 0; margin: 6px 0 10px; }
 </style>
 <link rel="stylesheet" href="shop.css?v=liquid-2">
 <link rel="stylesheet" href="slots.css?v=fir">
@@ -275,6 +278,15 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </head>
 <body>
 <audio id="background-music" src="christmas-background.mp3?v=trim" preload="none" loop></audio>
+<script>
+(() => {
+    if (localStorage.getItem('tap_music') === 'off') return;
+    const player = document.getElementById('background-music');
+    player.volume = Math.min(100, Math.max(0, Number(localStorage.getItem('tap_music_volume') ?? 35) || 0)) / 100;
+    player.preload = 'auto';
+    player.autoplay = true;
+})();
+</script>
 <canvas id="weather-canvas" aria-hidden="true"></canvas>
 <section id="winter-intro" data-screen="lobby" aria-label="Лобби Tap Happens">
   <div id="tree-scene" tabindex="-1" aria-label="Новогодняя ёлка"></div>
@@ -452,7 +464,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
             <option value="blizzard" hidden disabled>Метель</option>
           </select>
         </label>
-      <label>Громкость музыки<input id="music-volume" type="range" min="0" max="100" value="35"></label>
+      <label><span class="music-volume-label">Громкость музыки <output id="music-volume-value" for="music-volume">35%</output></span><input id="music-volume" type="range" min="0" max="100" value="35"></label>
       <label><input id="vibration-toggle" type="checkbox"> Вибрация при тапе</label>
       <button class="gbtn" id="sound-toggle" type="button" aria-pressed="false">Звук игры</button>
       <button class="gbtn music-toggle" type="button" aria-pressed="true">Музыка</button>
@@ -1358,24 +1370,29 @@ const volumeSlider = document.getElementById('music-volume');
 const vibrationToggle = document.getElementById('vibration-toggle');
 let musicLevel;
 volumeSlider.value = localStorage.getItem('tap_music_volume') ?? '35';
+const volumeValue = document.getElementById('music-volume-value');
+volumeValue.value = volumeSlider.value + '%';
 vibrationToggle.checked = localStorage.getItem('tap_vibration') === 'on';
 vibrationToggle.addEventListener('change', () => {
     localStorage.setItem('tap_vibration', vibrationToggle.checked ? 'on' : 'off');
 });
 function musicGain() {
-    return Number(volumeSlider.value) / 100 * .52;
+    return Number(volumeSlider.value) / 100;
 }
 volumeSlider.addEventListener('input', () => {
     localStorage.setItem('tap_music_volume', volumeSlider.value);
+    volumeValue.value = volumeSlider.value + '%';
     if (musicLevel) musicLevel.gain.value = musicGain();
     else backgroundMusic.volume = musicGain();
 });
-backgroundMusic.addEventListener('loadedmetadata', () => {
+function restoreMusicPosition() {
     const previous = Number(sessionStorage.getItem('tap_music_position'));
     if (Number.isFinite(previous) && previous > 0 && previous < backgroundMusic.duration) {
         backgroundMusic.currentTime = previous;
     }
-}, { once: true });
+}
+if (backgroundMusic.readyState > 0) restoreMusicPosition();
+else backgroundMusic.addEventListener('loadedmetadata', restoreMusicPosition, { once: true });
 window.addEventListener('pagehide', () => {
     if (backgroundMusic.currentTime > 0) sessionStorage.setItem('tap_music_position', String(backgroundMusic.currentTime));
 });

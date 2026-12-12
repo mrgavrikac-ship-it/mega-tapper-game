@@ -26,6 +26,21 @@
   background: conic-gradient(from 208deg at 48% 115%, transparent 0deg 64deg, #75ffc436 72deg, transparent 83deg 120deg, #a4c6ff44 133deg, transparent 145deg 155deg, #987dff1c 162deg, transparent 176deg);
 }
 .intro-snow { z-index: 1; }
+.intro-snow:empty::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 8% 27%, #d8f4ff9e 0 1px, transparent 2px),
+    radial-gradient(circle at 24% 68%, #d8f4ff85 0 2px, transparent 3px),
+    radial-gradient(circle at 49% 12%, #d8f4ffaa 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 75% 76%, #d8f4ffa1 0 1px, transparent 2px),
+    radial-gradient(circle at 92% 35%, #d8f4ffb0 0 1.5px, transparent 2.5px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro-snow:empty::before { animation: first-snow 11s linear infinite; }
+}
+@keyframes first-snow { to { transform: translateY(8vh); opacity: .65; } }
 .intro-snow span {
   position: absolute;
   left: var(--left);
