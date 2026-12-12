@@ -1,0 +1,10 @@
+name = "tap-happens-support"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+[[d1_databases]]
+binding = "DB"
+database_name = "tap-happens-tickets"
+database_id = "a54cf794-4737-4ef0-88a6-e23dccaaaf08"
+

@@ -1,0 +1,71 @@
+import {createRemoteJWKSet,jwtVerify} from 'jose';
+import {support} from './tickets.mjs';
+
+const keys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
+const origin='https://mega-tapper-game.onrender.com';
+const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type',
+    'Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const reply=(status,message='')=>Response.json({message},{status,headers});
+
+export function d1Adapter(db){
+    return {
+        async query(sql,args){
+            const statement=sql.replace(/\$\d+/g,'?').replace(' FOR UPDATE','');
+            const {results}=await db.prepare(statement).bind(...args).all();
+            return {rows:results};
+        },
+        async post(id,subject,player,title,staff,text,now){
+            if(id===null){
+                const [ticket]=await db.batch([
+                    db.prepare('INSERT INTO tickets(owner,player,title,updated) VALUES(?,?,?,?) RETURNING id').bind(subject,player,title,now),
+                    db.prepare('INSERT INTO messages(ticket,author,staff,body,sent) VALUES(last_insert_rowid(),?,?,?,?)').bind(subject,staff,text,now)
+                ]);
+                return ticket.results[0].id;
+            }
+            await db.prepare('INSERT INTO messages(ticket,author,staff,body,sent) VALUES(?,?,?,?,?)').bind(id,subject,staff,text,now).run();
+            return id;
+        }
+    };
+}
+
+export default {
+    async fetch(request,env){
+        const path=new URL(request.url).pathname;
+        if(request.method==='OPTIONS') return new Response(null,{status:204,headers});
+        try {
+            if(path==='/health'){
+                await env.DB.prepare('SELECT id FROM tickets LIMIT 1').first();
+                return reply(200,'ready');
+            }
+            if(request.method!=='POST'||!['/api/tickets','/api/admin'].includes(path)) return reply(404);
+            if(Number(request.headers.get('content-length'))>12000) return reply(413);
+            const raw=await request.text();
+            if(raw.length>12000) return reply(413);
+            const data=JSON.parse(raw);
+            const {credential,subject,nick,action,code}=data;
+            if(typeof credential!=='string') return reply(403);
+            const token=await jwtVerify(credential,keys,{
+                algorithms:['RS256'],issuer:['https://accounts.google.com','accounts.google.com'],
+                audience:'873751568520-28gl0d391epfqp6i0vujepkdc5nntkg6.apps.googleusercontent.com',
+                requiredClaims:['sub','exp','iat','email']
+            }).catch(()=>null);
+            if(!token) return reply(401);
+            const p=token.payload;
+            if(p.sub!==subject || p.email_verified!==true) return reply(403);
+            const admin=['ARSENIY','MRGAVRIK'].includes(nick) && p.email.toLowerCase()===env['ADMIN_EMAIL_'+nick];
+            if(path==='/api/tickets') return reply(...await support(d1Adapter(env.DB),data,admin));
+            if(!admin || !['check','legacy','date','reset','mega','plus','bag','demo','small','big','zero','spin','energy'].includes(action)) return reply(403);
+            if(action==='legacy'){
+                const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(code).toUpperCase()));
+                const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+                if(hash!==env.ADMIN_CODE_HASH) return reply(400,'Неверный промокод.');
+                const row=await env.DB.prepare('INSERT OR IGNORE INTO claims VALUES (?) RETURNING subject').bind(subject).first();
+                if(!row) return reply(409,'Авторский набор уже получен.');
+            }
+            return reply(200,'authorized');
+        }catch(error){
+            if(String(error).includes('ticket closed')) return reply(409,'Обращение закрыто.');
+            return reply(503,'Сервис временно недоступен.');
+        }
+    }
+};

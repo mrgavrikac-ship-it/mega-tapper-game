@@ -28,10 +28,13 @@ export async function support(db,{subject,nick,action,id,title,text},admin){
         } else if(action!=='read') return fail('Неизвестная команда.');
     }
     if(action==='create' || action==='send'){
-
+        if(db.post){
+            id=await db.post(action==='create'?null:id,subject,player,action==='create'?title.trim():null,admin?player:'',text.trim(),now);
+        } else {
             if(action==='create') id=(await db.query('INSERT INTO tickets(owner,player,title,updated) VALUES($1,$2,$3,$4) RETURNING id',[subject,player,title.trim(),now])).rows[0].id;
             (await db.query('INSERT INTO messages(ticket,author,staff,body,sent) VALUES($1,$2,$3,$4,$5)',[id,subject,admin?player:'',text.trim(),now]));
             (await db.query('UPDATE tickets SET updated=$1 WHERE id=$2',[now,id]));
+        }
 
     }
     const ticket=(await db.query('SELECT id,title,player,closed,updated FROM tickets WHERE id=$1',[id])).rows[0];
