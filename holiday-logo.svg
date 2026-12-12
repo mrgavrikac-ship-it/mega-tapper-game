@@ -4,7 +4,7 @@
     <text x="77" y="22" font-size="25">Tap</text>
     <text x="83" y="45" font-size="30">Happens</text>
   </g>
-  <g transform="rotate(11 105 10)">
+  <g transform="translate(-9.5 -0.45) scale(1 .85) rotate(4 105 10)">
     <path d="M94 12c2-5 7-10 12-10 5 0 8 3 10 7l-4 2c-1-2-2-3-4-3l.5 5Z" fill="#c9475d" stroke="#763040" stroke-width="1.2" stroke-linejoin="round"/>
     <path d="M99 8q4-5 8-4" fill="none" stroke="#f3878b" stroke-width="1.5" stroke-linecap="round"/>
     <path d="M94 12q7-1 14.5 1" fill="none" stroke="#f5faff" stroke-width="3.5" stroke-linecap="round"/>
