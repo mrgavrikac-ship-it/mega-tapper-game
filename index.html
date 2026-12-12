@@ -301,8 +301,6 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 #music-volume { padding: 0; margin: 0; min-height: 36px; touch-action: pan-y; }
 .music-volume-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 #music-volume-max { min-height: 40px; padding: 5px 10px; }
-.profile-settings .vibration-setting { display: flex; align-items: center; gap: 7px; }
-#vibration-status { margin: -5px 0 0; color: var(--muted); font-size: 12px; }
 </style>
 <link rel="stylesheet" href="shop.css?v=liquid-2">
 <link rel="stylesheet" href="slots.css?v=fir">
@@ -518,8 +516,6 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
           <button id="music-volume-max" class="gbtn" type="button" aria-label="Максимальная громкость музыки">Макс.</button>
         </div>
       </div>
-      <label class="vibration-setting"><input id="vibration-toggle" type="checkbox" aria-describedby="vibration-status"> Вибрация при тапе</label>
-      <p id="vibration-status" role="status" hidden></p>
       <button class="gbtn" id="sound-toggle" type="button" aria-pressed="false">Звук игры</button>
       <button class="gbtn music-toggle" type="button" aria-pressed="true">Музыка</button>
         <details id="game-rules">
@@ -1543,39 +1539,10 @@ soundToggle.addEventListener('click', () => {
 const backgroundMusic = document.getElementById('background-music');
 const musicToggles = document.querySelectorAll('.music-toggle');
 const volumeSlider = document.getElementById('music-volume');
-const vibrationToggle = document.getElementById('vibration-toggle');
 let musicLevel;
 volumeSlider.value = localStorage.getItem('tap_music_volume') ?? '35';
 const volumeValue = document.getElementById('music-volume-value');
 volumeValue.value = volumeSlider.value + '%';
-const vibrationStatus = document.getElementById('vibration-status');
-const vibrationSupported = typeof navigator.vibrate === 'function';
-const vibrationChoice = localStorage.getItem('tap_vibration');
-vibrationToggle.disabled = !vibrationSupported;
-vibrationToggle.checked = vibrationSupported && (vibrationChoice === 'on' ||
-    (vibrationChoice === null && navigator.maxTouchPoints > 0));
-let lastVibration = -Infinity;
-
-function vibrateOnTap() {
-    if (!vibrationToggle.checked || document.hidden) return;
-    const now = performance.now();
-    if (now - lastVibration < 42) return;
-    if (navigator.vibrate(28)) lastVibration = now;
-}
-
-if (!vibrationSupported) {
-    vibrationStatus.textContent = 'В этом браузере вибрация недоступна.';
-    vibrationStatus.hidden = false;
-}
-vibrationToggle.addEventListener('change', () => {
-    localStorage.setItem('tap_vibration', vibrationToggle.checked ? 'on' : 'off');
-    if (vibrationToggle.checked) {
-        lastVibration = -Infinity;
-        vibrateOnTap();
-    } else if (vibrationSupported) {
-        navigator.vibrate(0);
-    }
-});
 function musicGain() {
     return Number(volumeSlider.value) / 100;
 }
@@ -1724,7 +1691,6 @@ function tap(e){
     if(infTime <= 0 && s.energy <= 0) return;
     playTapClick();
     animateSkinTap();
-    vibrateOnTap();
     if (!reducedMotion.matches && ['snow', 'blizzard'].includes(weatherPicker.value)) {
         e.currentTarget.querySelector('.tap-flurry')?.remove();
         const flare = document.createElement('span');
