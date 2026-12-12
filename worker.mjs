@@ -7,6 +7,13 @@ const origin='https://mega-tapper-game.onrender.com';
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'Content-Type',
     'Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
 const reply=(status,message='')=>Response.json({message},{status,headers});
+export async function assignedNick(env,emailHash){
+    for(const nick of ['MRGAVRIK','ARSENIY']){
+        const address=env['ADMIN_EMAIL_'+nick];
+        if(address && await sha(address.trim().toLowerCase())===emailHash) return nick;
+    }
+    return null;
+}
 
 export function d1Adapter(db){
     return {
@@ -58,14 +65,15 @@ export default {
                 if(p.sub!==subject || p.email_verified!==true) return reply(403);
                 emailHash=await sha(p.email.toLowerCase());
                 if(path==='/api/session' && sessionAllowed)
-                    return await issueSession(env.DB,subject,emailHash,binding,reply);
+                    return await issueSession(env.DB,subject,emailHash,binding,reply,data.publicKey,await assignedNick(env,emailHash));
             }else{
                 if(!sessionAllowed) return reply(401);
-                emailHash=await resume(env.DB,request,path,subject,binding,reply);
+                emailHash=await resume(env.DB,request,path,subject,binding,reply,data);
                 if(emailHash instanceof Response) return emailHash;
+                if(path==='/api/session') return reply(200,{expires:emailHash.expires,nick:await assignedNick(env,emailHash.email_hash)});
             }
             if(path!=='/api/admin' && path!=='/api/tickets') return reply(403);
-            const admin=['ARSENIY','MRGAVRIK'].includes(nick) && !!env['ADMIN_EMAIL_'+nick] && emailHash===await sha(env['ADMIN_EMAIL_'+nick]);
+            const admin=!!nick && nick===await assignedNick(env,emailHash);
             if(path==='/api/tickets') return reply(...await support(d1Adapter(env.DB),data,admin));
             if(!admin || !['check','legacy','date','reset','mega','plus','bag','demo','small','big','zero','spin','energy'].includes(action)) return reply(403);
             if(action==='legacy'){

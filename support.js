@@ -66,9 +66,9 @@
         const controls=dialog.querySelectorAll('.gbtn,textarea');
         if(!quiet) controls.forEach(el=>el.disabled=true);
         try{
-            const payload={...sessionPayload(session),nick:s.nick,action,id};
+            const payload={nick:s.nick,action,id};
             if(action==='create' || action==='send') Object.assign(payload,{title:title.value,text:body.value});
-            const response=await fetch(serviceOrigin+'/api/tickets',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(90000)});
+            const response=await sessionRequest('/api/tickets',session,payload);
             const data=(await response.json()).message;
             if(key!==version || session!==identity) return;
             if(!response.ok){

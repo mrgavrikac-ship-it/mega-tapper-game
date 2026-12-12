@@ -141,7 +141,13 @@ body:has(#tap:not([hidden]))::before {
 #tap.shell { width: min(1120px, calc(100% - 36px)); padding-top: clamp(16px, 3vw, 34px); }
 #tap:focus { outline: none; }
 #tap .top { margin-bottom: clamp(16px, 3.2vw, 29px); }
-#tap .holiday-logo { width: clamp(127px, 16vw, 178px); filter: drop-shadow(0 4px 9px #050b18a3); }
+#tap .holiday-logo { width: clamp(165px, 22vw, 248px); filter: drop-shadow(0 4px 9px #050b18a3); }
+#tap .top-actions { flex-wrap:wrap; align-items:center; }
+@media(max-width:560px){
+  #tap .top:has(#admin-open:not([hidden])) { flex-direction:column; gap:6px; }
+  #tap .top-actions { justify-content:center; }
+  #tap .top:has(#admin-open:not([hidden])) .holiday-logo { width:200px; }
+}
 #tap .top-actions .gbtn { border-color: #d2eafd77; background: #142845d9; }
 #tap .layout { gap: clamp(12px, 2.2vw, 24px); grid-template-columns: minmax(0, 1.78fr) minmax(0, 1fr); }
 #tap .card {
@@ -229,4 +235,4 @@ body:has(#tap:not([hidden]))::before {
 #pass-next { right: max(9px, env(safe-area-inset-right)); }
 @media (max-width: 420px) { #bag-inventory { top: 37px; } }
 
-#winter-intro .tree-passes button:disabled { opacity: .36; cursor: default; }
+#winter-intro .tree-passes button[hidden] { display:none; }

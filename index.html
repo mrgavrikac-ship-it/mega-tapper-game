@@ -214,6 +214,9 @@ body::before {
 }
 .gift[data-opened] { background: var(--ink); color: var(--accent); font-size: clamp(15px, 4vw, 24px); font-weight: 800; }
 .gift:disabled { cursor: default; }
+.gift[data-opened]::after { content:'монет'; display:block; font-size:13px; font-weight:600; }
+.gift-grid { max-width:min(100%,60dvh); margin-inline:auto; }
+#gift-status { line-height:1.45; }
 @media (prefers-reduced-motion: no-preference) {
   .gift[data-reveal] { animation: gift-reveal .32s ease-out; }
 }
@@ -289,7 +292,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </style>
 <link rel="stylesheet" href="shop.css?v=liquid-2">
 <link rel="stylesheet" href="slots.css?v=fir">
-<link rel="stylesheet" href="holiday.css?v=tree-pass-4">
+<link rel="stylesheet" href="holiday.css?v=tree-pass-5">
 <style>
 #admin-panel{width:min(390px,92vw);max-height:85dvh;background:#11273c;color:#fff;border:1px solid #60819b;border-radius:22px;padding:20px;overflow:auto}
 #admin-panel::backdrop{background:#031423bf}
@@ -356,7 +359,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     </section>
     <div class="tree-passes" role="group" aria-label="Пропуски ёлки">
       <p id="tree-pass-name" aria-live="polite">Snow Pass</p>
-      <button id="pass-previous" type="button" disabled aria-label="Предыдущий пропуск">←</button>
+      <button id="pass-previous" type="button" hidden aria-label="Предыдущий пропуск">←</button>
       <button id="pass-next" type="button" aria-label="Следующий пропуск">→</button>
     </div>
     <button id="bag-inventory" class="intro-link" type="button" hidden>Мешки Санты</button>
@@ -840,7 +843,7 @@ function changeWinterTrack(direction) {
     if (nextTrack < 0 || nextTrack >= winterTracks.length) return;
     winterScene.dispatchEvent(new Event('tap:pass-change'));
     adventTrack = nextTrack;
-    document.getElementById('pass-previous').disabled = adventTrack === 0;
+    document.getElementById('pass-previous').hidden = adventTrack === 0;
     document.getElementById('pass-next').hidden = adventTrack === winterTracks.length - 1;
     winterScene.dataset.track = String(adventTrack);
     passName.textContent = winterTracks[adventTrack].name;
@@ -889,7 +892,7 @@ function updateAdventDoor(now) {
     const reward = winterTracks[adventTrack].rewards[adventDay];
     const contents = rewardText(reward, claimed);
     const message = claimed ? 'Получено: ' + contents
-        : now < release ? contents + ' · ' + (adventDay + 15) + ' декабря, 12:00 МСК · через ' + fmtTime(Math.ceil((release-now)/1000))
+        : now < release ? contents + ' · ' + (adventDay + 15) + ' декабря, 12:00 МСК'
         : now >= WINTER_END ? 'Сбор подарков завершился'
         : locked ? contents + ' · нужен ' + winterTracks[adventTrack].name : contents;
     if (adventDoorNote.textContent !== message) adventDoorNote.textContent = message;
@@ -1076,11 +1079,15 @@ function updateNewYear() {
     if (trigger.textContent !== label) trigger.textContent = label;
     if (!giftDialog.open) return;
 
-    document.getElementById('gift-status').textContent = now < NEW_YEAR_START
-        ? '1 января в 12:00 МСК откроются 9 коробок. Выбери любые 3 до 12:00 МСК 2 января. До начала: ' + fmtTime(Math.ceil((NEW_YEAR_START-now)/1000))
+    const total=Object.values(s.newYearGifts).reduce((sum,value)=>sum+value,0);
+    const status = now < NEW_YEAR_START
+        ? '1 января в 12:00 МСК откроются 9 коробок. Выбери любые 3, ведь там тебя ждут еще подарки!'
         : !active
         ? 'Акция завершилась.'
-        : count === GIFT_LIMIT ? 'Все три подарка открыты!' : 'Открыто ' + count + ' из ' + GIFT_LIMIT + '. Выбери подарок.';
+        : count === GIFT_LIMIT ? 'На баланс зачислено ' + total.toLocaleString('ru-RU') + ' монет. Ты открыл 3 из 9 коробок. Остальные 6 останутся закрытыми.'
+        : 'Выбери любые 3 из 9 коробок. В каждой — игровые монеты, которые сразу попадают на баланс. Открыто ' + count + ' из 3.';
+    const statusNode=document.getElementById('gift-status');
+    if(statusNode.textContent!==status) statusNode.textContent=status;
     for (let i = 0; i < giftButtons.length; i++) {
         const button = giftButtons[i];
         const reward = s.newYearGifts[i];
@@ -2123,45 +2130,6 @@ function clearAdmin(){
     verifiedNick=null;
     refreshAdmin();
 }
-async function startAdmin(credential,claims){
-    identity={credential,subject:claims.sub,exp:claims.exp*1000};
-    const current=identity;
-    await Promise.all([checkAdmin(),rememberSession(current)]);
-}
-const sessionKey='tap_session_v1';
-function forgetSession(){
-    const saved=localStorage.getItem(sessionKey);
-    localStorage.removeItem(sessionKey);
-    if(saved) fetch(serviceOrigin+'/api/logout',{method:'POST',credentials:'include',keepalive:true,
-        headers:{'Content-Type':'application/json'},body:saved}).catch(()=>{});
-}
-async function rememberSession(current){
-    if(!serviceOrigin) return;
-    const binding=crypto.randomUUID();
-    try {
-        const response=await fetch(serviceOrigin+'/api/session',{method:'POST',credentials:'include',
-            headers:{'Content-Type':'application/json'},body:JSON.stringify({...current,binding})});
-        if(!response.ok || identity!==current) return;
-        const {expires}= (await response.json()).message;
-        if(identity!==current || !Number.isFinite(expires)) return;
-        const saved={subject:current.subject,binding,exp:expires};
-        localStorage.setItem(sessionKey,JSON.stringify(saved));
-        current.binding=binding;
-        current.googleExpiry=current.exp;
-        current.exp=expires;
-    } catch { /* Keep the verified Google sign-in available for this page. */ }
-}
-function sessionPayload(current){
-    const {subject,binding,credential,googleExpiry}=current;
-    return {subject,binding,credential:googleExpiry<=Date.now()?undefined:credential};
-}
-function restoreSession(){
-    let saved;
-    try {saved=JSON.parse(localStorage.getItem(sessionKey));} catch {return}
-    if(!saved || s.user!=='google:'+saved.subject || !(saved.exp>Date.now())) return;
-    identity={subject:saved.subject,binding:saved.binding,exp:saved.exp};
-    checkAdmin();
-}
 window.addEventListener('storage',event=>{
     if(event.key===sessionKey || event.key==='tap_u' || event.key===null){
         clearAdmin();
@@ -2183,8 +2151,7 @@ async function authorizeAdmin(action,code){
     const current=identity, nick=s.nick;
     const denied='Нужен повторный вход через Google с правами администратора.';
     if(!current || (action!=='check' && !isAdmin())) throw Error(denied);
-    const response=await fetch(serviceOrigin+'/api/admin',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({...sessionPayload(current),nick,action,code})});
+    const response=await sessionRequest('/api/admin',current,{nick,action,code});
     if(identity!==current || s.nick!==nick || s.user!=='google:'+current.subject) throw Error(denied);
     const result=await response.json().catch(()=>null);
     if(identity!==current || s.nick!==nick) throw Error(denied);
@@ -2239,11 +2206,12 @@ dateField.onchange=()=>runAdmin('date',dateField.value);
 panel.querySelectorAll('[data-op]').forEach(button=>button.onclick=()=>runAdmin(button.dataset.op));
 
 load();
-restoreSession();
 </script>
+<script src="device.js"></script>
+<script>restoreSession();</script>
 <script src="winter-intro.js?v=remember"></script>
 <script src="slots.js?v=fir"></script>
-<script src="support.js?v=4"></script>
+<script src="support.js?v=5"></script>
 <script src="google-auth.js?v=2"></script>
 </body>
 </html>

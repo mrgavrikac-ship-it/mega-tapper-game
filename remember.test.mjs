@@ -2,7 +2,7 @@ import {chromium} from 'playwright-core';
 import {getPlatformProxy} from 'wrangler';
 import {readFileSync} from 'node:fs';
 import {issueSession,sha} from './sessions.mjs';
-import worker from './worker.mjs';
+import worker,{assignedNick} from './worker.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -18,7 +18,9 @@ test('remember guest, restore Google admin and revoke on logout',async t=>{
     const page=await context.newPage();
     const origin='https://mega-tapper-game.onrender.com';
     const api='https://tap-happens-support.nazimov-in.workers.dev';
-    const env={DB,ADMIN_EMAIL_MRGAVRIK:'test@example.com'};
+    const env={DB,ADMIN_EMAIL_MRGAVRIK:'test@example.com',ADMIN_EMAIL_ARSENIY:'other@example.com'};
+    assert.equal(await assignedNick(env,await sha('other@example.com')),'ARSENIY');
+    assert.equal(await assignedNick(env,await sha('player@example.com')),null);
     await context.route('**/*',async route=>{
         const req=route.request(),url=new URL(req.url());
         if(url.origin===origin){
@@ -28,10 +30,11 @@ test('remember guest, restore Google admin and revoke on logout',async t=>{
         if(url.origin!==api) return route.abort();
         const opts={method:req.method(),headers:await req.allHeaders(),body:req.postData()||undefined};
         let response;
-        if(req.method()==='POST' && req.postDataJSON()?.credential==='test-only'){
-            const {binding}=req.postDataJSON();
+        if(req.method()==='POST' && ['test-only','second-test'].includes(req.postDataJSON()?.credential)){
+            const {binding,publicKey,credential,subject}=req.postDataJSON();
             const reply=(status,message)=>Response.json({message},{status,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true'}});
-            response=binding?await issueSession(DB,'123',await sha(env.ADMIN_EMAIL_MRGAVRIK),binding,reply):reply(200,'authorized');
+            const emailHash=await sha(credential==='test-only'?env.ADMIN_EMAIL_MRGAVRIK:env.ADMIN_EMAIL_ARSENIY);
+            response=await issueSession(DB,subject,emailHash,binding,reply,publicKey,await assignedNick(env,emailHash));
         } else response=await worker.fetch(new Request(url,opts),env);
         return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
     });
@@ -42,14 +45,19 @@ test('remember guest, restore Google admin and revoke on logout',async t=>{
     assert.equal(await page.evaluate(()=>s.score),237);
     assert.equal(await page.isVisible('#tap'),true);
     await page.evaluate(async()=>{
-        activateProfile('google:123','MRGAVRIK');
+        activateProfile('google:123','Old Name');
         s.score=765;save();
         await startAdmin('test-only',{sub:'123',exp:Date.now()/1000+3600});
         location.hash='tree-scene';
     });
     await page.waitForSelector('.tree-back');
+    assert.equal(await page.evaluate(()=>s.nick),'MRGAVRIK');
+    assert.equal(await page.evaluate(()=>identity.device),true);
+    await context.clearCookies();
     await page.reload();
     await page.waitForFunction(()=>isAdmin());
+    await page.evaluate(()=>authorizeAdmin('check'));
+    assert.equal(await page.evaluate(async()=>(await (await sessionRequest('/api/tickets',identity,{nick:s.nick,action:'list'})).json()).message.admin),true);
     assert.equal(await page.evaluate(()=>s.score),765);
     assert.equal(await page.isVisible('.tree-back'),true);
     assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('test-only')),false);
@@ -59,4 +67,13 @@ test('remember guest, restore Google admin and revoke on logout',async t=>{
     assert.equal(await page.evaluate(()=>s.score),237);
     assert.equal(await page.evaluate(()=>identity),null);
     assert.equal((await DB.prepare('select count(*) n from sessions').first()).n,0);
+    await page.evaluate(async()=>{
+        activateProfile('google:456','Ars');
+        await startAdmin('second-test',{sub:'456',exp:Date.now()/1000+3600});
+    });
+    await page.reload();
+    await page.waitForFunction(()=>isAdmin());
+    assert.equal(await page.evaluate(()=>s.nick),'ARSENIY');
+    assert.equal(await page.evaluate(()=>s.score),0);
+    assert.equal(await page.evaluate(()=>readProgress(progressKey('google:123')).score),765);
 });
