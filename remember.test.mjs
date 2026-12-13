@@ -6,7 +6,7 @@ import worker,{assignedNick} from './worker.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-test('remember guest, restore Google admin and revoke on logout',async t=>{
+test('reset guest progress, restore Google admin and revoke on logout',async t=>{
     const mf=await getPlatformProxy({persist:false});
     t.after(()=>mf.dispose());
     const DB=mf.env.DB;
@@ -40,9 +40,17 @@ test('remember guest, restore Google admin and revoke on logout',async t=>{
     });
     page.setDefaultTimeout(5000);
     await page.goto(origin+'/#tap');
-    await page.evaluate(()=>{s.score=237;save()});
+    await page.evaluate(()=>{
+        s.score=237;
+        s.pendingWheelPrize=15;
+        settleWheel();
+        save();
+    });
+    assert.equal(await page.evaluate(()=>s.score),252);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('tap_s_guest')),null);
+    await page.evaluate(()=>localStorage.setItem('tap_s_guest','{"score":237}'));
     await page.reload();
-    assert.equal(await page.evaluate(()=>s.score),237);
+    assert.equal(await page.evaluate(()=>s.score),0);
     assert.equal(await page.isVisible('#lobby-auth'),true);
     await page.click('#lobby-auth a');
     await page.click('.game-home');
@@ -76,7 +84,7 @@ test('remember guest, restore Google admin and revoke on logout',async t=>{
     await page.evaluate(()=>logoutProfile());
     await page.waitForResponse(r=>r.url().endsWith('/api/logout'),{timeout:1500}).catch(()=>{});
     await page.reload();
-    assert.equal(await page.evaluate(()=>s.score),237);
+    assert.equal(await page.evaluate(()=>s.score),0);
     assert.equal(await page.evaluate(()=>identity),null);
     assert.equal((await DB.prepare('select count(*) n from sessions').first()).n,0);
     await page.evaluate(async()=>{

@@ -14,5 +14,4 @@
   <circle cx="46" cy="84" r="8" fill="#ed8766"/><circle cx="99" cy="84" r="8" fill="#ed8766"/>
   <g class="eyes" fill="#40262b"><ellipse cx="57" cy="70" rx="5" ry="8"/><ellipse cx="87" cy="70" rx="5" ry="8"/></g>
   <path d="M59 87q13 15 26 0" fill="none" stroke="#40262b" stroke-width="4" stroke-linecap="round"/>
-  <path d="M110 20v16m-8-8h16" stroke="#fff5c2" stroke-width="3" stroke-linecap="round"/>
 </svg>

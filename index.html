@@ -522,7 +522,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
           <summary>Правила игры и авторы</summary>
           <ol>
             <li><strong>Только игровая валюта:</strong> все монеты, ставки в мини-играх («Колесо удачи», «Угадай подарок», «Новогодний джекпот») и пропуски на Новогодней ёлке являются полностью виртуальными. Игра не использует и не выплачивает реальные деньги.</li>
-            <li><strong>Сохранение прогресса:</strong> игра запоминает прогресс на этом устройстве в текущем браузере. Гостевое сохранение и профили хранятся отдельно. Очистка данных сайта удалит локальный прогресс.</li>
+            <li><strong>Сохранение прогресса:</strong> в гостевом режиме прогресс сбрасывается при обновлении страницы или закрытии вкладки. Чтобы сохранить прогресс в этом браузере, войдите в аккаунт до начала игры.</li>
             <li><strong>Честная игра (Античит):</strong> запрещено использовать сторонние автокликеры-программы, скрипты для накрутки баланса и подмену времени на устройстве ради досрочного открытия дней на Новогодней ёлке. При обнаружении взлома весь прогресс аккаунта аннулируется.</li>
             <li><strong>Промокоды и подарки:</strong> секретные промокоды (включая финальный приз <em>Snow Pass</em>) являются одноразовыми. Попытки подбора кодов могут привести к блокировке доступа к акциям.</li>
             <li><strong>Временные события:</strong> награды Новогодней ёлки и «Мешки Санты» доступны только в период проведения зимнего ивента (с 15 по 24 декабря). Все полученные за это время скины и улучшения остаются у вас навсегда.</li>
@@ -1170,7 +1170,7 @@ var s = {
     adminPromoUsed: false, promoUses: 0, newYear2027Gifts: {}, nextPromo: 0, nextWheel: 0, nextFreeCup: 0, cupCost: 150, nextFreeSlot: 0, slotCost: 200,
     upg: new Array({name: '+2 за тап', cost: 1000, val: 2, ok: false},{name: '+3 за тап', cost: 3500, val: 3, ok: false},{name: '+4 за тап', cost: 12000, val: 4, ok: false},{name: '+10 за тап', cost: 50000, val: 10, ok: false}),
     mine: new Array({name: 'Мастерская эльфов', cost: 1200, inc: 2, lvl: 0},{name: 'Фабрика игрушек', cost: 7500, inc: 10, lvl: 0},{name: 'Резиденция Санты', cost: 35000, inc: 45, lvl: 0}),
-    chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', image: 'skins/sunny.svg', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', image: 'skins/monkey.svg', c: 2500, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', image: 'skins/coin.svg', c: 10000, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', image: 'skins/swirl.svg', c: 30000, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', image: 'skins/royal.svg', c: 85000, b: 12, col: '#ff4757', own: false, rb: true})
+    chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', image: 'skins/sunny.svg?v=2', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', image: 'skins/monkey.svg', c: 2500, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', image: 'skins/coin.svg', c: 10000, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', image: 'skins/swirl.svg', c: 30000, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', image: 'skins/royal.svg', c: 85000, b: 12, col: '#ff4757', own: false, rb: true})
 };
 s.chr.push({ ...ultraSkin });
 s.winterAccess = 0;
@@ -1182,10 +1182,11 @@ const startingProgress = structuredClone(s);
 const skinCatalog = new Map(s.chr.map(({ i, c, image, rb, b }) => [i, { c, image, rb, b }]));
 var infTime = 0, spinning = false, wDeg = 0, cupState = 'idle', winCup = 0, cupPrize = 500, cupPos = new Array(15, 110, 205), slotSpin = false;
 function progressKey(user) {
-    return user ? 'tap_s_' + user : 'tap_s_guest';
+    return user ? 'tap_s_' + user : null;
 }
 
 function readProgress(key) {
+    if (!key) return null;
     const data = localStorage.getItem(key);
     return data ? JSON.parse(data) : null;
 }
@@ -1250,6 +1251,7 @@ function syncCooldowns() {
 }
 
 function save(clearPendingWheel = false, newWheelPrize, resetTree = false) {
+    if (!s.user) return;
     syncCooldowns();
     if (resetTree) s.winterGifts = {};
     const key = progressKey(s.user);
@@ -1263,6 +1265,11 @@ function save(clearPendingWheel = false, newWheelPrize, resetTree = false) {
 
 function settleWheel() {
     if (typeof s.pendingWheelPrize !== 'number') return;
+    if (!s.user) {
+        s.score = Math.max(0, s.score + s.pendingWheelPrize);
+        delete s.pendingWheelPrize;
+        return;
+    }
     const saved = readProgress(progressKey(s.user));
     delete s.pendingWheelPrize;
     if (typeof saved?.pendingWheelPrize !== 'number') {
@@ -1982,7 +1989,7 @@ function logoutProfile(){
     accrueProgress();
     save();
     localStorage.removeItem('tap_u');
-    restoreProgress(readProgress(progressKey(null)) || {}, null);
+    restoreProgress({}, null);
     infTime = 0;
     document.getElementById('promo-feedback').textContent = '';
     document.getElementById('nick').value = '';
