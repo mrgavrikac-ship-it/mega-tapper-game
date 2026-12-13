@@ -352,6 +352,7 @@
         }
         const playing = location.hash === '#tap';
         const onTree = location.hash === '#tree-scene';
+        if (onTree && !active && adventTrack !== 0) changeWinterTrack(-adventTrack, false);
         active = onTree;
         previousDraw = -Infinity;
         closeGift(false);
@@ -363,7 +364,7 @@
         game.hidden = !playing;
         intro.hidden = playing;
         intro.dataset.screen = onTree ? 'tree' : 'lobby';
-        intro.setAttribute('aria-label', onTree ? 'Новогодняя ёлка' : 'Лобби Tap Happens');
+        intro.setAttribute('aria-label', onTree ? tr('Новогодняя ёлка') : tr('Лобби Tap Happens'));
         tree.inert = !onTree;
         if (onTree) resize();
         scrollTo(0, 0);

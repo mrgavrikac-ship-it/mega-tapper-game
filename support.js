@@ -26,11 +26,12 @@
     </form>
     <button class="gbtn" id="sign-in">Войти через Google</button>`;
     document.body.append(dialog);
+    translateTree(dialog);
     const find=q=>dialog.querySelector(q);
     const compose=find('#compose'), title=find('input'), body=find('textarea'), status=find('p');
     const area=find('section'), resolve=find('#resolve'), login=find('#sign-in');
     let current=null, version=0, interval, busy=false, view='list', stamp='';
-    const when=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
+    const when=time=>new Date(time).toLocaleString(document.documentElement.lang,{dateStyle:'short',timeStyle:'short'});
     function add(tag,label,parent=area){
         const el=document.createElement(tag);
         el.textContent=label;
@@ -49,8 +50,8 @@
         compose.hidden=mode!=='create';
         title.disabled=title.hidden=mode!=='create';
         find('#new-ticket').hidden=true;
-        find('#threads').textContent=mode==='list'?'Обновить':'К списку';
-        find('h2').textContent=mode==='create'?'Новое обращение':'Техподдержка';
+        find('#threads').textContent=mode==='list'?tr('Обновить'):tr('К списку');
+        find('h2').textContent=mode==='create'?tr('Новое обращение'):tr('Техподдержка');
     }
     async function request(action,id,quiet=false){
         if(busy && quiet) return;
@@ -58,11 +59,11 @@
         if(!session || session.exp<=Date.now() || s.user!=='google:'+session.subject){
             reset('login');
             login.hidden=false;
-            status.textContent='Для переписки войдите через Google. Также можно написать на taphappensinc@gmail.com.';
+            status.textContent=tr('Для переписки войдите через Google. Также можно написать на taphappensinc@gmail.com.');
             return;
         }
         busy=true;
-        if(!quiet) status.textContent='Подключаемся к поддержке… Первый запуск может занять около минуты.';
+        if(!quiet) status.textContent=tr('Подключаемся к поддержке… Первый запуск может занять около минуты.');
         const controls=dialog.querySelectorAll('.gbtn,textarea');
         if(!quiet) controls.forEach(el=>el.disabled=true);
         try{
@@ -73,7 +74,7 @@
             if(key!==version || session!==identity) return;
             if(!response.ok){
                 if(response.status===401) login.hidden=false;
-                status.textContent=data || 'Войдите через Google повторно.';
+                status.textContent=tr(data) || tr('Войдите через Google повторно.');
                 return;
             }
             if(!data || (!data.rows && !data.ticket)) throw Error();
@@ -84,10 +85,10 @@
             area.replaceChildren();
             if(data.rows){
                 find('#new-ticket').hidden=false;
-                find('h2').textContent=data.admin?'Все обращения':'Мои обращения';
-                if(!data.rows.length) add('p','Здесь пока нет обращений.');
+                find('h2').textContent=data.admin?tr('Все обращения'):tr('Мои обращения');
+                if(!data.rows.length) add('p',tr('Здесь пока нет обращений.'));
                 for(const row of data.rows){
-                    const btn=add('button','#'+row.id+' · '+(row.closed?'Закрыто':'Открыто')+' · '+row.title+'\n'+row.player+' · '+when(row.updated));
+                    const btn=add('button','#'+row.id+' · '+(row.closed?tr('Закрыто'):tr('Открыто'))+' · '+row.title+'\n'+row.player+' · '+when(row.updated));
                     btn.className='gbtn';
                     btn.onclick=()=>{reset('thread');request('read',row.id)};
                 }
@@ -96,15 +97,15 @@
             current=data.ticket;
             view='thread';
             find('h2').textContent='#'+current.id+' · '+current.title;
-            add('p',current.player+' · '+(current.closed?'Закрыто':'Открыто'));
+            add('p',current.player+' · '+(current.closed?tr('Закрыто'):tr('Открыто')));
             for(const msg of data.messages){
                 const item=add('article','');
                 if(msg.staff) item.className='staff';
-                add('small',(msg.staff?'Поддержка · '+msg.staff:'Игрок · '+current.player)+' · '+when(msg.sent),item);
+                add('small',(msg.staff?tr('Поддержка · ')+msg.staff:tr('Игрок · ')+current.player)+' · '+when(msg.sent),item);
                 item.append(document.createTextNode(msg.body));
             }
             resolve.hidden=!data.admin;
-            resolve.textContent=current.closed?'Открыть повторно':'Закрыть обращение';
+            resolve.textContent=current.closed?tr('Открыть повторно'):tr('Закрыть обращение');
             title.disabled=title.hidden=true;
             compose.hidden=Boolean(current.closed);
             if(!quiet){body.value='';dialog.scrollTop=dialog.scrollHeight}
@@ -113,9 +114,9 @@
                 find('#new-ticket').hidden=true;
                 stamp='';
                 status.textContent=action==='create'||action==='send'
-                    ? 'Отправка не подтверждена. Скопируйте текст перед закрытием окна. '
-                    : 'Обращения в игре пока недоступны. ';
-                const mail=add('a','Написать на taphappensinc@gmail.com',status);
+                    ? tr('Отправка не подтверждена. Скопируйте текст перед закрытием окна. ')
+                    : tr('Обращения в игре пока недоступны. ');
+                const mail=add('a',tr('Написать на taphappensinc@gmail.com'),status);
                 mail.href='mailto:taphappensinc@gmail.com';
                 mail.style.color='#a7eaff';
             }

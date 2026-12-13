@@ -56,11 +56,11 @@
                 try {
                     const claims = await verifyCredential(credential, nonce);
                     if (attempt !== generation || modal.style.display !== 'flex') return;
-                    loginWithGoogle(claims.sub, claims.given_name || claims.name || 'Игрок');
+                    loginWithGoogle(claims.sub, claims.given_name || claims.name || tr('Игрок'));
                     if (s.user === 'google:' + claims.sub) startAdmin(credential, claims);
                 } catch {
                     if (attempt === generation && modal.style.display === 'flex') {
-                        error.textContent = 'Не удалось подтвердить вход через Google. Попробуй ещё раз.';
+                        error.textContent = tr('Не удалось подтвердить вход через Google. Попробуй ещё раз.');
                         render();
                     }
                 }
@@ -72,7 +72,7 @@
             shape: 'pill',
             size: 'large',
             text: authMode === 'signup' ? 'signup_with' : 'signin_with',
-            locale: 'ru'
+            locale: document.documentElement.lang
         });
     }
 
@@ -88,7 +88,7 @@
     script.async = true;
     script.addEventListener('load', render);
     script.addEventListener('error', () => {
-        if (modal.style.display === 'flex') error.textContent = 'Google сейчас недоступен. Попробуй позже.';
+        if (modal.style.display === 'flex') error.textContent = tr('Google сейчас недоступен. Попробуй позже.');
     });
     document.head.appendChild(script);
 })();

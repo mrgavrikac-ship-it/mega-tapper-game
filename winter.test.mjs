@@ -15,8 +15,36 @@ test('winter 2027',async t=>{
     page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
     await page.route('https://**',r=>r.abort());
     await page.goto('http://localhost:'+server.address().port);
+    await page.selectOption('#game-language','en',{force:true});
+    assert.equal(await page.textContent('#elabel'),'Energy');
+    await page.reload();
+    assert.equal(await page.getAttribute('html','lang'),'en');
+    await page.selectOption('#game-language','tr',{force:true});
+    assert.equal(await page.textContent('#elabel'),'Enerji');
+    await page.selectOption('#game-language','ru',{force:true});
+    for(const tier of [1,2]){
+        await page.evaluate(()=>location.hash='tree-scene');
+        await page.waitForSelector('#winter-intro[data-screen=tree]');
+        for(let step=0; step<tier; step++) await page.click('#pass-next');
+        assert.equal(await page.evaluate(()=>adventTrack),tier);
+        await page.click('.tree-back');
+        await page.waitForSelector('#winter-intro',{state:'hidden'});
+        await page.evaluate(()=>location.hash='tree-scene');
+        await page.waitForSelector('#winter-intro[data-screen=tree]');
+        assert.equal(await page.textContent('#tree-pass-name'),'Snow Pass');
+    }
+    await page.evaluate(()=>location.hash='tap');
     const result=await page.evaluate(async()=>{
         function verify(ok,msg){if(!ok) throw Error(msg);}
+        for(const initial of [0,490,500,760]){
+            setEnergy(initial);
+            const bag={rewards:[{energy:760},{energy:5000}]};
+            fitBag(bag);
+            verify(bag.rewards[0].energy===(initial<500?500-initial:undefined),'remaining capacity');
+            verify(bag.rewards[1].coins===10,'full energy fallback');
+            applyWinterReward({energy:760});
+            verify(s.energy===500,'energy cap');
+        }
         async function promo(code){
             document.getElementById('p-in').value=code;
             await usePromo();

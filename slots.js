@@ -103,7 +103,7 @@
                     cylinder.style.transform = final;
                     motion?.cancel();
                     reels[index].angle = target;
-                    cylinder.parentElement.setAttribute('aria-label', labels[face]);
+                    cylinder.parentElement.setAttribute('aria-label', tr(labels[face]));
                     playTone(170 + index * 36);
                 }));
             } finally {
