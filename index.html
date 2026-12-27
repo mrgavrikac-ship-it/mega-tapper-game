@@ -306,7 +306,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 </style>
 <link rel="stylesheet" href="shop.css?v=liquid-2">
 <link rel="stylesheet" href="slots.css?v=fir">
-<link rel="stylesheet" href="holiday.css?v=tree-pass-6">
+<link rel="stylesheet" href="holiday.css?v=wallet">
 <style>
 #admin-panel{width:min(390px,92vw);max-height:85dvh;background:#11273c;color:#fff;border:1px solid #60819b;border-radius:22px;padding:20px;overflow:auto}
 #admin-panel::backdrop{background:#031423bf}
@@ -389,6 +389,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <header class="top">
     <a class="brand" href="#winter-intro" aria-label="Tap Happens · Вернуться в лобби"><img class="holiday-logo" src="holiday-logo.svg?v=hat-p" alt="Tap Happens" width="164" height="55"></a>
     <div class="top-actions">
+      <div id="player-wallet" hidden><span id="wallet-coins"></span><span id="wallet-season"></span></div>
       <button class="gbtn" id="admin-open" hidden>Админка</button>
       <button class="gbtn" id="abtn" onclick="openAuth()">Профиль</button>
       <button class="gbtn settings-trigger" id="open-settings" type="button" aria-label="Настройки" aria-haspopup="dialog">
@@ -718,7 +719,7 @@ function drawWeather(time) {
     ctx.clearRect(0, 0, weatherWidth, weatherHeight);
     if (!reducedMotion.matches) {
         const gust = storm
-            ? 245 + 95 * Math.sin(time * 0.0012) + 38 * Math.sin(time * 0.0037)
+            ? 335 + 130 * Math.sin(time * 0.0012) + 52 * Math.sin(time * 0.0037)
             : 19 + 18 * Math.sin(time * 0.00069) + 8 * Math.sin(time * 0.0023);
         for (const particle of particles) {
             const previousY = particle.y;
@@ -800,15 +801,15 @@ function resetWeather() {
     weatherContext.setTransform(weatherCanvas.width / weatherWidth, 0, 0, weatherCanvas.height / weatherHeight, 0, 0);
     positionPiles();
     const snow = ['snow', 'blizzard'].includes(weatherPicker.value);
-    const count = Math.round(storm ? Math.min(420, 120 + weatherWidth / 5) : Math.min(145, 38 + weatherWidth / 11));
+    const count = Math.round(storm ? Math.min(560, 160 + weatherWidth / 3.8) : Math.min(145, 38 + weatherWidth / 11));
     particles = Array.from({ length: count }, () => {
         const depth = Math.random();
         return {
             x: Math.random() * weatherWidth,
             y: Math.random() * weatherHeight,
             size: snow ? 0.45 + depth ** 2 * 2.3 : 0.7 + Math.random() * 2,
-            speed: storm ? 72 + depth * 142 : snow ? 18 + depth * 63 : 370 + Math.random() * 380,
-            opacity: snow ? 0.26 + depth * 0.50 : 0.20 + Math.random() * 0.48,
+            speed: storm ? 92 + depth * 178 : snow ? 18 + depth * 63 : 370 + Math.random() * 380,
+            opacity: storm ? 0.32 + depth * 0.5 : snow ? 0.26 + depth * 0.50 : 0.20 + Math.random() * 0.48,
             phase: Math.random() * Math.PI * 2,
             spin: (Math.random() - 0.5) * 0.0008,
             crystal: Math.floor(Math.random() * snowCrystals.length),
@@ -2253,6 +2254,18 @@ function isAdmin(){
 function winterNow(){ return Date.now() + (isAdmin() ? simulatedOffset || 0 : 0); }
 function refreshAdmin(){
     adminButton.hidden=!isAdmin();
+    const wallet = document.getElementById('player-wallet');
+    wallet.hidden = !adminButton.hidden;
+    if (!wallet.hidden) {
+        const lost = Date.now() >= lostData.start;
+        const balance = (lost ? s.lostWorld : s.seasonOne)?.flakes || 0;
+        const coins = s.score.toLocaleString(document.documentElement.lang) + ' $';
+        const currency = balance.toLocaleString(document.documentElement.lang) + (lost ? ' ◈' : ' ❄');
+        const coinLabel = document.getElementById('wallet-coins');
+        const seasonLabel = document.getElementById('wallet-season');
+        if (coinLabel.textContent !== coins) coinLabel.textContent = coins;
+        if (seasonLabel.textContent !== currency) seasonLabel.textContent = currency;
+    }
     document.getElementById('promo-admin').hidden=adminButton.hidden;
     if(adminButton.hidden){
         panel.close();

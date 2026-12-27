@@ -236,3 +236,24 @@ body:has(#tap:not([hidden]))::before {
 @media (max-width: 420px) { #bag-inventory { top: 37px; } }
 
 #winter-intro .tree-passes button[hidden] { display:none; }
+
+#player-wallet:not([hidden]) {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:40px;
+  padding:6px 12px;
+  background:#10223ed9;
+  border:1px solid #d2eafd55;
+  border-radius:13px;
+  color:#ffdd95;
+  font-size:13px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+#wallet-season { color:#a6efff; border-left:1px solid #d2eafd44; padding-left:10px; }
+@media(max-width:620px){
+  #tap .top:has(#player-wallet:not([hidden])) { flex-direction:column; gap:6px; }
+  #tap .top-actions:has(#player-wallet:not([hidden])) { width:100%; justify-content:center; }
+}
