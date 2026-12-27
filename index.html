@@ -371,6 +371,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <button id="advent-bag" type="button" hidden>Мешок Санты</button>
       <button id="advent-promo" type="button" hidden>Ввести промокод</button>
     </section>
+    <button class="intro-link season-tree" data-season="pass" hidden>Snow Pass</button>
     <div class="tree-passes" role="group" aria-label="Пропуски ёлки">
       <p id="tree-pass-name" aria-live="polite">Snow Pass</p>
       <button id="pass-previous" type="button" hidden aria-label="Предыдущий пропуск">←</button>
@@ -398,7 +399,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     <section class="card stage" aria-label="Игровое поле">
       <div class="balance-label">Баланс</div>
       <div class="score"><span class="coin" aria-hidden="true">$</span><span id="score">0</span></div>
-      <div class="info">Сила тапа <b id="pow">+1</b></div>
+      <button class="season-wallet" hidden data-season="tasks"></button><div class="info">Сила тапа <b id="pow">+1</b></div>
       <button class="tap" type="button" onclick="tap(event)" aria-label="Заработать монеты"><span id="char" aria-hidden="true"></span></button>
 
       <div class="ewrap">
@@ -411,6 +412,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <div class="stat"><span class="stat-label">Доход в секунду</span><strong class="stat-value">+<span id="p-val">0</span></strong></div>
         <button class="sbtn" onclick="openShop()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 11h11l3-8H6M9 20h.01M18 20h.01"/></svg>Магазин</button>
         <button class="gbtn games-link" id="open-games" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10c3 0 4 3 5 6s-1 5-3 4l-3-3H8l-3 3c-2 1-4-1-3-4s2-6 5-6Zm0 2v4m-2-2h4m8 0h.01m3 1h.01"/></svg>Игры</button>
+        <button class="gbtn season-entry" data-season="calendar">Новогодний сезон</button>
         <a class="event-link" href="#tree-scene"><svg aria-hidden="true" viewBox="0 0 20 22"><path d="M10 1 4 9h3l-5 6h5l-2 3h10l-2-3h5l-5-6h3zM9 18h2v3H9z" fill="currentColor"/></svg>Новогодняя ёлка</a>
       </section>
     </aside>
@@ -422,10 +424,10 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <div class="win shop-window">
     <header class="shop-header">
       <h2 id="shop-title" tabindex="-1">Магазин</h2>
-      <p class="shop-wallet"><span>Баланс</span><strong><span id="shop-balance">0</span> $</strong></p>
+      <p class="shop-wallet"><span>Баланс</span><strong><span id="shop-balance">0</span> $</strong><span class="season-wallet" hidden></span></p>
       <button class="close" type="button" aria-label="Закрыть магазин" onclick="closeShop()">✕</button>
     </header>
-    <nav class="tabs shop-tabs" aria-label="Разделы магазина"><button class="tab active" id="t-upg" onclick="setTab('upg')">Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button></nav><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
+    <nav class="tabs shop-tabs" aria-label="Разделы магазина"><button class="tab active" id="t-upg" onclick="setTab('upg')">Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button><button class="tab" data-season="shop">Праздник</button></nav><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
         <label for="p-in">Промокод</label>
         <input type="text" id="p-in" placeholder="Введите код">
         <button type="submit" id="promo-submit">Активировать</button>
@@ -552,11 +554,14 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     <button class="gbtn" id="logout" type="button" onclick="logoutProfile()" hidden>Выйти из профиля</button>
     <div id="google-auth" class="google-auth"></div>
     <p id="auth-error" role="status"></p>
+        <button class="gbtn" id="season-profile" data-season="profile">Достижения и статистика</button>
         <label id="profile-nickname-field" hidden>Никнейм<input id="profile-nickname" maxlength="48" autocomplete="nickname"></label>
         <button class="gbtn" type="button" id="save-nickname" hidden>Сохранить никнейм</button>
 
   </form>
 </div>
+<link rel="stylesheet" href="season.css?v=1">
+<script src="season-data.js?v=2"></script>
 <script src="i18n.js?v=1"></script>
 <script>
 var SECRET_CODE = "ARS2027PROMO";
@@ -1377,6 +1382,17 @@ async function usePromo(){
     }
     accrueProgress();
     syncCooldowns();
+    if (Date.now() >= seasonData.start + seasonData.day * 15 && val !== 'PROMO-COIN87') {
+        feedback.textContent = 'Сезонные промокоды отключены.';
+        return;
+    }
+    if (Date.now() >= seasonData.start && holidayPromos.get(val)?.access) {
+        const message = await seasonPromo(val);
+        if (attempt !== promoAttempt) return;
+        feedback.textContent = message;
+        if (s.winterAccess >= holidayPromos.get(val).access) input.value = '';
+        return;
+    }
     const energyCode=val===SECRET_CODE || val==='ARSPROMO2027';
     const used=energyCode ? s.promoUses>0 : holidayPromos.has(val) && s.holidayPromos[val];
     if(used){
@@ -1433,12 +1449,14 @@ function spinWheel(){
     var idx = Math.floor(Math.random() * 6), target = 360 - (idx * 60 + 30);
     wDeg += (360 * 5) + ((target - (wDeg % 360) + 360) % 360);
     var prizes = [500, -200, 1500, -100, 250, -50], win = prizes[idx];
+    seasonEvent('games');
     s.pendingWheelPrize = win;
     save(false, win);
     document.getElementById('w-disc').style.transform = 'rotate(' + wDeg + 'deg)';
     setTimeout(function(){
         spinning = false;
         settleWheel();
+        if(win>0) seasonEvent('income',win);
         if(win > 0) alert(tr('🎉 Поздравляем! Ты выиграл +') + win + tr(' баллов!')); else alert(tr('😢 Не повезло! Ты потерял ') + Math.abs(win) + tr(' баллов!'));
         ui(); updateWheelUI(); save();
     }, 4100);
@@ -1476,6 +1494,7 @@ function startCups(){
     var isFree = Date.now() >= (s.nextFreeCup || 0), cost = s.cupCost || 150;
     if(isFree){s.nextFreeCup = Date.now() + DAILY_COOLDOWN; cupPrize = 500;}
     else{if(!purchaseAttempt('cups', cost)) return; cupPrize = cost * 2; s.cupCost = cost + 150;}
+    seasonEvent('games');
     ui(); save(); cupState = 'shuffle'; updateCupsUI();
     for(var i = 0; i < 3; i++){document.getElementById('ce-' + i).style.transform = 'translateY(0)'; document.getElementById('cc-' + i).style.display = 'none';}
     winCup = Math.floor(Math.random() * 3); document.getElementById('cc-' + winCup).style.display = 'block'; document.getElementById('ce-' + winCup).style.transform = 'translateY(-30px)';
@@ -1497,7 +1516,7 @@ function startCups(){
 function pickCup(idx){
     if(cupState !== 'pick') return; cupState = 'idle';
     for(var i = 0; i < 3; i++){document.getElementById('ce-' + i).style.transform = 'translateY(-30px)'; if(i === winCup) document.getElementById('cc-' + i).style.display = 'block';}
-    if(idx === winCup){s.score += cupPrize; document.getElementById('c-status').style.color = '#2ed573'; document.getElementById('c-status').innerText = tr('🎉 УГАДАЛ! +') + cupPrize + ' $!';}
+    if(idx === winCup){s.score += cupPrize; seasonEvent('income',cupPrize); document.getElementById('c-status').style.color = '#2ed573'; document.getElementById('c-status').innerText = tr('🎉 УГАДАЛ! +') + cupPrize + ' $!';}
     else{document.getElementById('c-status').style.color = '#ff4757'; document.getElementById('c-status').innerText = tr('❌ МИМО!');}
     ui(); updateCupsUI(); save();
 }
@@ -1537,12 +1556,14 @@ async function playSlots() {
         s.slotCost = cost + 200;
     }
 
+    seasonEvent('games');
     slotSpin = true;
     const symbols = Array.from({ length: 3 }, () => Math.floor(Math.random() * 4));
     const distinct = new Set(symbols).size;
     const jackpot = distinct === 1 && symbols[0] === 3;
     const win = jackpot ? bet * 10 : distinct === 1 ? bet * 4 : distinct === 2 ? Math.round(bet * .5) : 0;
     s.score += win;
+    if(win) seasonEvent('income',win);
     save();
     updateSlotUI();
     const status = document.getElementById('sl-status');
@@ -1731,7 +1752,14 @@ function tap(e){
         e.currentTarget.append(flare);
         flare.addEventListener('animationend', () => flare.remove(), { once: true });
     }
-    var p = getPow(); s.score += p; if(infTime <= 0) s.energy--; ui(); save();
+    var p = getPow(); s.score += p;
+    seasonEvent('taps',p);
+    if (s.seasonWear?.Эффект && !reducedMotion.matches) {
+        const effect = document.createElement('span');
+        effect.className = 'season-flash';
+        e.currentTarget.append(effect);
+        effect.onanimationend = () => effect.remove();
+    } if(infTime <= 0) s.energy--; ui(); save();
     var bounds = e.currentTarget.getBoundingClientRect();
     var x = e.detail ? e.clientX : bounds.left + bounds.width / 2;
     var y = e.detail ? e.clientY : bounds.top + bounds.height / 2;
@@ -1755,7 +1783,9 @@ function accrueProgress(now = Date.now()) {
 
     const boosted = Math.max(0, Math.min(elapsed, Math.floor((s.incomeUntil - s.lastFarmAt) / 1000)));
     s.lastFarmAt += elapsed * 1000;
-    s.score += miningIncome() * elapsed + 600 * boosted;
+    const income = miningIncome() * elapsed + 600 * boosted;
+    s.score += income;
+    if (income) window.seasonEvent?.('income',income);
     const boostedSeconds = Math.min(infTime, elapsed);
     infTime -= boostedSeconds;
     const energySeconds = s.energySeconds + elapsed - boostedSeconds;
@@ -1801,6 +1831,7 @@ function catchCoin(){
     hideFlyingCoin();
     accrueProgress();
     s.score += 15;
+    seasonEvent('income',15);
     playTone(670);
     save();
     ui();
@@ -1908,6 +1939,7 @@ function buyMine(i) {
     const item = s.mine[i];
     if (item.lvl >= MAX_MINE_LEVEL || !spendInShop(item.cost)) return;
     item.cost = miningPrice(i, ++item.lvl);
+    seasonEvent('mine');
     save(); ui(); shop();
 }
 function buyChr(i) {
@@ -1917,6 +1949,7 @@ function buyChr(i) {
         item.own = true;
     }
     s.cur = i;
+    if(s.seasonWear?.Скин) seasonRemoveSkin();
     save(); ui(); shop();
 }
 let authMode = 'profile';
@@ -1929,6 +1962,7 @@ function openAuth(mode = 'profile'){
     document.getElementById('auth-title').textContent = { signin: tr('Вход'), signup: tr('Регистрация'), profile: tr('Профиль') }[mode];
     document.getElementById('auth-submit').textContent = { signin: tr('Войти'), signup: tr('Зарегистрироваться'), profile: tr('Создать и войти') }[mode];
     const showSettings = mode === 'profile';
+    document.getElementById('season-profile').hidden = !showSettings || !s.user;
     document.getElementById('nick-field').hidden = showSettings && Boolean(s.user);
     document.getElementById('profile-nickname-field').hidden = document.getElementById('save-nickname').hidden = !showSettings || !s.user;
     document.getElementById('profile-nickname').value = s.nick || '';
@@ -1997,6 +2031,7 @@ function activateProfile(user, nickname) {
     infTime = 0;
     document.getElementById('promo-feedback').textContent = '';
     accrueProgress();
+    if (!existing && (authMode === 'signup'||user.startsWith('google:') && authMode === 'signin')) { s.score = 100; s.tutorial = true; }
     if (nickname !== null) s.nick = nickname;
     save();
     localStorage.setItem('tap_u', user);
@@ -2025,6 +2060,7 @@ function logoutProfile(){
     closeAuth();
 }
 function ui(){
+    window.seasonUI?.();
     const title = document.getElementById('welcome-title');
     const welcome = Boolean(s.user);
     const heading = welcome ? tr('Добро пожаловать,') : 'Tap Happens';
@@ -2061,6 +2097,7 @@ function ui(){
     const profileButton = document.getElementById('abtn');
     profileButton.innerText = s.user ? (s.nick || s.user.split('@')[z0]) : tr('Профиль');
     if(isAdmin()) profileButton.innerText += tr(' · Админ');
+    profileButton.dataset.frame = s.seasonWear?.Рамка || '';
     profileButton.classList.toggle('santa-profile', /^(ARSENIY|АРСЕНИЙ)(?:[_-]\d+)?$/iu.test(s.nick || ''));
 }
 function makeSkinImage(skin) {
@@ -2265,9 +2302,17 @@ panel.querySelectorAll('[data-op]').forEach(button=>button.onclick=()=>runAdmin(
 
 load();
 </script>
-<script src="device.js"></script>
+<dialog id="season-dialog" aria-labelledby="season-title">
+  <header><h2 id="season-title">Новогодний сезон</h2><button aria-label="Закрыть" id="season-close">×</button></header>
+  <div id="season-summary"></div>
+  <nav aria-label="Первый сезон"></nav>
+  <div id="season-content"></div>
+  <div id="season-note" role="status"></div>
+</dialog>
+<script src="season.js?v=1"></script>
+<script src="device.js?v=season"></script>
 <script>restoreSession();</script>
-<script src="winter-intro.js?v=lang1"></script>
+<script src="winter-intro.js?v=season"></script>
 <script src="slots.js?v=lang1"></script>
 <script src="support.js?v=lang1"></script>
 <script src="google-auth.js?v=lang1"></script>

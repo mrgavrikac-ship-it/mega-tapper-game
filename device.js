@@ -72,6 +72,7 @@ async function connectSession(current,fresh=false){
             save();
         }else verifiedNick=null;
         ui();
+        seasonConnect();
     } catch {
         if(identity!==current) return;
         await checkAdmin();

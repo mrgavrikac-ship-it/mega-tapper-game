@@ -1,3 +1,4 @@
+import {seasonDb,seasonRequest} from './season.mjs';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {support} from './tickets.mjs';
 
@@ -41,11 +42,15 @@ export default {
         const path=new URL(request.url).pathname;
         if(request.method==='OPTIONS') return new Response(null,{status:204,headers});
         try {
+            if(path==='/season-health'){
+                await seasonDb(env.TIDB_URL).execute('SELECT revision FROM season_one LIMIT 1');
+                return reply(200,'ready');
+            }
             if(path==='/health'){
                 await env.DB.prepare('SELECT id FROM tickets LIMIT 1').first();
                 return reply(200,'ready');
             }
-            if(request.method!=='POST'||!['/api/tickets','/api/admin','/api/session','/api/logout'].includes(path)) return reply(404);
+            if(request.method!=='POST'||!['/api/season','/api/tickets','/api/admin','/api/session','/api/logout'].includes(path)) return reply(404);
             if(Number(request.headers.get('content-length'))>12000) return reply(413);
             const raw=await request.text();
             if(raw.length>12000) return reply(413);
@@ -71,6 +76,10 @@ export default {
                 emailHash=await resume(env.DB,request,path,subject,binding,reply,data);
                 if(emailHash instanceof Response) return emailHash;
                 if(path==='/api/session') return reply(200,{expires:emailHash.expires,nick:await assignedNick(env,emailHash.email_hash)});
+            }
+            if(path==='/api/season'){
+                if(!sessionAllowed) return reply(403);
+                return reply(200,await seasonRequest(seasonDb(env.TIDB_URL),subject,data));
             }
             if(path!=='/api/admin' && path!=='/api/tickets') return reply(403);
             const admin=!!nick && nick===await assignedNick(env,emailHash);

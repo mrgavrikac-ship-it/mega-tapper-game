@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {advance,seasonRequest} from './season.mjs';
+import {DatabaseSync} from 'node:sqlite';
+const {start,day}=globalThis.seasonData;
+const batch=(d,seq=d+1)=>({action:'activity',device:'00000000-0000-4000-8000-000000000001',
+    seq,day:d,taps:180,coins:5000,level:Math.min(15,d+1),mine:1,games:3,best:5000});
+test('15 дней, все украшения, обе линии, достижения и архив',()=>{
+    let p;
+    const act=(d,action,id)=>{
+        const result=advance(p,typeof action==='object'?action:{action,id},start+d*day+(typeof action==='object'?30000:0));
+        assert.ok(!result.error,JSON.stringify([d,action,id]));
+        p=result.p;
+    };
+    assert.ok(advance(null,{action:'calendar'},start-1).error);
+    for(let d=0;d<15;d++){
+        act(d,'visit');
+        act(d,'calendar');
+        assert.ok(advance(p,{action:'calendar'},start+d*day).error);
+        act(d,batch(d));
+        const taps=p.totals.taps;
+        act(d,batch(d));
+        assert.equal(p.totals.taps,taps);
+        for(let i=0;i<9;i++){
+            if(!advance(p,{action:'task',id:i},start+d*day).error) act(d,'task',i);
+        }
+        if(!p.access&&p.flakes>=1450) act(d,'buy','plus');
+        while(p.decor<Math.min(10,Math.floor(p.xp/100))) act(d,'tree',p.decor+1);
+        if(p.decor===10 && p.access && !p.claimed.pass0){
+            for(let id=0;id<18;id++) act(d,'pass',id);
+        }
+    }
+    assert.equal(p.streak,15);
+    assert.equal(p.week,1);
+    assert.equal(p.access,2);
+    assert.equal(p.decor,10);
+    assert.equal(p.owned.includes('crown'),true);
+    for(let i=0;i<5;i++) act(14,'achievement',i);
+    for(const action of ['calendar','buy','tree','task','achievement','promo','activity']){
+        assert.ok(advance(p,{action,id:'bag'},start+15*day).error);
+    }
+    const total=p.flakes;
+    act(15,'pass',18);
+    assert.equal(p.flakes,total);
+    assert.ok(advance(p,{action:'pass',id:18},start+15*day).error);
+    assert.ok(advance(p,{action:'pass',id:19},start+22*day).error);
+    act(21,'pass',19);
+    assert.equal(p.owned.includes('sun'),true);
+    act(25,'wear','sun');
+    assert.equal(p.wear.Скин,'sun');
+});
+test('проверка условий, промокоды, обрыв серии, подмена награды',()=>{
+    const {p}=advance(null,{action:'sync'},start);
+    for(const [action,id] of [['pass',0],['tree',1],['buy','mega'],['task',1],['achievement',1],['wear','sun'],['promo','__proto__']]){
+        assert.ok(advance(p,{action,id,coins:1e9},start).error,action+' '+id);
+    }
+    assert.ok(advance(p,{...batch(0),taps:100000},start).error);
+    assert.ok(advance(p,batch(0),start).error);
+    assert.ok(advance(p,{...batch(0),day:10},start).error);
+    const first=advance(p,{action:'calendar'},start).p;
+    assert.equal(advance(first,{action:'calendar'},start+2*day).p.streak,1);
+    const mega=advance(p,{action:'promo',id:'MEGASNOW2027'},start).p;
+    assert.equal(mega.access,1);
+    assert.equal(advance(mega,{action:'promo',id:'SNOWPLUS2027'},start).p.access,2);
+});
+test('параллельные запросы, повторная загрузка и изоляция аккаунтов',async()=>{
+    const db=new DatabaseSync(':memory:');
+    db.exec('CREATE TABLE season_one(subject TEXT PRIMARY KEY, revision INTEGER, progress TEXT)');
+    const adapter={async execute(sql,args){
+        const stmt=db.prepare(sql.replace('INSERT IGNORE','INSERT OR IGNORE'));
+        return sql.startsWith('SELECT')?{rows:stmt.all(...args)}:{rowsAffected:stmt.run(...args).changes};
+    }};
+    const call=(subject,action)=>seasonRequest(adapter,subject,{action},start);
+    const results=await Promise.all([call('a','calendar'),call('a','calendar')]);
+    assert.equal(results.filter(x=>x.reward).length,1);
+    assert.equal((await call('a','sync')).p.grants.coins,300);
+    assert.equal((await call('b','sync')).p.grants.coins,0);
+    db.close();
+});

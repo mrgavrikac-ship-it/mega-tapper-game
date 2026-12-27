@@ -1,3 +1,4 @@
+import {seasonDb,seasonRequest} from './season.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -37,7 +38,7 @@ export const server=createServer(async (req,res) => {
             return res.end(data);
         } catch { return reply(404); }
     }
-    if (!['/api/admin','/api/tickets'].includes(path) || req.method!=='POST') return reply(404);
+    if (!['/api/season','/api/admin','/api/tickets'].includes(path) || req.method!=='POST') return reply(404);
     try {
         let body='';
         for await (const chunk of req) {
@@ -56,6 +57,7 @@ export const server=createServer(async (req,res) => {
         const p=ticket.getPayload();
         if (!p.sub || p.sub!==subject || p.email_verified!==true) return reply(403);
         const admin=Boolean(emails.get(nick) && emails.get(nick)===p.email?.toLowerCase());
+        if(path==='/api/season') return reply(200,await seasonRequest(seasonDb(process.env.TIDB_URL),subject,request));
         if(path==='/api/tickets') return reply(...await transaction(db=>support(db,request,admin)));
         if (!actions.has(action) || !admin) return reply(403);
         if(action==='legacy'){

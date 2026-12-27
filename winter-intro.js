@@ -317,6 +317,7 @@
     for (const gift of gifts) {
         gift.addEventListener('click', event => {
             event.preventDefault();
+            if (seasonOrnament(gift)) return;
             if (selectedGift === gift) {
                 closeGift();
                 return;
@@ -366,7 +367,7 @@
         intro.dataset.screen = onTree ? 'tree' : 'lobby';
         intro.setAttribute('aria-label', onTree ? tr('Новогодняя ёлка') : tr('Лобби Tap Happens'));
         tree.inert = !onTree;
-        if (onTree) resize();
+        if (onTree) { resize(); seasonVisit(); }
         scrollTo(0, 0);
         schedule();
         if (focus) {

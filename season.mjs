@@ -1,0 +1,155 @@
+import './season-data.js';
+import {connect} from '@tidbcloud/serverless';
+import {sha} from './sessions.mjs';
+
+const {start,day,tasks,pass,items}=globalThis.seasonData;
+const empty=()=>({taps:0,coins:0,games:0,mine:0,level:0,daily:0,login:0});
+function fresh(){
+    return {day:-1,week:-1,today:empty(),weekly:empty(),streak:0,claimed:{},owned:[],wear:{},
+        xp:0,flakes:0,earned:0,access:0,decor:0,completed:0,visited:false,
+        totals:empty(),best:0,grants:{coins:0,bags:0,boost:0},until:0,devices:{},history:[]};
+}
+function grant(p,reward,now){
+    for(const key of ['coins','bags','boost']) p.grants[key]+=reward[key]||0;
+    if(reward.boost) p.until=Math.max(now,p.until)+300000;
+    if(reward.item && !p.owned.includes(reward.item)) p.owned.push(reward.item);
+    p.earned+=reward.flakes||0;
+    p.flakes+=reward.flakes||0;
+}
+function count(p,key,value){
+    for(const scope of [p.today,p.weekly,p.totals]) scope[key]+=value;
+}
+function activity(p,data,now){
+    const {device,seq}=data;
+    if(typeof device!=='string'||!/^[a-f0-9-]{36}$/.test(device)||!Number.isSafeInteger(seq)||seq<1) return false;
+    const prev=p.devices[device];
+    if(prev && prev.seq>=seq) return true;
+    if(!prev && Object.keys(p.devices).length>=64) return false;
+    const seconds=Math.max(1,Math.min(86400,(now-(prev?.time??p.firstSeen))/1000));
+    const age=(now-p.firstSeen)/1000;
+    const {taps,coins,games,mine,level,best}=data;
+    if(![taps,coins,games,mine,level,best].every(n=>Number.isSafeInteger(n)&&n>=0)) return false;
+    if(p.today.taps+taps>Math.ceil(age*20)+20 || p.today.games+games>Math.ceil(age/2)+1 ||
+        taps>Math.ceil(seconds*20)+100 || games>Math.ceil(seconds/2)+3 || mine>45 || level>15 ||
+        coins>Math.ceil(seconds*1000)+taps*30000+10000 || (mine && !level)) return false;
+    p.devices[device]={seq,time:now};
+    for(const key of ['taps','coins','games','mine']) count(p,key,data[key]);
+    for(const scope of [p.today,p.weekly,p.totals]) scope.level=Math.max(scope.level,level);
+    p.best=Math.max(p.best,best);
+    const wins=Math.floor(p.today.games/3)-Math.floor((p.today.games-games)/3);
+    if(wins) grant(p,{flakes:Math.min(wins,Math.max(0,5-Math.floor((p.today.games-games)/3)))*5},now);
+    return true;
+}
+export function advance(p,request,now){
+    p=structuredClone(p||fresh());
+    const d=Math.floor((now-start)/day);
+    const active=d>=0&&d<15;
+    const {action='sync',id}=request;
+    let message='',reward;
+    const reject=()=>({p,error:'Условия ещё не выполнены или награда уже получена.'});
+    if(active && d!==p.day){
+        p.day=d;
+        p.firstSeen=now;
+        p.today=empty();
+        p.today.login=1;
+        if(p.week!==Math.min(1,Math.floor(d/7))){
+            p.week=Math.min(1,Math.floor(d/7));
+            p.weekly=empty();
+        }
+        p.weekly.login++;
+        p.totals.login++;
+    }
+    if(action==='wear'){
+        if(!p.owned.includes(id)) return reject();
+        const type=items[id][1];
+        p.wear[type]=p.wear[type]===id?null:id;
+        return {p};
+    }
+    if(action==='sync'||action==='visit'){
+        if(active && !p.imported){
+            p.imported=true;
+            if(request.promo==='SNOWPLUS2027') p.access=2;
+            else if(request.promo==='MEGASNOW2027') p.access=1;
+        }
+        if(active && action==='visit') p.visited=true;
+        return {p};
+    }
+    if(!active && !(action==='pass' && d>=15 && d<22)) return reject();
+    if(action==='activity') return request.day===d && activity(p,request,now)?{p}:reject();
+    if(action==='promo'){
+        const tier={MEGASNOW2027:1,SNOWPLUS2027:2}[id];
+        if(typeof id!=='string'||!Number.isInteger(tier)||tier<=p.access) return reject();
+        p.access=tier;
+        return {p,message:items[tier===1?'mega':'plus'][0]+' открыт!'};
+    }
+    if(action==='buy'){
+        if(typeof id!=='string'||!Object.hasOwn(items,id)) return reject();
+        const price=items[id][3];
+        const tier=id==='mega'?1:id==='plus'?2:0;
+        if(!price||p.flakes<price||p.owned.includes(id)||(tier&&tier<=p.access)) return reject();
+        p.flakes-=price;
+        if(tier) p.access=tier;
+        reward=id==='bag'?{bags:1}:tier?{}:{item:id};
+    }else if(action==='calendar'){
+        if(p.claimed['gift'+d]) return reject();
+        p.streak=p.claimed['gift'+(d-1)]?p.streak+1:1;
+        p.claimed['gift'+d]=true;
+        reward=p.streak%5===0?{coins:3000,flakes:60,bags:1}:p.streak%3===0?{boost:1,flakes:15}:{coins:300,flakes:10};
+        p.xp+=20;
+    }else if(action==='task'){
+        if(!Number.isInteger(id)||!tasks[id]) return reject();
+        const daily=id<5;
+        const key=(daily?'d'+d:'w'+p.week)+'-'+id;
+        const [,metric,goal,flakes]=tasks[id];
+        if(p.claimed[key]||(daily?p.today:p.weekly)[metric]<goal) return reject();
+        p.claimed[key]=true;
+        p.completed++;
+        if(daily) count(p,'daily',1);
+        p.xp+=daily?20:50;
+        reward={flakes,coins:daily?250:1500};
+    }else if(action==='tree'){
+        if(id!==p.decor+1||id>10||id>Math.floor(p.xp/100)) return reject();
+        p.decor++;
+        reward={coins:id*200,flakes:p.access*15};
+        if(id===10) Object.assign(reward,{bags:2,item:'crown'});
+    }else if(action==='pass'){
+        if(!Number.isInteger(id)||id<0||id>=20||p.claimed['pass'+id]||
+            Math.floor(id/2)>=Math.floor(p.xp/100)||(id%2&&!p.access)) return reject();
+        p.claimed['pass'+id]=true;
+        reward={...pass[Math.floor(id/2)][id%2]};
+        if(!active){
+            delete reward.flakes;
+            message='Получено из первого сезона. ';
+        }
+    }else if(action==='achievement'){
+        const available=[p.visited,p.decor===10,p.earned>=500,p.owned.length>=6,p.completed>=30];
+        if(!Number.isInteger(id)||!available[id]||p.claimed['award'+id]) return reject();
+        p.claimed['award'+id]=true;
+        reward={flakes:50,coins:1000};
+    }else return reject();
+    grant(p,reward,now);
+    p.history.push({action,id:action==='calendar'?d:id,day:d,reward});
+    return {p,message,reward};
+}
+
+export async function seasonRequest(db,subject,request,now=Date.now()){
+    const key=await sha('season-one:'+subject);
+    for(let attempt=0;attempt<6;attempt++){
+        const {rows}=await db.execute('SELECT revision, progress FROM season_one WHERE subject=?',[key]);
+        const row=rows[0];
+        const old=typeof row?.progress==='string'?JSON.parse(row.progress):row?.progress;
+        const {p,error,reward,message}=advance(old,request,now);
+        if(error||JSON.stringify(old)===JSON.stringify(p)) return {p,error,now};
+        const value=JSON.stringify(p);
+        const result=row
+            ?await db.execute('UPDATE season_one SET progress=?, revision=revision+1 WHERE subject=? AND revision=?',[value,key,row.revision])
+            :await db.execute('INSERT IGNORE INTO season_one (subject,revision,progress) VALUES (?,1,?)',[key,value]);
+        if(result.rowsAffected===1) return {p,reward,message,now};
+    }
+    throw Error('Concurrent season update');
+}
+
+export function seasonDb(url){
+    if(!url) throw Error('Missing season database');
+    return connect({url,fullResult:true});
+}
