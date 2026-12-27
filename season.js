@@ -302,6 +302,11 @@
             make('p','С 30 декабря выполняйте задания, украшайте ёлку и собирайте снежинки. Вход через Google сохраняет сезон на сервере.');
             button('Играть',()=>dialog.close());
         }else if(page==='profile' && (!p||today()<0)) profile(null);
+        else if(today()<0 && page==='tasks'){
+            const banner=make('div','',content,'season-preview');
+            make('h3','Доступно с '+dateLabel(0)+', 00:00 МСК',banner);
+            make('p','Каждый день в полночь по Москве появятся новые задания.',banner);
+        }
         else if(today()<0){
             const banner=make('div','',content,'season-preview');
             const img=make('img','',banner);
@@ -325,6 +330,7 @@
     }
     function open(target){
         page=target;
+        document.getElementById('season-title').textContent=target==='tasks'?'Ежедневные квесты':'Новогодний сезон';
         preview=null;
         note.textContent='';
         content.scrollTop=0;
@@ -362,7 +368,7 @@
         const label=showAdvent?'К украшениям':'Декабрьские подарки';
         if(switchAdvent.textContent!==label) switchAdvent.textContent=label;
         const enabled=today()>=0&&!testingNewYear()&&!showAdvent;
-        if(dialog.open && today()>=0 && content.querySelector('.season-preview')) open('calendar');
+        if(dialog.open && today()>=0 && content.querySelector('.season-preview')) open(page==='tasks'?'tasks':'calendar');
         window.lostUI?.();
         const treeButton=document.querySelector('.season-tree');
         treeButton.hidden=!enabled||location.hash!=='#tree-scene';

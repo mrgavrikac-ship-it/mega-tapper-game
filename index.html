@@ -413,6 +413,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
         <div class="stat"><span class="stat-label">Доход в секунду</span><strong class="stat-value">+<span id="p-val">0</span></strong></div>
         <button class="sbtn" onclick="openShop()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 11h11l3-8H6M9 20h.01M18 20h.01"/></svg>Магазин</button>
         <button class="gbtn games-link" id="open-games" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10c3 0 4 3 5 6s-1 5-3 4l-3-3H8l-3 3c-2 1-4-1-3-4s2-6 5-6Zm0 2v4m-2-2h4m8 0h.01m3 1h.01"/></svg>Игры</button>
+        <button class="gbtn daily-quests" data-season="tasks" style="width:100%;max-width:none;margin-top:10px">Ежедневные квесты</button>
         <button class="gbtn lost-portal" hidden>Портал</button>
         <button class="gbtn season-entry" data-season="calendar">Новогодний сезон</button>
         <a class="event-link" href="#tree-scene"><svg aria-hidden="true" viewBox="0 0 20 22"><path d="M10 1 4 9h3l-5 6h5l-2 3h10l-2-3h5l-5-6h3zM9 18h2v3H9z" fill="currentColor"/></svg>Новогодняя ёлка</a>
@@ -2350,7 +2351,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=4"></script>
+<script src="season.js?v=5"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>
