@@ -98,6 +98,15 @@ export function advance(p,request,now,admin=false){
         p.weekly.login++;
         p.totals.login++;
     }
+    if(action==='adminTree'){
+        const testDay=request.testDay;
+        if(!admin || lost || d>=seasonData.duration || !Number.isInteger(testDay) ||
+            testDay<0 || testDay>=seasonData.duration || id!==(p.testDecor||0)+1 ||
+            id>Math.min(10,testDay+1)) return reject();
+        p.testDecor=id;
+        p.flakes+=15;
+        return {p,reward:{flakes:15}};
+    }
     if(action==='adminFlakes'){
         if(!admin || lost || d>=seasonData.duration || !Number.isSafeInteger(id) || id<1 || id>1000000 ||
             request.sequence!==(p.adminSequence||0)+1 || !Number.isSafeInteger(p.flakes+id)) return reject();

@@ -120,3 +120,18 @@ test('Снежинки администратора: права, повтор и
     assert.ok(advance(p,{...req,sequence:2},lostData.start,true).error);
     assert.equal(advance(p,{...req,sequence:2},start,true).p.flakes,2000);
 });
+
+test('Админская ёлка до старта: 10 уникальных украшений',()=>{
+    let p;
+    const request={action:'adminTree',id:1,testDay:9};
+    assert.ok(advance(null,request,start-1).error);
+    for(let id=1;id<=10;id++){
+        const req={...request,id};
+        if(id>1) assert.ok(advance(p,{...req,testDay:0},start-1,true).error);
+        p=advance(p,req,start-1,true).p;
+        assert.ok(advance(p,req,start-1,true).error);
+    }
+    assert.equal(p.flakes,150);
+    assert.equal(p.decor,0);
+    assert.equal(p.testDecor,10);
+});

@@ -314,7 +314,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 #admin-flakes{display:grid;gap:6px}
 #admin-flakes input{width:100%;box-sizing:border-box}
 #admin-flakes output{color:#a0f5e4;font-size:14px}
-#admin-flakes button,#admin-panel [data-op],#admin-panel input{background:#214363;color:white;border:1px solid #55809c;padding:10px;border-radius:12px;margin:4px 0;cursor:pointer;color-scheme:dark}
+#admin-decorate,#admin-flakes button,#admin-panel [data-op],#admin-panel input{background:#214363;color:white;border:1px solid #55809c;padding:10px;border-radius:12px;margin:4px 0;cursor:pointer;color-scheme:dark}
 #admin-panel [data-op]:hover{background:#306187}
 #admin-panel [data-op=reset],#admin-panel [data-op=zero]{color:#ffbebe}
 #admin-panel p{font-size:14px;color:#9de6da}
@@ -2231,7 +2231,9 @@ const panel = document.createElement('dialog');
 panel.id='admin-panel';
 panel.innerHTML=`<form method="dialog"><button class="close" style="float:right" aria-label="Закрыть">×</button></form>
 <h2>Админ · Зима 2027</h2>
-<label>Дата событий · 12:00 МСК <input type="date" min="2026-12-15" max="2027-01-03"></label>
+<label>Дата событий · 12:00 МСК <input type="date" min="2026-12-15" max="2027-01-16"></label>
+<button id="admin-decorate">Украсить ёлку</button>
+<small>30 декабря — 16 января. По одному украшению в день, с 8 января доступны все 10. За каждое впервые +15 ❄ на баланс. Прогресс тестовой ёлки отдельный.</small>
 <button data-op="date">Настоящая дата</button>
 <button data-op="mega">Открыть Mega Snow Pass</button>
 <button data-op="plus">Открыть Mega Snow Pass Plus</button>
@@ -2330,7 +2332,7 @@ async function adminAction(action,date){
     syncCooldowns();
     switch(action){
         case 'date':
-            if(date && (!dateField.validity.valid || date<dateField.min || date>dateField.max)) throw Error(tr('Выбери день с 15 декабря по 3 января.'));
+            if(date && (!dateField.validity.valid || date<dateField.min || date>dateField.max)) throw Error(tr('Выбери день с 15 декабря по 16 января.'));
             previewGifts={};
             dateField.value=date || '';
             simulatedOffset=date ? Date.parse(date+'T12:00:00+03:00')-Date.now() : null;
@@ -2373,7 +2375,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=6"></script>
+<script src="season.js?v=7"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>
