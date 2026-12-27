@@ -1770,6 +1770,7 @@ function tap(e){
     el.style.left = (x - 15) + 'px'; el.style.top = (y - 20) + 'px';
     document.body.appendChild(el); setTimeout(function(){el.remove();}, 800);
 }
+const ENERGY_REGEN_SECONDS = 15;
 function accrueProgress(now = Date.now()) {
     const saved = readProgress(progressKey(s.user));
     if (saved?.lastFarmAt > s.lastFarmAt) {
@@ -1792,8 +1793,8 @@ function accrueProgress(now = Date.now()) {
     const boostedSeconds = Math.min(infTime, elapsed);
     infTime -= boostedSeconds;
     const energySeconds = s.energySeconds + elapsed - boostedSeconds;
-    if (s.energy < s.maxE) s.energy = Math.min(s.maxE, s.energy + Math.floor(energySeconds / 10));
-    s.energySeconds = energySeconds % 10;
+    if (s.energy < s.maxE) s.energy = Math.min(s.maxE, s.energy + Math.floor(energySeconds / ENERGY_REGEN_SECONDS));
+    s.energySeconds = energySeconds % ENERGY_REGEN_SECONDS;
 }
 
 function updateProgress() {
