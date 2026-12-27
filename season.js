@@ -144,6 +144,32 @@
     window.seasonVisit=()=>{
         if(active()&&signed()) request('visit');
     };
+    const grantForm=document.getElementById('admin-flakes');
+    const grantButton=grantForm.querySelector('button');
+    const grantStatus=grantForm.querySelector('output');
+    const grantTotal=document.getElementById('admin-flakes-total');
+    panel.addEventListener('toggle',()=>{
+        if(!panel.open||!isAdmin()) return;
+        grantButton.disabled=lost();
+        grantStatus.textContent=lost()?'Сезон завершён':'';
+        if(!lost()) request('sync').then(result=>{
+            if(result.error) grantStatus.textContent=result.error;
+        });
+    });
+    grantForm.onsubmit=async event=>{
+        event.preventDefault();
+        if(!isAdmin()||lost()||grantButton.disabled) return;
+        grantButton.disabled=true;
+        grantStatus.textContent='Начисляем…';
+        try {
+            const id=grantForm.querySelector('input').valueAsNumber;
+            const sequence=(state()?.adminSequence||0)+1;
+            const result=await request({action:'adminFlakes',nick:s.nick,id,sequence});
+            grantStatus.textContent=result.error||result.message;
+        } finally {
+            grantButton.disabled=lost();
+        }
+    };
     window.seasonPromo=async code=>{
         const result=await request('promo',code);
         return result.message||result.error||'Пропуск открыт';
@@ -369,6 +395,7 @@
         if(switchAdvent.textContent!==label) switchAdvent.textContent=label;
         const enabled=today()>=0&&!testingNewYear()&&!showAdvent;
         if(dialog.open && today()>=0 && content.querySelector('.season-preview')) open(page==='tasks'?'tasks':'calendar');
+        if(isAdmin()) grantTotal.textContent=fmt(p?.flakes||0)+' ❄';
         window.lostUI?.();
         const treeButton=document.querySelector('.season-tree');
         treeButton.hidden=!enabled||location.hash!=='#tree-scene';

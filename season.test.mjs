@@ -108,3 +108,15 @@ test('LOST WORLD: граница сезона, покупки, сундуки и
     assert.ok(p.owned.includes('relic'));
     assert.ok(advance(p,{season:2,action:'calendar'},t+10*day).error);
 });
+
+test('Снежинки администратора: права, повтор и завершение сезона',()=>{
+    const req={action:'adminFlakes',id:1000,sequence:1};
+    assert.ok(advance(null,{...req,admin:true},start).error);
+    for(const id of [0,-5,1.1,1000001]) assert.ok(advance(null,{...req,id},start,true).error);
+    const {p}=advance(null,req,start-1,true);
+    assert.equal(p.flakes,1000);
+    assert.equal(p.earned,0);
+    assert.ok(advance(p,req,start,true).error);
+    assert.ok(advance(p,{...req,sequence:2},lostData.start,true).error);
+    assert.equal(advance(p,{...req,sequence:2},start,true).p.flakes,2000);
+});

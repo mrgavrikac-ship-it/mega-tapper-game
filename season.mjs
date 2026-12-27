@@ -76,7 +76,7 @@ function lostAction(p,action,id,now){
         return {coins:500+rolls[0]*5,flakes:5+rolls[1]%16,boost:rolls[2]%2,bonus:100+rolls[3]*2};
     }
 }
-export function advance(p,request,now){
+export function advance(p,request,now,admin=false){
     p=structuredClone(p||fresh());
     const lost=request.season===2;
     const d=Math.floor((now-(lost?lostData.start:start))/day);
@@ -97,6 +97,13 @@ export function advance(p,request,now){
         }
         p.weekly.login++;
         p.totals.login++;
+    }
+    if(action==='adminFlakes'){
+        if(!admin || lost || d>=seasonData.duration || !Number.isSafeInteger(id) || id<1 || id>1000000 ||
+            request.sequence!==(p.adminSequence||0)+1 || !Number.isSafeInteger(p.flakes+id)) return reject();
+        p.flakes+=id;
+        p.adminSequence=request.sequence;
+        return {p,message:'Начислено '+id+' ❄'};
     }
     if(action==='wear'){
         if(!p.owned.includes(id)) return reject();
@@ -176,13 +183,13 @@ export function advance(p,request,now){
     return {p,message,reward};
 }
 
-export async function seasonRequest(db,subject,request,now=Date.now()){
+export async function seasonRequest(db,subject,request,now=Date.now(),admin=false){
     const key=await sha((request.season===2?'season-two:':'season-one:')+subject);
     for(let attempt=0;attempt<6;attempt++){
         const {rows}=await db.execute('SELECT revision, progress FROM season_one WHERE subject=?',[key]);
         const row=rows[0];
         const old=typeof row?.progress==='string'?JSON.parse(row.progress):row?.progress;
-        const {p,error,reward,message}=advance(old,request,now);
+        const {p,error,reward,message}=advance(old,request,now,admin);
         if(error||JSON.stringify(old)===JSON.stringify(p)) return {p,error,now};
         const value=JSON.stringify(p);
         const result=row

@@ -79,7 +79,9 @@ export default {
             }
             if(path==='/api/season'){
                 if(!sessionAllowed) return reply(403);
-                return reply(200,await seasonRequest(seasonDb(env.TIDB_URL),subject,data));
+                const grant=action==='adminFlakes';
+                if(grant && (!nick || nick!==await assignedNick(env,emailHash))) return reply(403);
+                return reply(200,await seasonRequest(seasonDb(env.TIDB_URL),subject,data,Date.now(),grant));
             }
             if(path!=='/api/admin' && path!=='/api/tickets') return reply(403);
             const admin=!!nick && nick===await assignedNick(env,emailHash);

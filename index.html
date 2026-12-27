@@ -311,7 +311,10 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 #admin-panel{width:min(390px,92vw);max-height:85dvh;background:#11273c;color:#fff;border:1px solid #60819b;border-radius:22px;padding:20px;overflow:auto}
 #admin-panel::backdrop{background:#031423bf}
 #admin-panel h2,#admin-panel h3{color:#ffe29b;margin:12px 0}
-#admin-panel [data-op],#admin-panel input{background:#214363;color:white;border:1px solid #55809c;padding:10px;border-radius:12px;margin:4px 0;cursor:pointer;color-scheme:dark}
+#admin-flakes{display:grid;gap:6px}
+#admin-flakes input{width:100%;box-sizing:border-box}
+#admin-flakes output{color:#a0f5e4;font-size:14px}
+#admin-flakes button,#admin-panel [data-op],#admin-panel input{background:#214363;color:white;border:1px solid #55809c;padding:10px;border-radius:12px;margin:4px 0;cursor:pointer;color-scheme:dark}
 #admin-panel [data-op]:hover{background:#306187}
 #admin-panel [data-op=reset],#admin-panel [data-op=zero]{color:#ffbebe}
 #admin-panel p{font-size:14px;color:#9de6da}
@@ -2236,6 +2239,12 @@ panel.innerHTML=`<form method="dialog"><button class="close" style="float:right"
 <h3>Мешки Санты</h3>
 <button data-op="bag">Выдать +1 и открыть</button>
 <button data-op="demo">Пробное открытие без наград</button>
+<h3>Снежинки · <span id="admin-flakes-total">0 ❄</span></h3>
+<form id="admin-flakes">
+<label>Количество <input type="number" inputmode="numeric" required min="1" max="1000000" step="1" value="1000"></label>
+<button type="submit">Начислить себе</button>
+<output role="status"></output>
+</form>
 <h3>Баланс и игры</h3>
 <button data-op="small">+10 000 $</button>
 <button data-op="big">+100 000 $</button>
@@ -2364,7 +2373,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=5"></script>
+<script src="season.js?v=6"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>
