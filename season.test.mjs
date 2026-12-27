@@ -24,7 +24,7 @@ test('18 дней, все украшения, обе линии, достиже�
         for(let i=0;i<9;i++){
             if(!advance(p,{action:'task',id:i},start+d*day).error) act(d,'task',i);
         }
-        if(!p.access&&p.flakes>=1450) act(d,'buy','plus');
+        if(!p.access&&p.flakes>=145) act(d,'buy','plus');
         while(p.decor<Math.min(10,Math.floor(p.xp/100))) act(d,'tree',p.decor+1);
         if(p.decor===10 && p.access && !p.claimed.pass0){
             for(let id=0;id<18;id++) act(d,'pass',id);
@@ -134,4 +134,17 @@ test('Админская ёлка до старта: 10 уникальных у�
     assert.equal(p.flakes,150);
     assert.equal(p.decor,0);
     assert.equal(p.testDecor,10);
+});
+
+test('Mega и Plus: цена, сохранение и защита от повторного списания',()=>{
+    const now=start-1000;
+    let p=advance(null,{action:'adminFlakes',sequence:1,id:245},now,true).p;
+    for(const [id,balance] of [['mega',145],['plus',0]]){
+        const request={action:'buy',id};
+        p=advance(p,request,now).p;
+        assert.equal(p.flakes,balance);
+        assert.ok(advance(p,request,now).error);
+    }
+    assert.equal(advance(p,{action:'sync',promo:'MEGASNOW2027'},start).p.access,2);
+    assert.ok(advance(null,{action:'buy',id:'plus'},start).error);
 });

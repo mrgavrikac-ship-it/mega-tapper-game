@@ -35,7 +35,15 @@
 .season-wallet{color:#a6eaff;font-size:14px;background:none;border:0;padding:3px 10px}
 .season-wallet[hidden],.shop-wallet>.season-wallet[hidden],.season-tree[hidden]{display:none}
 .season-tree{position:absolute;z-index:8;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#17354c;border:1px solid #b3dbff66;border-radius:22px;white-space:nowrap}
-.season-enabled .tree-passes{display:none}
+.season-enabled #tree-pass-name{visibility:hidden}
+#pass-purchase:not([hidden]){position:absolute;z-index:9;right:4vw;bottom:14%;display:grid;justify-items:center;gap:6px}
+#pass-purchase button{padding:14px 22px;border:1px solid #fcffffa3;background:linear-gradient(125deg,#c6ffe8,#89dff8);color:#0a2637;font-weight:700;border-radius:18px;box-shadow:0 6px 25px #05192266}
+#pass-purchase small{color:#d9f7ff;text-shadow:0 1px 4px #001523}
+@media(max-width:850px){
+  #pass-purchase:not([hidden]){right:50%;transform:translateX(50%);bottom:60px;white-space:nowrap}
+  #pass-purchase button{padding:10px 15px;font-size:13px}
+  .intro-scene:has(.intro-tree.focusing) #pass-purchase:not([hidden]){display:none}
+}
 .season-enabled .tree-gift[data-status=locked]{filter:grayscale(1);opacity:.6}
 .season-enabled .tree-gift[data-status=ready]{filter:drop-shadow(0 0 8px #ffe18a)}
 .season-enabled .tree-gift[data-status=open]{filter:drop-shadow(0 0 7px #44dbff);color:#fff}

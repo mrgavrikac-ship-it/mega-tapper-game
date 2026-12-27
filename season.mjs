@@ -124,12 +124,13 @@ export function advance(p,request,now,admin=false){
         if(!lost && active && !p.imported){
             p.imported=true;
             if(request.promo==='SNOWPLUS2027') p.access=2;
-            else if(request.promo==='MEGASNOW2027') p.access=1;
+            else if(request.promo==='MEGASNOW2027') p.access=Math.max(p.access,1);
         }
         if(active && action==='visit') p.visited=true;
         return {p};
     }
-    if(!active && !(action==='pass' && d>=seasonData.duration && d<seasonData.duration+7)) return reject();
+    const earlyPass=!lost && d<0 && action==='buy' && (id==='mega'||id==='plus');
+    if(!active && !earlyPass && !(action==='pass' && d>=seasonData.duration && d<seasonData.duration+7)) return reject();
     if(action==='activity') return request.day===d && activity(p,request,now)?{p}:reject();
     if(lost && action!=='task'){
         reward=lostAction(p,action,id,now);

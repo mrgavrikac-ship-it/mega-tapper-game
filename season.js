@@ -414,6 +414,37 @@
     dialog.onclose=()=>{
         if(page==='tutorial'){s.tutorial=false;save()}
     };
+    const purchase=document.getElementById('pass-purchase');
+    const buy=purchase.querySelector('button');
+    const detail=purchase.querySelector('small');
+    const passId=()=>adventTrack===1?'mega':'plus';
+    let previousTrack=-1;
+    window.refreshPassPurchase=()=>{
+        if(previousTrack!==adventTrack){
+            previousTrack=adventTrack;
+            detail.textContent='';
+        }
+        purchase.hidden=location.hash!=='#tree-scene'||lost()||adventTrack===0||s.winterAccess>=adventTrack;
+        if(purchase.hidden) return;
+        const label='Купить за '+items[passId()][3]+' снежинок';
+        if(buy.textContent!==label) buy.textContent=label;
+        if(!detail.textContent) detail.textContent=items[passId()][0];
+    };
+    buy.onclick=async()=>{
+        if(!signed()){openAuth('signin');return}
+        const id=passId();
+        buy.disabled=true;
+        try {
+            const sync=await request('sync');
+            if(sync.error){detail.textContent=sync.error;return}
+            if(purchase.hidden||passId()!==id) return;
+            const missing=items[id][3]-state().flakes;
+            if(missing>0){detail.textContent='Не хватает '+missing+' ❄';return}
+            const result=await request('buy',id);
+            if(result.error) detail.textContent=result.error;
+            else playTone(720);
+        } finally {buy.disabled=false}
+    };
     window.seasonUI=()=>{
         const p=state();
         if(owner!==s.user){
@@ -428,11 +459,12 @@
         const enabled=testTree() || today()>=0&&!testingNewYear()&&!showAdvent;
         if(dialog.open && today()>=0 && content.querySelector('.season-preview')) open(page==='tasks'?'tasks':'calendar');
         if(isAdmin()) grantTotal.textContent=fmt(p?.flakes||0)+' ❄';
+        refreshPassPurchase();
         window.lostUI?.();
         const treeButton=document.querySelector('.season-tree');
         treeButton.hidden=!enabled||location.hash!=='#tree-scene';
         const count=decorated(p);
-        const title=(testTree()?'Тест · '+dateLabel(testDay())+' · '+(p?.flakes||0)+' ❄':'Snow Pass')+' · '+count+'/10';
+        const title=(testTree()?'Тест · '+dateLabel(testDay())+' · '+(p?.flakes||0)+' ❄':winterTracks[adventTrack].name)+' · '+count+'/10';
         if(treeButton.textContent!==title) treeButton.textContent=title;
         tree.classList.toggle('season-enabled',enabled);
         for(const gift of gifts){
