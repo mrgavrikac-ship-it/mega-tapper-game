@@ -311,6 +311,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 #admin-panel{width:min(390px,92vw);max-height:85dvh;background:#11273c;color:#fff;border:1px solid #60819b;border-radius:22px;padding:20px;overflow:auto}
 #admin-panel::backdrop{background:#031423bf}
 #admin-panel h2,#admin-panel h3{color:#ffe29b;margin:12px 0}
+.shop-item:has(img[src="skins/nutcracker.svg"]) .buy:disabled{max-width:42%;white-space:normal;overflow-wrap:anywhere}
 #admin-flakes{display:grid;gap:6px}
 #admin-flakes input{width:100%;box-sizing:border-box}
 #admin-flakes output{color:#a0f5e4;font-size:14px}
@@ -575,7 +576,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 <link rel="stylesheet" href="season.css?v=5">
 <script src="lost-data.js?v=1"></script>
 <script src="season-data.js?v=4"></script>
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=3"></script>
 <script>
 var SECRET_CODE = "ARS2027PROMO";
 var z0 = 0, z1 = 1, z2 = 2;
@@ -2213,7 +2214,7 @@ function shop(){
             name: tr(skin.n),
             detail: relic ? tr('Реликтовый · +80 за тап · +20 в секунду') : tr(skin.r) + ' · +' + skin.b + tr(' к тапу'),
             image: makeSkinImage(skin),
-            label: equipped ? tr('Выбрано') : skin.own ? tr('Выбрать') : locked ? (relic ? tr('Мешок Санты · 0,001%') : 'Snow Pass Plus') : undefined,
+            label: equipped ? tr('Выбрано') : skin.own ? tr('Выбрать') : locked ? (relic ? tr('МОЖЕТ ВЫПАСТЬ ИЗ МЕШКА САНТЫ') : 'Snow Pass Plus') : undefined,
             price: skin.own || locked ? undefined : currentPrice(skin.c),
             disabled: equipped || locked || (!skin.own && s.score < currentPrice(skin.c)),
             activate: () => buyChr(index)

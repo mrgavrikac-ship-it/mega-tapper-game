@@ -232,7 +232,7 @@ const translations = {
     "Щелкунчик": ["Nutcracker","Fındıkkıran"],
     "Реликтовый · +80 за тап · +20 в секунду": ["Relic · +80 per tap · +20 per second","Yadigâr · Dokunuş başına +80 · Saniyede +20"],
     "Щелкунчик · Реликтовый · +80 за тап · +20 в секунду": ["Nutcracker · Relic · +80 per tap · +20 per second","Fındıkkıran · Yadigâr · Dokunuş başına +80 · Saniyede +20"],
-    "Мешок Санты · 0,001%": ["Santa sack · 0.001%","Noel Baba çuvalı · %0,001"],
+    "МОЖЕТ ВЫПАСТЬ ИЗ МЕШКА САНТЫ": ["MAY DROP FROM SANTA’S SACK","NOEL BABA’NIN ÇUVALINDAN ÇIKABİLİR"],
     "Скин уже получен.": ["Skin already unlocked.","Bu görünüm zaten açık."],
     "Новогодние скины": ["Holiday skins","Yılbaşı görünümleri"],
     "к тапу": ["per tap","her dokunuşta"],
