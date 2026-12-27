@@ -15,7 +15,7 @@ test('18 дней, все украшения, обе линии, достиже�
     assert.ok(advance(null,{action:'calendar'},start-1).error);
     for(let d=0;d<18;d++){
         act(d,'visit');
-        act(d,'calendar');
+        if(d>=3) act(d,'calendar');
         assert.ok(advance(p,{action:'calendar'},start+d*day).error);
         act(d,batch(d));
         const taps=p.totals.taps;
@@ -25,12 +25,12 @@ test('18 дней, все украшения, обе линии, достиже�
             if(!advance(p,{action:'task',id:i},start+d*day).error) act(d,'task',i);
         }
         if(!p.access&&p.flakes>=145) act(d,'buy','plus');
-        while(p.decor<Math.min(10,Math.floor(p.xp/100))) act(d,'tree',p.decor+1);
+        while(d>=3 && p.decor<Math.min(10,Math.floor(p.xp/100))) act(d,'tree',p.decor+1);
         if(p.decor===10 && p.access && !p.claimed.pass0){
             for(let id=0;id<18;id++) act(d,'pass',id);
         }
     }
-    assert.equal(p.streak,18);
+    assert.equal(p.streak,15);
     assert.equal(p.week,2);
     assert.equal(p.access,2);
     assert.equal(p.decor,10);
@@ -57,8 +57,11 @@ test('проверка условий, промокоды, обрыв серии
     assert.ok(advance(p,{...batch(0),taps:100000},start).error);
     assert.ok(advance(p,batch(0),start).error);
     assert.ok(advance(p,{...batch(0),day:10},start).error);
-    const first=advance(p,{action:'calendar'},start).p;
-    assert.equal(advance(first,{action:'calendar'},start+2*day).p.streak,1);
+    const first=advance(p,{action:'calendar'},start+3*day).p;
+    assert.equal(first.flakes,1);
+    const afterBreak=advance(first,{action:'calendar'},start+5*day);
+    assert.equal(afterBreak.p.streak,1);
+    assert.deepEqual(afterBreak.reward,{coins:1000,flakes:2});
     const mega=advance(p,{action:'promo',id:'MEGASNOW2027'},start).p;
     assert.equal(mega.access,1);
     assert.equal(advance(mega,{action:'promo',id:'SNOWPLUS2027'},start).p.access,2);
@@ -70,10 +73,10 @@ test('параллельные запросы, повторная загрузк
         const stmt=db.prepare(sql.replace('INSERT IGNORE','INSERT OR IGNORE'));
         return sql.startsWith('SELECT')?{rows:stmt.all(...args)}:{rowsAffected:stmt.run(...args).changes};
     }};
-    const call=(subject,action)=>seasonRequest(adapter,subject,{action},start);
+    const call=(subject,action)=>seasonRequest(adapter,subject,{action},start+3*day);
     const results=await Promise.all([call('a','calendar'),call('a','calendar')]);
     assert.equal(results.filter(x=>x.reward).length,1);
-    assert.equal((await call('a','sync')).p.grants.coins,300);
+    assert.equal((await call('a','sync')).p.grants.coins,500);
     assert.equal((await call('b','sync')).p.grants.coins,0);
     db.close();
 });
@@ -147,4 +150,20 @@ test('Mega и Plus: цена, сохранение и защита от повт
     }
     assert.equal(advance(p,{action:'sync',promo:'MEGASNOW2027'},start).p.access,2);
     assert.ok(advance(null,{action:'buy',id:'plus'},start).error);
+});
+
+test('Рулетка и календарь со 2 января',async()=>{
+    const {roulettePrize}=await import('./season.mjs');
+    const results=Array.from({length:200},(_,i)=>JSON.stringify(roulettePrize(i)));
+    assert.deepEqual(seasonData.roulette.map(([, ,r])=>results.filter(x=>x===JSON.stringify(r)).length),[44,36,2,30,4,24,28,28,3,1]);
+    const req={action:'roulette'}, t=start+3*day;
+    assert.ok(advance(null,req,t-1).error);
+    const {p}=advance(null,req,t);
+    assert.ok(advance(p,req,t+3*day-1).error);
+    assert.ok(advance(p,req,t+3*day).reward);
+    assert.ok(advance(null,req,start+18*day).error);
+    for(let i=0;i<15;i++){
+        const {reward}=advance(null,{action:'calendar'},t+i*day);
+        assert.deepEqual([reward.coins,reward.flakes],seasonData.calendar[i]);
+    }
 });

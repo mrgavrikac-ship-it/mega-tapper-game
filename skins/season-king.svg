@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<linearGradient id="ice" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#3bbaff"/></linearGradient>
+<circle cx="50" cy="50" r="47" fill="#292075" stroke="#85f4ff" stroke-width="4"/>
+<path fill="#2475ba" d="M23 35h54l9 44-36 20-36-20Z"/>
+<path fill="url(#ice)" d="M24 35h52v27L65 85l-3-8-12 19-12-19-3 8-11-23Z"/>
+<path fill="#e7ad86" d="M29 39h42v18L50 67 29 57Z"/>
+<path fill="#ffc32a" stroke="#fffc99" stroke-width="3" d="M23 36 13 12l24 11L50 3l13 20 24-11-10 24Z"/>
+<path fill="#0086ee" d="M50 14l7 11-7 8-7-8Z"/>
+<path stroke="#15245f" stroke-width="5" d="M34 46l11 4m10 0 11-4"/>
+<path fill="white" d="M50 56Q36 51 20 70q14 4 30-6 16 10 30 6Q64 51 50 56"/>
+</svg>

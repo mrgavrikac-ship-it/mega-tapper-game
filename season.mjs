@@ -76,6 +76,13 @@ function lostAction(p,action,id,now){
         return {coins:500+rolls[0]*5,flakes:5+rolls[1]%16,boost:rolls[2]%2,bonus:100+rolls[3]*2};
     }
 }
+export function roulettePrize(ticket){
+    for(const [weight,,reward] of seasonData.roulette){
+        ticket-=weight;
+        if(ticket<0) return {...reward};
+    }
+    throw new RangeError('Invalid ticket');
+}
 export function advance(p,request,now,admin=false){
     p=structuredClone(p||fresh());
     const lost=request.season===2;
@@ -151,11 +158,20 @@ export function advance(p,request,now,admin=false){
         p.flakes-=price;
         if(tier) p.access=tier;
         reward=id==='bag'?{bags:1}:tier?{}:{item:id};
+    }else if(action==='roulette'){
+        if(d<3 || now<p.nextRoulette) return reject();
+        let roll;
+        do { roll=crypto.getRandomValues(new Uint16Array(1))[0]; } while(roll>=65400);
+        reward=roulettePrize(roll%200);
+        p.nextRoulette=now+3*day;
+        if(reward.mega) p.access=Math.max(1,p.access);
+        if(reward.tap) p.grants.tap=(p.grants.tap||0)+reward.tap;
     }else if(action==='calendar'){
-        if(p.claimed['gift'+d]) return reject();
-        p.streak=p.claimed['gift'+(d-1)]?p.streak+1:1;
+        if(d<3 || p.claimed['gift'+d]) return reject();
+        p.streak=d>3 && p.claimed['gift'+(d-1)]?p.streak+1:1;
         p.claimed['gift'+d]=true;
-        reward=p.streak%5===0?{coins:3000,flakes:60,bags:1}:p.streak%3===0?{boost:1,flakes:15}:{coins:300,flakes:10};
+        const [coins,flakes]=seasonData.calendar[d-3];
+        reward={coins,flakes};
         p.xp+=20;
     }else if(action==='task'){
         if(!Number.isInteger(id)||!tasks[id]) return reject();
@@ -169,7 +185,7 @@ export function advance(p,request,now,admin=false){
         p.xp+=daily?20:50;
         reward={flakes,coins:daily?250:1500};
     }else if(action==='tree'){
-        if(id!==p.decor+1||id>10||id>Math.floor(p.xp/100)) return reject();
+        if(d<3||id!==p.decor+1||id>10||id>Math.floor(p.xp/100)) return reject();
         p.decor++;
         reward={coins:id*200,flakes:p.access*15};
         if(id===10) Object.assign(reward,{bags:2,item:'crown'});

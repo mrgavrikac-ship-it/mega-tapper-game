@@ -11,7 +11,7 @@ const audience = '873751568520-28gl0d391epfqp6i0vujepkdc5nntkg6.apps.googleuserc
 const google = new OAuth2Client(audience);
 const emails = new Map(['ARSENIY','MRGAVRIK'].map(nick =>
     [nick, process.env['ADMIN_EMAIL_' + nick]?.trim().toLowerCase()]));
-const types = {html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',webp:'image/webp',mp3:'audio/mpeg'};
+const types = {html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',webp:'image/webp',mp3:'audio/mpeg'};
 const actions = new Set(['check','legacy','date','reset','mega','plus','bag','demo','small','big','zero','spin','energy']);
 
 export const server=createServer(async (req,res) => {
@@ -31,7 +31,7 @@ export const server=createServer(async (req,res) => {
     if (req.method==='GET' || req.method==='HEAD') {
         const file = path==='/' ? '/index.html' : path;
         const type = types[file.split('.').pop()];
-        if (!type || !/^\/(skins\/)?[\w-]+\.(html|js|css|svg|webp|mp3)$/.test(file)) return reply(404);
+        if (!type || !/^\/(skins\/)?[\w-]+\.(html|js|css|svg|png|webp|mp3)$/.test(file)) return reply(404);
         try {
             const data = await readFile('.'+file);
             res.writeHead(200,{'Content-Type':type});

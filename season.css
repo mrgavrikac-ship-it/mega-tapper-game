@@ -84,3 +84,31 @@
 .season-preview img{float:right;width:24%;max-width:105px;filter:drop-shadow(0 5px 9px #081b3080)}
 #season-dialog .season-preview h3{margin-top:0}
 @media(max-width:680px){#switch-advent{top:57px;font-size:12px;right:8px}}
+
+body{-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
+#abtn img{vertical-align:middle;margin-right:6px}
+#abtn small{display:block;color:#ffe2a1}
+.ny-game{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;padding:22px 16px 14px;align-items:center;border-radius:22px;background:linear-gradient(#06163555,#060f26bb),url(winter-village.webp) center/cover}
+.ny-ring{position:relative;width:94%;margin:10px auto 18px;aspect-ratio:1;border:7px solid #ffc143;border-radius:50%;box-shadow:0 0 0 3px #8c3909,0 0 0 5px #ffed98,0 0 26px #ffb124aa}
+.ny-ring:before{content:'';position:absolute;inset:-10px;border-radius:50%;border:6px dotted #fffaaf;filter:drop-shadow(0 0 4px orange)}
+.ny-ring:after{content:'';position:absolute;top:-6%;left:46%;width:8%;height:12%;background:linear-gradient(110deg,#ff9b00,#fffcc0 48%,#ffac00 52%);clip-path:polygon(50% 0,100% 40%,50% 100%,0 40%)}
+#ny-disc{position:absolute;inset:0;border-radius:50%;background:url(roulette.png) 21.61% 40.66%/193.94% auto;transition:transform 4s cubic-bezier(.15,.66,.08,1)}
+#spin-btn{background:linear-gradient(#fff3a6,#ffc421 50%,#ed850b);color:#521c03;border:3px solid #ffed9d;box-shadow:0 4px 0 #9c420a,0 6px 14px #140713;border-radius:50px;padding:10px;width:85%;font:1000 21px system-ui}
+#spin-btn:disabled{filter:saturate(.5);cursor:default;opacity:.85}
+#wheel-status{font-size:14px;margin-top:13px;color:white;text-shadow:0 1px 3px #000}
+.ny-game aside{border:2px solid #e6a856;border-radius:20px;background:#140e21ed;color:#fff7dc;box-shadow:0 0 0 4px #47231a}
+.ny-game h3{margin:0;background:linear-gradient(#88431f,#431708);border-radius:18px 18px 0 0;color:#ffde72;font:1000 clamp(18px,3vw,27px)/1 system-ui;padding:12px;text-shadow:0 3px #692103}
+#ny-list{list-style:none;text-align:left;padding:0 12px;margin:8px 0}
+#ny-list li{font:bold 14px/1.25 system-ui;padding:6px 0;border-bottom:1px solid #fff2}
+#ny-list li:last-child{color:#ffda63;border:0}
+#ny-list li:before{content:'✦';margin-right:6px;color:#ffd253}
+#ny-list li:nth-child(n+6):nth-child(-n+9):before{content:'❄';color:#98daff}
+@media(max-width:620px){.ny-game{grid-template-columns:1fr;padding:12px}.ny-ring{max-width:310px}#ny-list{columns:2}#ny-list li{font-size:12px;break-inside:avoid}.ny-game h3{font-size:18px}.ny-game h3 br{display:block}}
+@media(prefers-reduced-motion:reduce){#ny-disc{transition:none}}
+
+.ny-stage,.ny-game aside{min-width:0;overflow-wrap:anywhere}
+.ny-mask{position:absolute;inset:0;overflow:hidden;border-radius:50%}
+.ny-game{overflow:clip}
+.ny-ring{isolation:isolate}
+@media(prefers-reduced-motion:reduce){#ny-disc{transition:none!important}}
