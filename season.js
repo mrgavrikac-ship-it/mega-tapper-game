@@ -289,14 +289,6 @@
         if(p.decor+1<i) make('p','Сначала откройте украшение №'+(p.decor+1)+'.');
         button('К ёлке',()=>dialog.close());
     }
-    function countdown(){
-        const clock=content.querySelector('.season-countdown');
-        if(!clock || !dialog.open) return;
-        const seconds=Math.ceil((start-Date.now()-offset)/1000);
-        if(seconds<=0){open('calendar');return}
-        clock.textContent='До старта · '+Math.floor(seconds/86400)+' дн. '+fmtTime(seconds%86400);
-    }
-    setInterval(countdown,1000);
     function render(){
         if(!dialog.open) return;
         const p=state();
@@ -317,11 +309,9 @@
             img.alt='Полярный лис';
             make('h3','30 декабря — 16 января',banner);
             make('p','Старт в 00:00 по Москве',banner);
-            make('strong','',banner,'season-countdown');
             make('p','Открывайте подарки каждый день и выполняйте задания. За каждые 100 очков вы получите украшение для ёлки и новый уровень Snow Pass.');
             row('Первая награда','300 монет и 10 снежинок за первый день');
             row('За 10 украшений','Два мешка Санты и статус «Хранитель ёлки»');
-            countdown();
         }
         else if(!signed()){
             make('p','Для сезонных наград нужен вход через Google.');
@@ -372,6 +362,7 @@
         const label=showAdvent?'К украшениям':'Декабрьские подарки';
         if(switchAdvent.textContent!==label) switchAdvent.textContent=label;
         const enabled=today()>=0&&!testingNewYear()&&!showAdvent;
+        if(dialog.open && today()>=0 && content.querySelector('.season-preview')) open('calendar');
         window.lostUI?.();
         const treeButton=document.querySelector('.season-tree');
         treeButton.hidden=!enabled||location.hash!=='#tree-scene';
