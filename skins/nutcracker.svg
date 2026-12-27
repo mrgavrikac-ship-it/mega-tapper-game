@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 156">
+<defs>
+ <linearGradient id="ruby"><stop stop-color="#7b112b"/><stop offset=".3" stop-color="#f5443b"/><stop offset=".75" stop-color="#c61c31"/><stop offset="1" stop-color="#69102c"/></linearGradient>
+ <linearGradient id="gold" x2=".25" y2="1"><stop stop-color="#fff9b7"/><stop offset=".5" stop-color="#ffce54"/><stop offset="1" stop-color="#c07425"/></linearGradient>
+ <linearGradient id="wood"><stop stop-color="#ca724c"/><stop offset=".42" stop-color="#ffe1ab"/><stop offset="1" stop-color="#e99462"/></linearGradient>
+</defs>
+<g stroke="#361d29" stroke-width="3" stroke-linejoin="round">
+ <path fill="#fffae6" d="M35 55Q10 64 18 86Q3 104 23 110Q11 133 38 130H102Q129 133 117 110Q137 104 122 86Q130 64 105 55Z"/>
+ <path fill="url(#ruby)" d="M16 145V130Q16 113 70 113T124 130V145Q70 160 16 145Z"/>
+ <path fill="url(#gold)" d="M13 136V124L43 114L46 128ZM127 136V124L97 114L94 128Z"/>
+ <path fill="url(#wood)" d="M32 49H108V101Q108 124 70 124T32 101Z"/>
+ <path fill="url(#ruby)" d="M27 57L22 14Q70 0 118 14L113 57Z"/>
+ <path fill="url(#gold)" d="M21 13Q70 0 119 13V22Q70 10 21 22ZM26 48H114V59H26Z"/>
+ <path fill="#162339" d="M32 58H108Q102 69 70 69T32 58Z"/>
+ <path fill="url(#gold)" d="M70 13L76 25L89 27L79 36L82 49L70 42L58 49L61 36L51 27L64 25Z"/>
+ <path fill="#11897e" d="M70 24L77 32L70 39L63 32Z"/>
+ <path fill="#fff9e8" d="M50 104H90V127L70 150L50 127Z"/>
+ <g><path fill="#541b2f" d="M53 105H87V128H53Z"/><path fill="white" d="M53 106H87V115H53ZM53 121H87V128H53Z"/><path stroke-width="1.6" d="M64 106V115M76 106V115M64 121V128M76 121V128"/>
+ <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 4;0 0;0 3;0 0" keyTimes="0;.74;.81;.87;.94;1" dur="3.4s" repeatCount="indefinite"/></g>
+</g>
+<g fill="#271c2a"><path d="M38 68L62 73V78L38 73ZM102 68L78 73V78L102 73Z"/>
+<ellipse cx="51" cy="84" rx="5" ry="7"/><ellipse cx="89" cy="84" rx="5" ry="7"/>
+<path d="M70 100Q62 89 48 99Q35 108 24 96Q30 121 70 107Q110 121 116 96Q105 108 92 99Q78 89 70 100Z"/></g>
+<g fill="white"><circle cx="52" cy="81" r="2"/><circle cx="90" cy="81" r="2"/></g>
+<path fill="#e4844e" stroke="#a84d35" stroke-width="2" d="M65 81H75L78 98Q70 102 62 98Z"/>
+<g fill="#ef645b"><circle cx="42" cy="93" r="5"/><circle cx="98" cy="93" r="5"/></g>
+</svg>

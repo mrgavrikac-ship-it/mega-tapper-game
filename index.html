@@ -565,7 +565,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 <link rel="stylesheet" href="season.css?v=1">
 <script src="lost-data.js?v=1"></script>
 <script src="season-data.js?v=2"></script>
-<script src="i18n.js?v=1"></script>
+<script src="i18n.js?v=2"></script>
 <script>
 var SECRET_CODE = "ARS2027PROMO";
 var z0 = 0, z1 = 1, z2 = 2;
@@ -850,6 +850,10 @@ const winterTracks = [
     { name: 'Mega Snow Pass', access: 1, rewards: [5000,{ spins:3 },5500,{ income:true },7000,{ weather:true },7400,7600,{ tap:10 },{ bags:1 }] },
     { name: 'Mega Snow Pass Plus', access: 2, rewards: [30000,{ spins:5 },32000,{ bags:1 },{ bags:1 },{ discount:25 },35000,{ tap:10 },50000,{ bags:3, coins:100000, ultra:true }] }
 ];
+const nutcracker = {
+    i: 'nutcracker', n: 'Щелкунчик', r: 'Реликтовый', image: 'skins/nutcracker.svg',
+    c: 0, b: 80, income: 20, own: false, seasonal: true, rb: false, col: '#ffcc63'
+};
 const ultraSkin = { r: 'Ultra', n: 'Новогодняя шапка', i: '🎅', image: 'winter-hat.svg?v=2', c: 0, b: 45, col: '#ffc77a', own: false, rb: false, seasonal: true };
 function winterGiftAvailable(track, day, now) {
     return Number.isInteger(day) && day >= 0 && day < 10 && Boolean(winterTracks[track]) && s.winterAccess >= track && now >= WINTER_START + day * WINTER_DAY && now < WINTER_END;
@@ -951,6 +955,7 @@ function rewardText(reward, revealed = false) {
         item.income && tr('+600 дохода в секунду на 5 минут'),
         item.weather && tr('❄️ Метель (Эксклюзив): мощный снегопад с боковым ветром и морозной атмосферой'),
         item.bags && tr('Мешки Санты: ') + item.bags,
+        item.nutcracker && tr('Щелкунчик · Реликтовый · +80 за тап · +20 в секунду'),
         item.ultra && tr('Новогодняя шапка Ultra · +45 за тап'),
         item.code && (revealed ? SECRET_CODE : tr('Секретный промокод'))
     ].filter(Boolean).join(' · ');
@@ -966,7 +971,8 @@ function applyWinterReward(reward, now = Date.now()) {
     if (item.discount) s.discounts.push(item.discount);
     if (item.income) s.incomeUntil = Math.max(now, s.incomeUntil) + 300_000;
     if (item.weather) s.blizzard = true;
-    if (item.ultra) s.chr.find(skin => skin.seasonal).own = true;
+    if (item.ultra) s.chr.find(skin => skin.i === ultraSkin.i).own = true;
+    if (item.nutcracker) s.chr.find(skin => skin.i === nutcracker.i).own = true;
 }
 
 function grantWinterGift(track, day) {
@@ -1085,6 +1091,10 @@ santaNext.addEventListener('click', () => {
     else if (s.santaBags > 0) {
         s.santaBags--;
         s.santaRound = { shown: 1, rewards: Array.from({ length: 4 }, rollSantaReward) };
+        // One roll per real bag. Store the outcome before revealing the first prize.
+        if (!s.chr.find(skin => skin.i === nutcracker.i).own && Math.random() < 1 / 100000) {
+            s.santaRound.rewards[3] = { nutcracker: true };
+        }
         playBagOpening();
     }
     save();
@@ -1203,7 +1213,7 @@ var s = {
     mine: new Array({name: 'Мастерская эльфов', cost: 1200, inc: 2, lvl: 0},{name: 'Фабрика игрушек', cost: 7500, inc: 10, lvl: 0},{name: 'Резиденция Санты', cost: 35000, inc: 45, lvl: 0}),
     chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', image: 'skins/sunny.svg?v=2', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', image: 'skins/monkey.svg', c: 2500, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', image: 'skins/coin.svg', c: 10000, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', image: 'skins/swirl.svg', c: 30000, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', image: 'skins/royal.svg', c: 85000, b: 12, col: '#ff4757', own: false, rb: true})
 };
-s.chr.push({ ...ultraSkin });
+s.chr.push({ ...ultraSkin }, { ...nutcracker });
 s.winterAccess = 0;
 s.winterGifts = {};
 s.holidayPromos = {};
@@ -1228,7 +1238,9 @@ function restoreProgress(progress, user) {
     Object.assign(s, progress);
     setEnergy(s.energy);
     if (s.santaRound) fitBag(s.santaRound);
-    if (!s.chr.some(skin => skin.seasonal)) s.chr.push({ ...ultraSkin });
+    for (const special of [ultraSkin, nutcracker]) {
+        if (!s.chr.some(skin => skin.i === special.i)) s.chr.push({ ...special });
+    }
     s.user = user;
     for (const skin of s.chr) {
         Object.assign(skin, skinCatalog.get(skin.i));
@@ -1313,12 +1325,19 @@ function settleWheel() {
     save(true);
 }
 
+function wearingNutcracker() {
+    return s.chr[s.cur].i === nutcracker.i && !s.seasonWear?.Скин;
+}
 function getPow(){
-    const power = s.base + s.chr[s.cur].b + s.extraTap;
+    const skin = s.chr[s.cur];
+    const bonus = skin.i === nutcracker.i && !wearingNutcracker() ? 0 : skin.b;
+    const power = s.base + bonus + s.extraTap;
     return Date.now() < s.tapBoostUntil ? power * 300 : power;
 }
 function getInc(){return miningIncome() + (Date.now() < s.incomeUntil ? 600 : 0);}
-function miningIncome(){return s.mine.reduce((total, mine) => total + mine.inc * mine.lvl, 0);}
+function miningIncome(){
+    return s.mine.reduce((total, mine) => total + mine.inc * mine.lvl, wearingNutcracker() ? nutcracker.income : 0);
+}
 
 const holidayPromos = new Map([
     ['MEGASNOW2027', { access: 1, message: 'Mega Snow Pass открыт!' }],
@@ -1340,7 +1359,7 @@ function grantAdminPromo() {
     s.adminPromoUsed = true;
     s.score += 100_000;
     s.energy = s.maxE;
-    for (const skin of s.chr) skin.own = true;
+    for (const skin of s.chr) if (skin.i !== nutcracker.i) skin.own = true;
     for (const upgrade of s.upg) {
         upgrade.ok = true;
         s.base = Math.max(s.base, upgrade.val);
@@ -1379,7 +1398,7 @@ async function usePromo(){
             input.value='';
             save();
             ui();
-            promoSuccess(tr('Получено 100 000 монет, полная энергия, все скины и улучшения тапа.'),attempt);
+            promoSuccess(tr('Получено 100 000 монет, полная энергия, обычные скины и улучшения тапа.'),attempt);
         } catch(error) { if(attempt===promoAttempt) feedback.textContent=error.message; }
         return;
     }
@@ -1394,6 +1413,19 @@ async function usePromo(){
         if (attempt !== promoAttempt) return;
         feedback.textContent = message;
         if (s.winterAccess >= holidayPromos.get(val).access) input.value = '';
+        return;
+    }
+    if (val === 'ЩЕЛКУНЧИК') {
+        const skin = s.chr.find(item => item.i === nutcracker.i);
+        if (skin.own) {
+            feedback.textContent = tr('Скин уже получен.');
+            return;
+        }
+        applyWinterReward({ nutcracker: true });
+        save();
+        input.value = '';
+        shop();
+        promoSuccess(rewardText({ nutcracker: true }), attempt);
         return;
     }
     const energyCode=val===SECRET_CODE || val==='ARSPROMO2027';
@@ -1952,6 +1984,7 @@ function buyChr(i) {
         if (item.seasonal || !spendInShop(item.c)) return;
         item.own = true;
     }
+    accrueProgress();
     s.cur = i;
     if(s.seasonWear?.Скин) seasonRemoveSkin();
     save(); ui(); shop();
@@ -2162,11 +2195,14 @@ function shop(){
     heading.textContent = tr('Новогодние скины');
     seasonal.append(heading);
     s.chr.forEach((skin, index) => {
-        const equipped = s.cur === index;
+        const relic = skin.i === nutcracker.i;
+        const equipped = s.cur === index && !s.seasonWear?.Скин;
         const locked = skin.seasonal && !skin.own;
         addShopItem(skin.seasonal ? seasonal : skins, {
-            name: tr(skin.n), detail: tr(skin.r) + ' · +' + skin.b + tr(' к тапу'), image: makeSkinImage(skin),
-            label: equipped ? tr('Выбрано') : skin.own ? tr('Выбрать') : locked ? 'Snow Pass Plus' : undefined,
+            name: tr(skin.n),
+            detail: relic ? tr('Реликтовый · +80 за тап · +20 в секунду') : tr(skin.r) + ' · +' + skin.b + tr(' к тапу'),
+            image: makeSkinImage(skin),
+            label: equipped ? tr('Выбрано') : skin.own ? tr('Выбрать') : locked ? (relic ? tr('Мешок Санты · 0,001%') : 'Snow Pass Plus') : undefined,
             price: skin.own || locked ? undefined : currentPrice(skin.c),
             disabled: equipped || locked || (!skin.own && s.score < currentPrice(skin.c)),
             activate: () => buyChr(index)
