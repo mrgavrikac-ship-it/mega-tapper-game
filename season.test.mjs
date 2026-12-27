@@ -5,7 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 const {start,day}=globalThis.seasonData;
 const batch=(d,seq=d+1)=>({action:'activity',device:'00000000-0000-4000-8000-000000000001',
     seq,day:d,taps:180,coins:5000,level:Math.min(15,d+1),mine:1,games:3,best:5000});
-test('15 дней, все украшения, обе линии, достижения и архив',()=>{
+test('18 дней, все украшения, обе линии, достижения и архив',()=>{
     let p;
     const act=(d,action,id)=>{
         const result=advance(p,typeof action==='object'?action:{action,id},start+d*day+(typeof action==='object'?30000:0));
@@ -13,7 +13,7 @@ test('15 дней, все украшения, обе линии, достиже�
         p=result.p;
     };
     assert.ok(advance(null,{action:'calendar'},start-1).error);
-    for(let d=0;d<15;d++){
+    for(let d=0;d<18;d++){
         act(d,'visit');
         act(d,'calendar');
         assert.ok(advance(p,{action:'calendar'},start+d*day).error);
@@ -30,21 +30,21 @@ test('15 дней, все украшения, обе линии, достиже�
             for(let id=0;id<18;id++) act(d,'pass',id);
         }
     }
-    assert.equal(p.streak,15);
-    assert.equal(p.week,1);
+    assert.equal(p.streak,18);
+    assert.equal(p.week,2);
     assert.equal(p.access,2);
     assert.equal(p.decor,10);
     assert.equal(p.owned.includes('crown'),true);
-    for(let i=0;i<5;i++) act(14,'achievement',i);
+    for(let i=0;i<5;i++) act(17,'achievement',i);
     for(const action of ['calendar','buy','tree','task','achievement','promo','activity']){
-        assert.ok(advance(p,{action,id:'bag'},start+15*day).error);
+        assert.ok(advance(p,{action,id:'bag'},start+18*day).error);
     }
     const total=p.flakes;
-    act(15,'pass',18);
+    act(18,'pass',18);
     assert.equal(p.flakes,total);
-    assert.ok(advance(p,{action:'pass',id:18},start+15*day).error);
-    assert.ok(advance(p,{action:'pass',id:19},start+22*day).error);
-    act(21,'pass',19);
+    assert.ok(advance(p,{action:'pass',id:18},start+18*day).error);
+    assert.ok(advance(p,{action:'pass',id:19},start+25*day).error);
+    act(24,'pass',19);
     assert.equal(p.owned.includes('sun'),true);
     act(25,'wear','sun');
     assert.equal(p.wear.Скин,'sun');

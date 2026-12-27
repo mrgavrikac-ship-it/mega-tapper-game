@@ -69,3 +69,11 @@
   .season-calendar{gap:4px}
 }
 @media(prefers-reduced-motion:reduce){.season-flash{animation:none}}
+
+#switch-advent{position:absolute;z-index:9;top:14px;right:12px;background:#13394e;border:1px solid #ceeaff55;border-radius:18px}
+#switch-advent[hidden]{display:none}
+.season-preview{display:flow-root;padding:16px;border-radius:16px;background:linear-gradient(115deg,#1e4968,#126456);box-shadow:inset 0 1px #ffffff38}
+.season-preview img{float:right;width:24%;max-width:105px;filter:drop-shadow(0 5px 9px #081b3080)}
+#season-dialog .season-preview h3{margin-top:0}
+.season-countdown{color:#ffe1a3;font-variant-numeric:tabular-nums}
+@media(max-width:680px){#switch-advent{top:57px;font-size:12px;right:8px}}

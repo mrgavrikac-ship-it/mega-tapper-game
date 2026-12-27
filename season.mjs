@@ -80,7 +80,7 @@ export function advance(p,request,now){
     p=structuredClone(p||fresh());
     const lost=request.season===2;
     const d=Math.floor((now-(lost?lostData.start:start))/day);
-    const active=d>=0&&(lost||d<15);
+    const active=d>=0&&(lost||d<seasonData.duration);
     if(lost && p.opened===undefined) Object.assign(p,{opened:0,chests:0});
     const {action='sync',id}=request;
     let message='',reward;
@@ -90,7 +90,7 @@ export function advance(p,request,now){
         p.firstSeen=now;
         p.today=empty();
         p.today.login=1;
-        const week=lost?Math.floor(d/7):Math.min(1,Math.floor(d/7));
+        const week=Math.floor(d/7);
         if(p.week!==week){
             p.week=week;
             p.weekly=empty();
@@ -113,7 +113,7 @@ export function advance(p,request,now){
         if(active && action==='visit') p.visited=true;
         return {p};
     }
-    if(!active && !(action==='pass' && d>=15 && d<22)) return reject();
+    if(!active && !(action==='pass' && d>=seasonData.duration && d<seasonData.duration+7)) return reject();
     if(action==='activity') return request.day===d && activity(p,request,now)?{p}:reject();
     if(lost && action!=='task'){
         reward=lostAction(p,action,id,now);

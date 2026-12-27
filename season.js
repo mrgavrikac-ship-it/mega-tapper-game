@@ -10,8 +10,16 @@
     const gifts=[...document.querySelectorAll('.tree-gift')];
     let page='calendar',preview,selected,owner,offset=0,queue=Promise.resolve(),loading=false;
     const today=()=>Math.floor((Date.now()+offset-start)/day);
-    const active=()=>today()>=0 && today()<15;
+    const active=()=>today()>=0 && today()<seasonData.duration;
     const level=p=>Math.min(10,Math.floor(p.xp/100));
+    const dateLabel=i=>new Date(start+i*day).toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'Europe/Moscow'});
+    const switchAdvent=document.getElementById('switch-advent');
+    let showAdvent=false;
+    switchAdvent.onclick=()=>{
+        showAdvent=!showAdvent;
+        document.getElementById('winter-intro').dispatchEvent(new Event('tap:pass-change'));
+        seasonUI();
+    };
     const fmt=n=>n.toLocaleString('ru-RU');
     const signed=()=>identity && s.user==='google:'+identity.subject;
     const state=()=>s.seasonOne;
@@ -145,7 +153,7 @@
         else if(s.seasonOne?.wear.Скин) request('wear',s.seasonOne.wear.Скин);
     };
     window.seasonOrnament=gift=>{
-        if(today()<0 || testingNewYear()) return false;
+        if(today()<0 || testingNewYear() || showAdvent) return false;
         selected=Number(gift.dataset.day);
         open('tree');
         return true;
@@ -178,9 +186,9 @@
         make('h3','Серия · '+p.streak+' дн.');
         make('p','Открывайте по подарку в день. Каждое третье открытие даёт усиление, каждое пятое — большой подарок с мешком Санты.');
         const grid=make('div','',content,'season-calendar');
-        for(let i=0;i<15;i++){
+        for(let i=0;i<seasonData.duration;i++){
             const done=p.claimed['gift'+i];
-            const tile=button((i+2)+' января',()=>act('calendar'),grid,!active()||i!==today()||done);
+            const tile=button(dateLabel(i),()=>act('calendar'),grid,!active()||i!==today()||done);
             make('small',done?'✓ Получен':i<today()?'Пропущен':i===today()?'Открыть':'Подарок',tile);
         }
         if(s.santaBags||s.santaRound) button('Мешки Санты · '+(s.santaBags+Number(!!s.santaRound)),()=>{
@@ -192,7 +200,7 @@
         make('p','Задания обновляются в 00:00 МСК. Каждые 100 очков открывают уровень и украшение. За каждую третью мини-игру — 5 ❄, до 25 ❄ в день.');
         tasks.forEach(([title,key,goal,flakes],i)=>{
             const daily=i<5;
-            if(i===0||i===5) make('h3',daily?'Сегодня':'Неделя '+(p.week+1)+' · до '+(p.week===0?8:16)+' января');
+            if(i===0||i===5) make('h3',daily?'Сегодня':'Неделя '+(p.week+1)+' · до '+dateLabel(Math.min(seasonData.duration-1,p.week*7+6)));
             const value=(daily?p.today:p.weekly)[key];
             const done=p.claimed[(daily?'d'+p.day:'w'+p.week)+'-'+i];
             const el=row(title,fmt(Math.min(value,goal))+' / '+fmt(goal)+' · '+flakes+' ❄ · '+(daily?250:1500)+' $ · '+(daily?20:50)+' очк.');
@@ -213,7 +221,7 @@
             pair.forEach((r,j)=>{
                 const id=i*2+j;
                 const done=p.claimed['pass'+id];
-                const available=level(p)>i && (!j||p.access) && today()<22;
+                const available=level(p)>i && (!j||p.access) && today()<seasonData.duration+7;
                 const gift=button(describe(r),()=>act('pass',id),grid,done||!available);
                 make('small',done?'✓ Получено':available?'Забрать':j&&!p.access?'Нужен пропуск':'Закрыто',gift);
             });
@@ -269,7 +277,7 @@
         const labels={calendar:'Календарь',tree:'Ёлка',pass:'Snow Pass',task:'Задание',buy:'Покупка',achievement:'Достижение'};
         for(const h of p.history.slice().reverse()){
             const name=h.action==='buy'?items[h.id][0]:labels[h.action];
-            row((h.day+2)+' января · '+name,describe(h.reward)||'Пропуск');
+            row(dateLabel(h.day)+' · '+name,describe(h.reward)||'Пропуск');
         }
     }
     function ornament(p){
@@ -281,6 +289,14 @@
         if(p.decor+1<i) make('p','Сначала откройте украшение №'+(p.decor+1)+'.');
         button('К ёлке',()=>dialog.close());
     }
+    function countdown(){
+        const clock=content.querySelector('.season-countdown');
+        if(!clock || !dialog.open) return;
+        const seconds=Math.ceil((start-Date.now()-offset)/1000);
+        if(seconds<=0){open('calendar');return}
+        clock.textContent='До старта · '+Math.floor(seconds/86400)+' дн. '+fmtTime(seconds%86400);
+    }
+    setInterval(countdown,1000);
     function render(){
         if(!dialog.open) return;
         const p=state();
@@ -291,16 +307,28 @@
         if(page==='tutorial'){
             make('h3','Первые 100 монет');
             make('p','Нажимайте на персонажа, чтобы получать монеты. Энергия восстанавливается сама. За 1 200 монет купите мастерскую в разделе «Майнинг». Она приносит 2 монеты в секунду.');
-            make('p','Со 2 января выполняйте задания, украшайте ёлку и собирайте снежинки. Вход через Google сохраняет сезон на сервере.');
+            make('p','С 30 декабря выполняйте задания, украшайте ёлку и собирайте снежинки. Вход через Google сохраняет сезон на сервере.');
             button('Играть',()=>dialog.close());
         }else if(page==='profile' && (!p||today()<0)) profile(null);
-        else if(today()<0) make('p','Сезон начнётся 2 января в 00:00 МСК. До 16 января включительно собирайте снежинки, украшайте ёлку и открывайте подарки.');
+        else if(today()<0){
+            const banner=make('div','',content,'season-preview');
+            const img=make('img','',banner);
+            img.src='skins/season-fox.svg';
+            img.alt='Полярный лис';
+            make('h3','30 декабря — 16 января',banner);
+            make('p','Старт в 00:00 по Москве',banner);
+            make('strong','',banner,'season-countdown');
+            make('p','Открывайте подарки каждый день и выполняйте задания. За каждые 100 очков вы получите украшение для ёлки и новый уровень Snow Pass.');
+            row('Первая награда','300 монет и 10 снежинок за первый день');
+            row('За 10 украшений','Два мешка Санты и статус «Хранитель ёлки»');
+            countdown();
+        }
         else if(!signed()){
             make('p','Для сезонных наград нужен вход через Google.');
             button('Войти',()=>{dialog.close();openAuth('signin')});
         }else if(!p) make('p','Загружаем прогресс…');
         else {
-            if(!active()) make('p','Первый сезон завершён. '+(today()<22?'Заберите открытые награды Snow Pass до 24 января.':'Срок получения наград истёк.'));
+            if(!active()) make('p','Первый сезон завершён. '+(today()<seasonData.duration+7?'Заберите открытые награды Snow Pass до 24 января.':'Срок получения наград истёк.'));
             ({calendar,tasks:quests,pass:passView,shop:shopView,profile,tree:ornament})[page](p);
         }
         content.scrollTop=y;
@@ -310,7 +338,8 @@
         preview=null;
         note.textContent='';
         content.scrollTop=0;
-        nav.hidden=target==='tutorial';
+        nav.hidden=target==='tutorial'||today()<0;
+        summary.hidden=nav.hidden;
         if(!dialog.open) dialog.showModal();
         render();
         if(today()>=0 && signed() && target!=='tutorial'){
@@ -337,7 +366,12 @@
             owner=s.user;
             if(dialog.open) dialog.close();
         }
-        const enabled=today()>=0&&!testingNewYear();
+        const overlap=active() && Date.now()<WINTER_END && !testingNewYear();
+        if(!overlap || location.hash!=='#tree-scene') showAdvent=false;
+        switchAdvent.hidden=!overlap || location.hash!=='#tree-scene';
+        const label=showAdvent?'К украшениям':'Декабрьские подарки';
+        if(switchAdvent.textContent!==label) switchAdvent.textContent=label;
+        const enabled=today()>=0&&!testingNewYear()&&!showAdvent;
         window.lostUI?.();
         const treeButton=document.querySelector('.season-tree');
         treeButton.hidden=!enabled||location.hash!=='#tree-scene';

@@ -371,6 +371,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <button id="advent-bag" type="button" hidden>Мешок Санты</button>
       <button id="advent-promo" type="button" hidden>Ввести промокод</button>
     </section>
+    <button id="switch-advent" class="intro-link" hidden>Декабрьские подарки</button>
     <button class="intro-link season-tree" data-season="pass" hidden>Snow Pass</button>
     <div class="tree-passes" role="group" aria-label="Пропуски ёлки">
       <p id="tree-pass-name" aria-live="polite">Snow Pass</p>
@@ -562,9 +563,9 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   </form>
 </div>
 <link rel="stylesheet" href="lost.css?v=1">
-<link rel="stylesheet" href="season.css?v=1">
+<link rel="stylesheet" href="season.css?v=3">
 <script src="lost-data.js?v=1"></script>
-<script src="season-data.js?v=2"></script>
+<script src="season-data.js?v=3"></script>
 <script src="i18n.js?v=2"></script>
 <script>
 var SECRET_CODE = "ARS2027PROMO";
@@ -1404,7 +1405,7 @@ async function usePromo(){
     }
     accrueProgress();
     syncCooldowns();
-    if (Date.now() >= seasonData.start + seasonData.day * 15 && val !== 'PROMO-COIN87') {
+    if (Date.now() >= seasonData.start + seasonData.day * seasonData.duration && val !== 'PROMO-COIN87') {
         feedback.textContent = 'Сезонные промокоды отключены.';
         return;
     }
@@ -2349,7 +2350,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=2"></script>
+<script src="season.js?v=3"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>

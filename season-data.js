@@ -1,7 +1,8 @@
 // Shared labels and thresholds. Only the server applies rewards.
 globalThis.seasonData = {
-    start: Date.parse('2027-01-02T00:00:00+03:00'),
+    start: Date.parse('2026-12-30T00:00:00+03:00'),
     day: 86400000,
+    duration: 18,
     tasks: [
         ['Зайти в игру','login',1,15],
         ['Сделать тапы','taps',150,25],
