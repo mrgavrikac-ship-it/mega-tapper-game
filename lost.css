@@ -1,0 +1,40 @@
+#lost{width:min(620px,96vw);max-height:92dvh;color:#e1fff2;border:1px solid #64d2ad88;border-radius:22px;background:radial-gradient(ellipse at top,#175845,#082823 65%,#061b17);padding:clamp(12px,3vw,24px)}
+#lost[open]{display:flex;flex-direction:column;gap:10px}
+#lost::backdrop{background:#041c1bc7}
+#lost header,#lost nav{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#lost nav[hidden]{display:none}
+#lost h2,#lost h3{font:normal clamp(22px,5vw,32px) Georgia,serif;color:#ffe094;margin:6px 0}
+#lost h3{font-size:22px}
+#lost section{overflow:auto;min-height:100px;overscroll-behavior:contain}
+#lost button{background:#12473b;color:#e4fff6;border:1px solid #82eab74c;min-height:42px;padding:8px;border-radius:12px;font-size:13px}
+#lost button[aria-pressed=true],#lost button:not(:disabled):hover{color:#08291d;background:#9cfcd6}
+#lost nav button{flex:1 0 auto}
+#lost button:disabled{opacity:.65}
+#lost small{display:block;font-size:12px;margin-top:5px;color:#b1dccd}
+#lost button:hover small{color:inherit}
+#lost progress{width:100%;height:7px;accent-color:#eec868}
+#lost-balance,#lost [role=status]{color:#83ffcd;font-weight:650}
+#lost nav[hidden]~section{text-align:center}
+.lost-portal{max-width:none;width:100%;margin-top:10px}
+.lost-arch{position:relative;width:min(200px,55vw);height:min(260px,38dvh);margin:22px auto;border:20px solid #56685d;border-bottom:6px solid #a48b50;border-radius:110px 110px 10px 10px;background:radial-gradient(ellipse at 50% 65%,#4fffbe77,transparent 70%),#052d28;box-shadow:inset 0 0 22px #80fbca,0 0 35px #23fac336;isolation:isolate}
+.lost-arch span{position:absolute;left:calc(50% - 9px);top:calc(50% - 12px);transform:rotate(calc(var(--i)*34deg - 136deg)) translateY(-94px);color:#ffde90;font-size:20px;text-shadow:0 0 12px #72ffed;animation:rune 3s infinite alternate;animation-delay:calc(var(--i)*.2s)}
+.lost-arch.enter{animation:portal-open 1.5s ease-in-out forwards}
+@keyframes rune{from{opacity:.35}to{opacity:1}}
+@keyframes portal-open{35%{border-color:#f9da83;transform:scale(.95)}75%{background:#9bffda;box-shadow:0 0 110px #71ffe2}100%{opacity:0;transform:scale(1.4)}}
+#lost .lost-chest{display:block;position:relative;width:var(--size);height:calc(var(--size)*.65);margin:75px auto 28px;border:6px ridge #c99745;border-radius:8px;background:linear-gradient(90deg,#12685a 12%,#dec079 13% 20%,#124538 21% 79%,#dec079 80% 87%,#12685a 88%);color:#f5de9c;box-shadow:0 15px 22px #0007}
+#lost .lost-chest::before{content:'';position:absolute;bottom:100%;left:-6px;right:-6px;height:44%;border-radius:35px 35px 0 0;border:6px ridge #efc16b;background:linear-gradient(#11594c,#083631);transform-origin:bottom;transition:transform .3s}
+#lost .lost-chest:hover::before{transform:perspective(150px) rotateX(40deg)}
+#lost .lost-chest span{display:block;color:#85ffd1;text-shadow:0 0 10px #00ffce}
+.lost-reveal{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;animation:rune .5s}
+.lost-reveal p{padding:16px;background:#1b5444;border-radius:12px}
+.lost-world .card,.lost-world .win{background:linear-gradient(145deg,#1b493c,#092a26);border-color:#75ad8a66}
+.lost-world .shell{--accent:#a2ffd3;--tap-rim:#c7ffe1;--tap-mid:#38ba92;--tap-light:#baffe5;--tap-dark:#12644d;--tap-base:#164939}
+.lost-world #weather-canvas{visibility:hidden}
+body.lost-world{background:radial-gradient(ellipse at top,#1d5d4c,#061c19 80%)}
+.lost-world .intro-scene{background:radial-gradient(ellipse,#246c4e,#071f1c)}
+.lost-world .intro-snow{display:none}
+[data-frame=jade]{outline:2px solid #87f8c3}
+[data-frame=sunstone]{outline:2px solid #e4b85d}
+.tap[data-effect=fern] .season-flash,.tap[data-effect=spirit] .season-flash{border-color:#95ffc6;box-shadow:0 0 25px #0cdaaf}
+[data-art=obsidian] img,[data-art=ruins] img{filter:brightness(.7) hue-rotate(55deg)}
+@media(prefers-reduced-motion:reduce){.lost-arch span,.lost-arch.enter,.lost-reveal{animation:none}}

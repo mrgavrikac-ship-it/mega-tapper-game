@@ -1,4 +1,5 @@
 import './season-data.js';
+import './lost-data.js';
 import {connect} from '@tidbcloud/serverless';
 import {sha} from './sessions.mjs';
 
@@ -40,10 +41,47 @@ function activity(p,data,now){
     if(wins) grant(p,{flakes:Math.min(wins,Math.max(0,5-Math.floor((p.today.games-games)/3)))*5},now);
     return true;
 }
+function lostAction(p,action,id,now){
+    const {items,pass}=globalThis.lostData;
+    if(action==='buy'){
+        if(typeof id!=='string'||!Object.hasOwn(items,id)) return;
+        const price=items[id][2];
+        if(!price||p.flakes<price||p.owned.includes(id)||id==='plus'&&p.access) return;
+        p.flakes-=price;
+        if(id==='plus'){p.access=1;return {}}
+        return id==='chest'?{chests:1}:{item:id};
+    }
+    if(action==='calendar'){
+        if(p.day>=10||p.claimed['gift'+p.day]) return;
+        p.claimed['gift'+p.day]=true;
+        p.xp+=20;
+        return p.day%5===4?{chests:1,flakes:50}:{coins:500,flakes:15};
+    }
+    if(action==='pass'){
+        if(!Number.isInteger(id)||id<0||id>=20||p.claimed['pass'+id]||
+            Math.floor(id/2)>=Math.floor(p.xp/100)||id%2&&!p.access) return;
+        p.claimed['pass'+id]=true;
+        const {crystals,...reward}=pass[Math.floor(id/2)][id%2];
+        return crystals?{flakes:crystals}:reward;
+    }
+    if(action==='event'&&p.day<7&&p.today.taps>=300&&!p.claimed.event){
+        p.claimed.event=true;
+        p.xp+=50;
+        return {flakes:100,chests:1};
+    }
+    if(action==='chest'&&p.chests>0&&id===p.opened){
+        p.chests--;
+        p.opened++;
+        const rolls=crypto.getRandomValues(new Uint8Array(4));
+        return {coins:500+rolls[0]*5,flakes:5+rolls[1]%16,boost:rolls[2]%2,bonus:100+rolls[3]*2};
+    }
+}
 export function advance(p,request,now){
     p=structuredClone(p||fresh());
-    const d=Math.floor((now-start)/day);
-    const active=d>=0&&d<15;
+    const lost=request.season===2;
+    const d=Math.floor((now-(lost?lostData.start:start))/day);
+    const active=d>=0&&(lost||d<15);
+    if(lost && p.opened===undefined) Object.assign(p,{opened:0,chests:0});
     const {action='sync',id}=request;
     let message='',reward;
     const reject=()=>({p,error:'Условия ещё не выполнены или награда уже получена.'});
@@ -52,8 +90,9 @@ export function advance(p,request,now){
         p.firstSeen=now;
         p.today=empty();
         p.today.login=1;
-        if(p.week!==Math.min(1,Math.floor(d/7))){
-            p.week=Math.min(1,Math.floor(d/7));
+        const week=lost?Math.floor(d/7):Math.min(1,Math.floor(d/7));
+        if(p.week!==week){
+            p.week=week;
             p.weekly=empty();
         }
         p.weekly.login++;
@@ -61,12 +100,12 @@ export function advance(p,request,now){
     }
     if(action==='wear'){
         if(!p.owned.includes(id)) return reject();
-        const type=items[id][1];
+        const type=(lost?lostData.items:items)[id][1];
         p.wear[type]=p.wear[type]===id?null:id;
         return {p};
     }
     if(action==='sync'||action==='visit'){
-        if(active && !p.imported){
+        if(!lost && active && !p.imported){
             p.imported=true;
             if(request.promo==='SNOWPLUS2027') p.access=2;
             else if(request.promo==='MEGASNOW2027') p.access=1;
@@ -76,13 +115,18 @@ export function advance(p,request,now){
     }
     if(!active && !(action==='pass' && d>=15 && d<22)) return reject();
     if(action==='activity') return request.day===d && activity(p,request,now)?{p}:reject();
-    if(action==='promo'){
+    if(lost && action!=='task'){
+        reward=lostAction(p,action,id,now);
+        if(!reward) return reject();
+        p.chests+=reward.chests||0;
+        if(reward.bonus) p.grants.coins+=reward.bonus;
+    }else if(action==='promo'){
         const tier={MEGASNOW2027:1,SNOWPLUS2027:2}[id];
         if(typeof id!=='string'||!Number.isInteger(tier)||tier<=p.access) return reject();
         p.access=tier;
         return {p,message:items[tier===1?'mega':'plus'][0]+' открыт!'};
     }
-    if(action==='buy'){
+    else if(action==='buy'){
         if(typeof id!=='string'||!Object.hasOwn(items,id)) return reject();
         const price=items[id][3];
         const tier=id==='mega'?1:id==='plus'?2:0;
@@ -100,7 +144,7 @@ export function advance(p,request,now){
         if(!Number.isInteger(id)||!tasks[id]) return reject();
         const daily=id<5;
         const key=(daily?'d'+d:'w'+p.week)+'-'+id;
-        const [,metric,goal,flakes]=tasks[id];
+        const [,metric,goal,flakes]=(lost?lostData.tasks:tasks)[id];
         if(p.claimed[key]||(daily?p.today:p.weekly)[metric]<goal) return reject();
         p.claimed[key]=true;
         p.completed++;
@@ -133,7 +177,7 @@ export function advance(p,request,now){
 }
 
 export async function seasonRequest(db,subject,request,now=Date.now()){
-    const key=await sha('season-one:'+subject);
+    const key=await sha((request.season===2?'season-two:':'season-one:')+subject);
     for(let attempt=0;attempt<6;attempt++){
         const {rows}=await db.execute('SELECT revision, progress FROM season_one WHERE subject=?',[key]);
         const row=rows[0];

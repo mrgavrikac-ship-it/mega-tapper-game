@@ -77,3 +77,34 @@ test('параллельные запросы, повторная загрузк
     assert.equal((await call('b','sync')).p.grants.coins,0);
     db.close();
 });
+
+test('LOST WORLD: граница сезона, покупки, сундуки и повторная выдача',()=>{
+    const t=lostData.start;
+    let p;
+    function go(action,id,now=t){
+        const result=advance(p,{season:2,action,id},now);
+        assert.ok(!result.error,action);
+        p=result.p;
+    }
+    assert.ok(advance(null,{season:2,action:'calendar'},t-1).error);
+    go('calendar');
+    assert.ok(advance(p,{season:2,action:'calendar'},t).error);
+    assert.ok(advance(p,{season:2,action:'buy',id:'plus'},t).error);
+    for(let i=0;i<10;i++){
+        const now=t+i*day;
+        if(i) go('calendar',null,now);
+        const data={...batch(i),taps:320,season:2};
+        p=advance(p,{season:2,action:'sync'},now).p;
+        p=advance(p,data,now+30000).p;
+        if(!i) go('event',null,now+30000);
+        for(let id=0;id<5;id++) go('task',id,now+30000);
+    }
+    go('buy','plus',t+9*day);
+    assert.ok(advance(p,{season:2,action:'buy',id:'plus'},t+9*day).error);
+    for(let i=0;i<20;i++) go('pass',i,t+9*day);
+    go('chest',0,t+9*day);
+    assert.ok(advance(p,{season:2,action:'chest',id:0},t+9*day).error);
+    assert.ok(p.flakes>0);
+    assert.ok(p.owned.includes('relic'));
+    assert.ok(advance(p,{season:2,action:'calendar'},t+10*day).error);
+});

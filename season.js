@@ -15,6 +15,7 @@
     const fmt=n=>n.toLocaleString('ru-RU');
     const signed=()=>identity && s.user==='google:'+identity.subject;
     const state=()=>s.seasonOne;
+    const lost=()=>Date.now()>=lostData.start;
     const make=(tag,text,parent=content,cls='')=>{
         const el=document.createElement(tag);
         el.textContent=text;
@@ -43,7 +44,7 @@
         if(p.grants.boost>applied.boost) s.incomeUntil=Math.max(s.incomeUntil,p.until);
         s.seasonApplied={...p.grants};
         s.winterAccess=Math.max(s.winterAccess,p.access);
-        s.seasonWear=p.wear;
+        s.seasonWear={...p.wear,...s.lostWorld?.wear};
         s.seasonOne=p;
         save();
         ui();
@@ -77,6 +78,7 @@
         if(type==='taps') stats.taps++;
         stats.coins+=coins;
         stats.best=Math.max(stats.best,s.score);
+        if(lost()) return window.lostEvent?.(type,coins);
         if(!active()||!signed()) return;
         const batch=pending();
         if(type!=='income') batch[type]++;
@@ -128,6 +130,7 @@
         render();
     }
     window.seasonConnect=()=>{
+        if(lost()) window.lostConnect?.();
         if(today()>=0 && signed()) request(location.hash==='#tree-scene'?'visit':'sync').then(render);
     };
     window.seasonVisit=()=>{
@@ -138,7 +141,8 @@
         return result.message||result.error||'Пропуск открыт';
     };
     window.seasonRemoveSkin=()=>{
-        if(s.seasonWear?.Скин) request('wear',s.seasonWear.Скин);
+        if(s.lostWorld?.wear.Скин) window.lostWear(s.lostWorld.wear.Скин);
+        else if(s.seasonOne?.wear.Скин) request('wear',s.seasonOne.wear.Скин);
     };
     window.seasonOrnament=gift=>{
         if(today()<0 || testingNewYear()) return false;
@@ -147,12 +151,12 @@
         return true;
     };
     function showItem(id,parent){
-        const [name,type]=items[id];
+        const [name,type]=items[id]||lostData.items[id];
         const visual=make('span','',parent,'season-art');
         visual.dataset.art=id;
         if(type==='Скин'||type==='Аватар'){
             const img=document.createElement('img');
-            img.src=type==='Скин'?'skins/season-fox.svg':'skins/season-'+id+'.svg';
+            img.src=lostData.items[id]?'skins/lost-'+(type==='Скин'?'mask':'temple')+'.svg':type==='Скин'?'skins/season-fox.svg':'skins/season-'+id+'.svg';
             img.alt=name;
             visual.append(img);
         }else visual.textContent=({Рамка:'◇',Эффект:'✦',Статус:name,Мешок:'✧',Пропуск:'❄'})[type];
@@ -320,8 +324,9 @@
         button(label,()=>open(id),nav).dataset.page=id;
     }
     for(const trigger of document.querySelectorAll('[data-season]')){
-        trigger.onclick=()=>open(trigger.dataset.season);
+        trigger.onclick=()=>lost()&&window.openLost&&!trigger.classList.contains('season-tree')?openLost(trigger.dataset.season):open(trigger.dataset.season);
     }
+    window.openArchive=()=>open('profile');
     document.getElementById('season-close').onclick=()=>dialog.close();
     dialog.onclose=()=>{
         if(page==='tutorial'){s.tutorial=false;save()}
@@ -333,6 +338,7 @@
             if(dialog.open) dialog.close();
         }
         const enabled=today()>=0&&!testingNewYear();
+        window.lostUI?.();
         const treeButton=document.querySelector('.season-tree');
         treeButton.hidden=!enabled||location.hash!=='#tree-scene';
         const count=p?.decor||0;
@@ -349,7 +355,7 @@
         }
         for(const wallet of document.querySelectorAll('.season-wallet')){
             wallet.hidden=!enabled;
-            const text=(p?.flakes||0)+' ❄';
+            const text=lost()?(s.lostWorld?.flakes||0)+' ◈':(p?.flakes||0)+' ❄';
             if(wallet.textContent!==text) wallet.textContent=text;
         }
         const tap=document.querySelector('.tap');
