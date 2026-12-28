@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 225">
+<defs>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff6056"/><stop offset=".5" stop-color="#c92438"/><stop offset="1" stop-color="#720e32"/></linearGradient>
+ <linearGradient id="pine" x2="0" y2="1"><stop stop-color="#4ad7aa"/><stop offset=".42" stop-color="#077568"/><stop offset="1" stop-color="#05283b"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="white"/><stop offset="1" stop-color="#ffb237"/></radialGradient>
+ <g id="wheel" stroke="#ffcc69"><circle r="26" fill="#08182b" stroke-width="4"/><circle r="20" fill="url(#red)"/><path d="M-20 0h40M0-20v40M-14-14l28 28m0-28l-28 28" stroke-width="3"/><circle r="6" fill="#ffcf63"/></g>
+</defs>
+<g stroke="#ffcd70" stroke-width="3" stroke-linejoin="round">
+ <path fill="url(#red)" d="M17 178h155v20H3z"/>
+ <path fill="url(#pine)" d="M43 125V91L33 71h36L59 91v34z"/>
+ <path fill="url(#red)" d="M32 69h38v9H32z"/>
+ <rect x="22" y="120" width="134" height="56" rx="16" fill="url(#pine)"/>
+ <path d="M44 120v56m42-56v56" stroke-width="6"/>
+ <path fill="url(#red)" d="M103 55h76v120h-76z"/>
+ <rect x="116" y="71" width="50" height="54" rx="12" fill="url(#light)"/>
+ <path stroke="#913024" d="M141 71v54m-25-27h50"/>
+ <path fill="url(#pine)" d="M92 60Q140 13 190 60v6H92z"/>
+ <path d="M92 54Q140 10 190 54" stroke="#eaffff" stroke-width="10" stroke-linecap="round"/>
+ <path fill="#ffed97" d="M141 131l5 12 13 1-10 9 3 13-11-7-12 7 4-13-10-9 13-1z"/>
+ <circle cx="21" cy="143" r="11" fill="url(#light)"/>
+ <path d="M14 177h186" stroke-width="7"/>
+</g>
+<use href="#wheel" x="59" y="195"/><use href="#wheel" x="143" y="195"/>
+<path d="M59 195h84" stroke="#ffe3a3" stroke-linecap="round" stroke-width="7"/>
+</svg>

@@ -171,11 +171,11 @@ export function advance(p,request,now,admin=false){
         if(reward.mega) p.access=Math.max(1,p.access);
         if(reward.tap) p.grants.tap=(p.grants.tap||0)+reward.tap;
     }else if(action==='calendar'){
-        if(d<3 || p.claimed['gift'+d]) return reject();
-        p.streak=d>3 && p.claimed['gift'+(d-1)]?p.streak+1:1;
+        const index=d-seasonData.calendarStart;
+        if(!seasonData.calendar[index] || p.claimed['gift'+d]) return reject();
+        p.streak=index>0 && p.claimed['gift'+(d-1)]?p.streak+1:1;
         p.claimed['gift'+d]=true;
-        const [coins,flakes]=seasonData.calendar[d-3];
-        reward={coins,flakes};
+        reward={...seasonData.calendar[index]};
     }else if(action==='task'){
         if(!Number.isInteger(id)||!tasks[id]) return reject();
         const daily=id<5;

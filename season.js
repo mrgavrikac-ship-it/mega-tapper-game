@@ -276,7 +276,7 @@
     window.refreshRoulette=()=>{
         if(rouletteDemo && testingNewYear()){
             spin.disabled=spinning||!testDate()||testDay()<3;
-            if(!spinning) status.textContent=spin.disabled?'Тест доступен со 2 по 16 января':
+            if(!spinning) status.textContent=spin.disabled?'Тест доступен с 1 по 15 января':
                 'Тест · '+dateLabel(testDay())+' · '+(previewPrize||'Без начисления приза');
             return;
         }
@@ -327,31 +327,41 @@
     });
     function calendar(p,ribbonOffset){
         const head=make('div','',content,'ribbon-head');
-        make('h3',page==='ribbon'?'2–16 января':'Лента подарков',head);
+        make('h3',page==='ribbon'?'1–15 января':'Новогодний поезд подарков',head);
         const track=make('div','',content,'season-calendar gift-ribbon');
         track.tabIndex=0;
-        track.setAttribute('aria-label','Ежедневные подарки со 2 по 16 января');
+        track.setAttribute('aria-label','Ежедневные подарки с 1 по 15 января');
         const current=today();
         for(const direction of [-1,1]){
             const arrow=button(direction<0?'‹':'›',()=>{
-                track.scrollBy({left:direction*Math.max(track.firstElementChild.offsetWidth+12,track.clientWidth*.8),
+                track.scrollBy({left:direction*Math.max(track.children[1].offsetWidth+12,track.clientWidth*.8),
                     behavior:reducedMotion.matches?'instant':'smooth'});
             },head);
             arrow.setAttribute('aria-label',direction<0?'Предыдущие подарки':'Следующие подарки');
         }
-        seasonData.calendar.forEach(([coins,flakes],index)=>{
-            const i=index+3;
+        const engine=make('div','',track,'train-engine');
+        engine.setAttribute('aria-hidden','true');
+        for(let i=0;i<3;i++) make('i','',engine);
+        const captions=['Первый подарок','Начинаем собирать!','Небольшой бонус','Зимняя награда','Монетный сюрприз','Новый образ','Подарок в пути','Из сундука','Ценная награда','Большой бонус','Редкий аватар','Почти финал!','Предпоследняя станция','Особенный подарок','Главная награда'];
+        seasonData.calendar.forEach(({coins,flakes,item},index)=>{
+            const i=index+seasonData.calendarStart;
             const done=p?.claimed['gift'+i];
             const ready=!!p&&signed()&&active()&&i===current&&!done;
             const tile=button('',()=>act('calendar'),track,!ready);
             if(i===current) tile.setAttribute('aria-current','date');
             tile.dataset.state=done?'claimed':i<current?'missed':'waiting';
-            make('span','День '+(index+1),tile,'gift-day');
+            make('span',index===14?'№15 · ФИНАЛ':'Вагон № '+String(index+1).padStart(2,'0'),tile,'gift-day');
             make('strong',dateLabel(i),tile);
-            const box=make('span','',tile,'ribbon-box');
-            make('i','',box);
-            make('b',fmt(coins)+' $',tile,'gift-coins');
-            make('span',flakes+' ❄',tile,'gift-flakes');
+            if(item){
+                const portrait=make('img','',tile,'train-prize');
+                portrait.src='skins/season-'+item+'.svg';
+                portrait.alt=item==='legend'?'Титул':'Аватар';
+            }else{
+                const box=make('span','',tile,'ribbon-box');
+                make('i','',box);
+            }
+            make('b',coins?fmt(coins)+' $':flakes?flakes+' ❄':items[item][0],tile,flakes?'gift-flakes':'gift-coins');
+            make('span',captions[index],tile,'train-caption');
             make('span',done?'✓ Получен':i<current?'Пропущен':ready?'Забрать':i===current?'Сегодня':'В 11:00',tile,'gift-action');
         });
         const update=()=>{
@@ -359,8 +369,12 @@
             head.children[2].disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-1;
         };
         track.onscroll=update;
-        const focus=track.querySelector('[aria-current]')||track.children[current<3?0:track.childElementCount-1];
-        track.scrollLeft=ribbonOffset??(focus.offsetLeft-(track.clientWidth-focus.offsetWidth)/2);
+        const focus=track.querySelector('[aria-current]')||track.children[current<seasonData.calendarStart?0:track.childElementCount-1];
+        track.scrollLeft=ribbonOffset??(current<=seasonData.calendarStart?0:focus.offsetLeft-(track.clientWidth-focus.offsetWidth)/2);
+        if(ribbonOffset===undefined&&!reducedMotion.matches){
+            track.animate([{transform:'translateX(60%)',opacity:0},{transform:'translateX(0)',opacity:1}],
+                {duration:950,easing:'cubic-bezier(.2,.75,.22,1)'});
+        }
         update();
         make('p','Каждый день в 11:00 МСК'+(p?.streak?' · Серия '+p.streak+' дн.':''));
         if(s.santaBags||s.santaRound) button('Мешки Санты · '+(s.santaBags+Number(!!s.santaRound)),()=>{
@@ -487,7 +501,7 @@
         const p=state(), owned=p?.owned||[];
         document.getElementById('avatar-player').textContent=(playerName())+' · '+fmt(p?.flakes||0)+' ❄';
         avatarGrid.replaceChildren();
-        for(const id of [...freeAvatars,'moon','pine','king']){
+        for(const id of [...freeAvatars,'moon','pine','king','snowman','elf']){
             const [name,,,price,,src]=items[id];
             const free=freeAvatars.includes(id);
             const unlocked=isAdmin()||free||owned.includes(id);
@@ -499,7 +513,7 @@
             img.src=src||'skins/season-'+id+'.svg';
             img.alt='';
             make('strong',name,el);
-            make('small',selected?'Выбрано':unlocked?(free?'Бесплатно':'Выбрать'):id==='king'?'Приз новогодней рулетки':lost()?'Сезон завершён':'Купить за '+price+' ❄',el);
+            make('small',selected?'Выбрано':unlocked?(free?'Бесплатно':'Выбрать'):id==='king'?'Приз новогодней рулетки':!price?items[id][4]:lost()?'Сезон завершён':'Купить за '+price+' ❄',el);
         }
         const titles=(isAdmin()?Object.keys(items):owned).filter(id=>items[id]?.[1]==='Статус');
         titleSelect.replaceChildren(new Option(titles.length?'Без титула':'Пока нет титулов',''));
@@ -600,7 +614,7 @@
             tutorial();
         }else if(page==='ribbon'){
             calendar(signed()?p:null,ribbonOffset);
-            if(today()<3) make('p','Первый подарок откроется 2 января в 11:00 МСК.');
+            if(today()<seasonData.calendarStart) make('p','Первый подарок откроется 1 января в 11:00 МСК.');
             else if(!signed()){
                 make('p','Чтобы забрать подарок, войдите через Google.');
                 button('Войти',()=>{dialog.close();openAuth('signin')});
@@ -618,7 +632,7 @@
             img.src='skins/season-fox.svg';
             img.alt='Полярный лис';
             make('h3','30 декабря — 16 января',banner);
-            make('p','Задания с 30 декабря, подарки и рулетка со 2 января. Старт в 11:00 МСК.',banner);
+            make('p','Задания с 30 декабря, поезд с 1 января, рулетка со 2 января. Старт в 11:00 МСК.',banner);
             make('p','Со 2 по 11 января в 11:00 МСК каждый день открывается новый уровень Snow Pass. Рулетку можно крутить раз в три дня.');
             if(page==='calendar') calendar(null,ribbonOffset);
         }
@@ -637,7 +651,7 @@
     function open(target){
         page=target;
         if(target==='tutorial'){lesson=0;practice=0}
-        document.getElementById('season-title').textContent=target==='ribbon'?'Лента подарков':target==='tutorial'?'Как играть':target==='profile'?'Мой прогресс':target==='tasks'?'Ежедневные квесты':'Новогодний сезон';
+        document.getElementById('season-title').textContent=target==='ribbon'?'Новогодний поезд подарков':target==='tutorial'?'Как играть':target==='profile'?'Мой прогресс':target==='tasks'?'Ежедневные квесты':'Новогодний сезон';
         preview=null;
         note.textContent='';
         content.scrollTop=0;

@@ -15,7 +15,7 @@ test('18 дней, обе линии, достижения и архив',()=>{
     assert.ok(advance(null,{action:'calendar'},start-1).error);
     for(let d=0;d<18;d++){
         act(d,'visit');
-        if(d>=3) act(d,'calendar');
+        if(d>=2&&d<=16) act(d,'calendar');
         assert.ok(advance(p,{action:'calendar'},start+d*day).error);
         act(d,batch(d));
         const taps=p.totals.taps;
@@ -61,7 +61,7 @@ test('проверка условий, промокоды, обрыв серии
     assert.equal(first.flakes,1);
     const afterBreak=advance(first,{action:'calendar'},start+5*day);
     assert.equal(afterBreak.p.streak,1);
-    assert.deepEqual(afterBreak.reward,{coins:1000,flakes:2});
+    assert.deepEqual(afterBreak.reward,{flakes:2});
     const mega=advance(p,{action:'promo',id:'MEGASNOW2027'},start).p;
     assert.equal(mega.access,1);
     assert.equal(advance(mega,{action:'promo',id:'SNOWPLUS2027'},start).p.access,2);
@@ -73,7 +73,7 @@ test('параллельные запросы, повторная загрузк
         const stmt=db.prepare(sql.replace('INSERT IGNORE','INSERT OR IGNORE'));
         return sql.startsWith('SELECT')?{rows:stmt.all(...args)}:{rowsAffected:stmt.run(...args).changes};
     }};
-    const call=(subject,action)=>seasonRequest(adapter,subject,{action},start+3*day);
+    const call=(subject,action)=>seasonRequest(adapter,subject,{action},start+2*day);
     const results=await Promise.all([call('a','calendar'),call('a','calendar')]);
     assert.equal(results.filter(x=>x.reward).length,1);
     assert.equal((await call('a','sync')).p.grants.coins,500);
@@ -139,7 +139,7 @@ test('Mega и Plus: цена, сохранение и защита от повт
     assert.ok(advance(null,{action:'buy',id:'plus'},start).error);
 });
 
-test('Рулетка и календарь со 2 января',async()=>{
+test('Поезд с 1 января, рулетка со 2 января',async()=>{
     const {roulettePrize}=await import('./season.mjs');
     const results=Array.from({length:200},(_,i)=>JSON.stringify(roulettePrize(i)));
     assert.deepEqual(seasonData.roulette.map(([, ,r])=>results.filter(x=>x===JSON.stringify(r)).length),[44,36,2,30,4,24,28,28,3,1]);
@@ -149,9 +149,18 @@ test('Рулетка и календарь со 2 января',async()=>{
     assert.ok(advance(p,req,t+3*day-1).error);
     assert.ok(advance(p,req,t+3*day).reward);
     assert.ok(advance(null,req,start+18*day).error);
+    const first=t-day;
+    assert.ok(advance(null,{action:'calendar'},first-1).error);
+    assert.ok(advance(null,{action:'calendar'},first+15*day).error);
+    assert.deepEqual(seasonData.calendar[0],{coins:500});
     for(let i=0;i<15;i++){
-        const {reward}=advance(null,{action:'calendar'},t+i*day);
-        assert.deepEqual([reward.coins,reward.flakes],seasonData.calendar[i]);
+        const {reward}=advance(null,{action:'calendar'},first+i*day);
+        assert.deepEqual(reward,seasonData.calendar[i]);
+        if(reward.item){
+            const {p}=advance(null,{action:'calendar'},first+i*day);
+            const worn=advance(p,{action:'wear',id:reward.item},first+i*day);
+            assert.equal(worn.p.wear[i===14?'Статус':'Аватар'],reward.item);
+        }
     }
 });
 

@@ -230,3 +230,37 @@ button:enabled .gift-action{background:linear-gradient(#fff0b3,#ffc358);color:#5
 
 #tap .gift-entry:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;width:100%;max-width:none;min-height:48px;color:#ffdf9d}
 .gift-entry[hidden]{display:none}
+
+#season-dialog .gift-ribbon{
+ padding:18px 8px 40px;gap:16px;border-radius:18px;
+ background:linear-gradient(transparent calc(100% - 16px),#c2e5ff 0,#457195 calc(100% - 12px),#0a1b30 0),
+ radial-gradient(circle at 15% 8%,#fff9 1px,transparent 2px) 0 0/59px 67px,
+ radial-gradient(circle at 80% 15%,#fff7 1px,transparent 2px) 0 0/89px 41px,
+ linear-gradient(#061832,#20486b 65%,#83b1cc)
+}
+.train-engine{position:relative;flex:0 0 clamp(122px,27vw,202px);background:url('skins/gift-engine.svg') no-repeat left bottom/contain;transform:translateY(24px);scroll-snap-align:start}
+.train-engine i{position:absolute;left:21%;bottom:min(20vw,145px);background:#eefaff;opacity:0;width:20px;height:20px;border-radius:50%;animation:steam 2.7s infinite ease-out}
+.train-engine i:nth-child(2){animation-delay:-.9s}
+.train-engine i:nth-child(3){animation-delay:-1.8s}
+@keyframes steam{0%{opacity:.85;transform:scale(.55)}100%{opacity:0;transform:translate(40px,-85px) scale(2)}}
+#season-dialog .gift-ribbon button{
+ position:relative;border:2px solid #e3af60;border-radius:14px 14px 7px 7px;
+ background:linear-gradient(125deg,#ffffff12,transparent 60%),linear-gradient(#104a55,#092c39);
+ box-shadow:inset 0 0 0 4px #092339,inset 0 0 0 5px #ffdf9944,0 6px #132235;
+ overflow:visible
+}
+#season-dialog .gift-ribbon button:nth-of-type(even){background:linear-gradient(145deg,#703141,#34172b)}
+#season-dialog .gift-ribbon button:first-of-type{background:linear-gradient(145deg,#ab5022,#622033 65%);border-color:#ffdf79}
+#season-dialog .gift-ribbon button[aria-current]{box-shadow:0 0 14px #ffdd7399,inset 0 0 0 3px #ffdd77,0 6px #132235}
+.gift-ribbon button:before{content:'';position:absolute;inset:-8px -4px auto;height:11px;background:linear-gradient(#fff,#bde7ff);border-radius:14px 14px 4px 4px;box-shadow:0 3px #a62338}
+.gift-ribbon button:after{content:'';position:absolute;left:-20px;right:0;bottom:-26px;height:30px;
+ --wheel:radial-gradient(circle,#ffdc86 0 3px,#344559 4px 8px,#e6ad56 9px 10px,#0c1929 11px 14px,transparent 15px);
+ background:var(--wheel) 32px center/30px 30px no-repeat,var(--wheel) right 14px center/30px 30px no-repeat,linear-gradient(#27394c,#0d182c) left 5px/100% 7px no-repeat}
+@media(prefers-reduced-motion:reduce){.train-engine i{animation:none}}
+
+#season-dialog .gift-ribbon button{grid-template-rows:14px 20px 76px 36px 30px 45px;align-items:center}
+.train-prize{width:68px;height:68px;filter:drop-shadow(0 5px 8px #0006)}
+.gift-ribbon b{line-height:1.05;font-size:16px;white-space:normal}
+.train-caption{font-size:12px;color:#c7e6f3;white-space:normal}
+.gift-ribbon button:last-child .gift-day{color:#ffe595}
+.gift-ribbon button:last-child .train-prize{filter:drop-shadow(0 0 10px #ffd554aa)}

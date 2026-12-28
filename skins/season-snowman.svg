@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><radialGradient id="ice"><stop stop-color="#fff"/><stop offset="1" stop-color="#b7edff"/></radialGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffca1"/><stop offset="1" stop-color="#ff931f"/></linearGradient></defs>
+<circle cx="50" cy="50" r="49" fill="#285380"/><path fill="#cf2548" d="M14 92q7-28 36-28t36 28l-21 6H35z"/>
+<circle cx="50" cy="51" r="33" fill="url(#ice)"/>
+<path fill="#162549" d="M22 34L26 7h48l4 27H22Z"/><path fill="#cf2548" d="M24 23h52v9H24z"/><rect x="10" y="30" width="80" height="8" rx="4" fill="#13213d"/>
+<path fill="#ff8414" d="M47 55l26 6-26 4z"/><path d="M39 71q11 8 22 0" stroke="#14203c" stroke-width="3" fill="none" stroke-dasharray="3 3"/><g fill="#172341"><ellipse cx="35" cy="53" rx="4" ry="6"/><ellipse cx="65" cy="53" rx="4" ry="6"/></g></svg>

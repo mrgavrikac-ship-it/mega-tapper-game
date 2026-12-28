@@ -9,7 +9,12 @@ globalThis.seasonData = {
         return now>=this.end ? this.duration+Math.floor((now-this.end)/this.day) : Math.floor((now-this.start)/this.day);
     },
     shopPrices:{upg:[4,14,48,200],mine:[5,30,140],chr:[0,10,40,120,340]},
-    calendar:[[500,1],[750,1],[1000,2],[1500,1],[2000,2],[2500,1],[3000,3],[3500,1],[4000,2],[5000,1],[6000,3],[7000,2],[8000,3],[10000,3],[15000,5]],
+    calendarStart:2, // 1 January at 11:00 MSK
+    calendar:[
+        {coins:500},{flakes:1},{coins:1000},{flakes:2},{coins:2500},
+        {item:'snowman'},{flakes:3},{coins:3000},{flakes:5},{coins:5000},
+        {item:'elf'},{flakes:7},{coins:7500},{flakes:10},{item:'legend'}
+    ],
     // Weight in half-percent units, label, award, centre angle in the supplied artwork.
     roulette:[
         [44,'500 монет',{coins:500},2],
@@ -48,6 +53,9 @@ globalThis.seasonData = {
         crystal:['Кристалл','Рамка','Редкий',140,'Голубая огранка профиля'],
         smile:['Смайлик','Аватар','Бесплатный',0,'','skins/sunny.svg'],
         polar:['Полярный лис','Аватар','Бесплатный',0,'','skins/season-fox.svg'],
+        snowman:['Снеговик','Аватар','Зимний',0,'Вагон №6'],
+        elf:['Новогодний эльф','Аватар','Редкий',0,'Вагон №11'],
+        legend:['Легенда зимы','Статус','Легендарный',0,'Вагон №15'],
         king:['Ледяной король','Аватар','Эксклюзивный',0,'Новогодняя рулетка'],
         moon:['Луна','Аватар','Редкий',90,'Луна над заснеженными горами'],
         north:['Северное сияние','Статус','Эпический',120,'Подпись под ником'],
