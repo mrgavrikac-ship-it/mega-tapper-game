@@ -202,3 +202,14 @@ test('Snow Pass — со 2 по 11 января в 11:00, независимо �
         assert.ok(advance(result.p,req,release).error);
     }
 });
+
+test('Аватары: два бесплатных, покупки и защита короля',()=>{
+    let p=advance(null,{action:'adminFlakes',sequence:1,id:160},start-1,true).p;
+    for(const id of ['smile','polar','moon','pine']){
+        if(['moon','pine'].includes(id)) p=advance(p,{action:'buy',id},start-1).p;
+        p=advance(p,{action:'wear',id},start-1).p;
+        assert.equal(p.wear.Аватар,id);
+    }
+    assert.equal(p.flakes,0);
+    for(const action of ['buy','wear']) assert.ok(advance(p,{action,id:'king'},start).error);
+});

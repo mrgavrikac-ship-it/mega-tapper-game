@@ -53,6 +53,7 @@ test('reset guest progress, restore Google admin and revoke on logout',async t=>
     assert.equal(await page.evaluate(()=>s.score),0);
     assert.equal(await page.isVisible('#lobby-auth'),true);
     await page.click('#lobby-auth a');
+    await page.click('.lesson-actions button');
     await page.click('.game-home');
     await page.waitForSelector('#lobby-auth');
     await page.evaluate(async()=>{

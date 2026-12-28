@@ -25,6 +25,22 @@ test('Первый сезон на телефоне и компьютере',asy
         await route.fulfill({json:{message:{...data,now}}});
     });
     await page.goto('http://localhost:'+server.address().port);
+    page.setDefaultTimeout(5000);
+    await page.click('#lobby-auth button');
+    await page.fill('#nick','Первый');
+    await page.fill('#email','firstlocaltest@gmail.com');
+    await page.click('#auth-submit');
+    await page.click('[data-avatar=smile]');
+    await page.click('#avatar-done');
+    await page.click('#lobby-play a');
+    await page.click('#fest-play');
+    await page.waitForSelector('.lesson-tap');
+    assert.equal(await page.inputValue('#weather-picker'),'snow');
+    await page.click('.lesson-actions button');
+    await page.waitForFunction(()=>!s.tutorial);
+    await page.evaluate(()=>{logoutProfile();location.hash='winter-intro'});
+    await page.reload();
+    await page.waitForSelector('#lobby-auth');
     await page.evaluate(()=>{
         activateProfile('google:123','Тест');
         identity={subject:'123',credential:'test',binding:crypto.randomUUID(),exp:Date.now()+3600000};
@@ -46,10 +62,17 @@ test('Первый сезон на телефоне и компьютере',asy
         await page.click('#t-chr');
         await page.click('#modal .close');
         await page.click('#open-settings');
-        await page.click('#learn-game');
-        await page.click('.lesson-actions button');
+        assert.equal(await page.locator('#learn-game').count(),0);
+        await page.keyboard.press('Escape');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     }
+    await page.click('#abtn');
+    await page.click('#choose-avatar');
+    assert.equal(await page.isDisabled('[data-avatar=king]'),true);
+    await page.click('[data-avatar=polar]');
+    await page.waitForFunction(()=>s.seasonWear?.Аватар==='polar');
+    await page.click('#avatar-done');
+    await page.evaluate(()=>closeAuth());
     await page.click('.season-entry');
     await page.click('.season-calendar button:not(:disabled)');
     await page.waitForFunction(()=>s.score===503 && s.seasonOne.flakes===1);
@@ -58,7 +81,7 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.waitForFunction(()=>s.score===753);
     await page.click('#season-close');
     await page.click('.tap');
-    await page.click('.season-wallet[data-season]');
+    await page.click('.daily-quests');
     await page.waitForFunction(()=>s.seasonOne.today.taps===4);
     await page.click('nav [data-page=shop]');
     await page.click('.season-row button');
@@ -137,6 +160,7 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.evaluate(()=>seasonConnect());
     assert.deepEqual(await page.evaluate(()=>[s.base,s.mine[0].lvl,s.chr[1].own]),[2,2,true]);
     await page.click('#modal .close');
+    await page.evaluate(()=>{spawnCoin();const before=s.score;catchCoin();if(s.score-before!==100) throw Error('coin')});
     now=lostData.start+3600000;
     progress=undefined;
     await page.clock.setFixedTime(now);

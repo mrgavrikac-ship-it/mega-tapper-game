@@ -152,7 +152,12 @@ test('winter 2027',async t=>{
         verify(document.getElementById('new-year-button').hidden,'January 2 noon');
         giftDialog.close();
         Date.now=realClock;
-        await adminAction('date','2027-01-03');
+        adminButton.click();
+        dateField.value='2027-01-03';
+        document.getElementById('apply-date').click();
+        for(let i=0;i<100&&!testingNewYear();i++) await new Promise(resolve=>setTimeout(resolve,20));
+        verify(testingNewYear() && new Date(winterNow()).getUTCDate()===3,'applied date');
+        panel.close();
         verify(!winterGiftAvailable(0,0,WINTER_END),'end');
         const liveWheel=()=>!document.getElementById('wheel-status').textContent.includes('Тест');
         gamesTrigger.click();

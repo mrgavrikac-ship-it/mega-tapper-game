@@ -168,3 +168,18 @@ input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
 @media(max-width:540px){.shop-prices{flex-direction:column}.shop-item:has(.shop-prices){gap:8px;padding:10px}}
 
 @media(max-width:480px){.season-tree,#tree-pass-name{font-size:12px;max-width:calc(100vw - 28px);white-space:normal;text-align:center;text-wrap:balance}}
+
+#appearance{width:min(480px,94vw);max-height:90dvh;overflow:auto;padding:22px;background:linear-gradient(145deg,#203e5c,#091729);color:#f4fbff;border:1px solid #b9ebff55;border-radius:24px}
+#appearance::backdrop{background:#020b1acc;backdrop-filter:blur(7px)}
+#appearance h2{font:32px Georgia;margin:0}
+#avatar-player,#avatar-note{color:#bcefff;font-size:14px}
+#avatar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+#appearance button,#player-title{border:1px solid #afdfff44;background:#11263d;color:white;border-radius:14px;min-height:44px;padding:8px;cursor:pointer}
+#avatar-grid button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px}
+#avatar-grid img{width:60px;height:60px}
+#avatar-grid small{color:#b7e7ff;font-size:12px}
+#avatar-grid button[aria-pressed=true]{border-color:#acffec;background:#16565b}
+#appearance #avatar-done{background:#aaebff;color:#102137;font-weight:bold;width:100%}
+#player-title{width:100%;margin-top:6px}
+#current-date{display:block;color:#bfeeff;padding:8px}
+@media(max-width:410px){#avatar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

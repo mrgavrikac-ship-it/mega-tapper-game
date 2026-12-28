@@ -113,7 +113,7 @@ export function advance(p,request,now,admin=false){
         return {p,message:'Начислено '+id+' ❄'};
     }
     if(action==='wear'){
-        if(!p.owned.includes(id)) return reject();
+        if(!p.owned.includes(id)&&!(!lost&&['smile','polar'].includes(id))) return reject();
         const type=(lost?lostData.items:items)[id][1];
         p.wear[type]=p.wear[type]===id?null:id;
         return {p};
@@ -140,7 +140,7 @@ export function advance(p,request,now,admin=false){
         p.history.push({action,id,day:d,price});
         return {p,message:'Покупка сохранена'};
     }
-    const earlyPass=!lost && d<0 && (action==='promo'||action==='buy' && (id==='mega'||id==='plus'));
+    const earlyPass=!lost && d<0 && (action==='promo'||action==='buy' && (id==='mega'||id==='plus'||id==='moon'||id==='pine'));
     if(!active && !earlyPass && !(action==='pass' && d>=seasonData.duration && d<seasonData.duration+7)) return reject();
     if(action==='activity') return request.day===d && activity(p,request,now)?{p}:reject();
     if(lost && action!=='task'){

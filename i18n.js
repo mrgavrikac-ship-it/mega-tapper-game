@@ -213,7 +213,7 @@ const translations = {
     "Три в ряд": ["Three in a row","Üçü bir arada"],
     "Два совпадения": ["Two matches","İki eşleşme"],
     "Включить музыку": ["Enable music","Müziği aç"],
-    "Поймал! +15 монет!": ["Caught it! +15 coins!","Yakaladın! +15 para!"],
+    "Поймал! +100 монет!": ["Caught it! +100 coins!","Yakaladın! +100 para!"],
     "Вход": ["Sign in","Giriş yap"],
     "Регистрация": ["Registration","Kayıt"],
     "Зарегистрироваться": ["Sign up","Kaydol"],

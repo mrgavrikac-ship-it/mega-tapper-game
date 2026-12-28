@@ -16,7 +16,7 @@
     const fmt=n=>n.toLocaleString('ru-RU');
     const signed=()=>identity && s.user==='google:'+identity.subject;
     const state=()=>s.seasonOne;
-    const testDay=()=>Math.floor((Date.parse(dateField.value+'T12:00:00+03:00')-start)/day);
+    const testDay=()=>seasonData.dayAt(winterNow());
     const testDate=()=>testingNewYear() && testDay()>=0 && testDay()<seasonData.duration && !lost();
     const lost=()=>Date.now()>=lostData.start;
     const make=(tag,text,parent=content,cls='')=>{
@@ -63,6 +63,7 @@
         s.winterAccess=Math.max(s.winterAccess,p.access);
         s.seasonWear={...p.wear,...s.lostWorld?.wear};
         s.seasonOne=p;
+        if(appearance.open&&!changing) renderAppearance();
         save();
         ui();
     }
@@ -182,7 +183,7 @@
     }
     window.seasonConnect=()=>{
         if(lost()) window.lostConnect?.();
-        if(today()>=0 && signed()) request(location.hash==='#tree-scene'?'visit':'sync').then(render);
+        if((today()>=0||appearance.open) && signed()) request(location.hash==='#tree-scene'?'visit':'sync').then(render);
     };
     window.seasonVisit=()=>{
         if(active()&&signed()) request('visit');
@@ -227,7 +228,7 @@
         visual.dataset.art=id;
         if(type==='Скин'||type==='Аватар'){
             const img=document.createElement('img');
-            img.src=lostData.items[id]?'skins/lost-'+(type==='Скин'?'mask':'temple')+'.svg':type==='Скин'?'skins/season-fox.svg':'skins/season-'+id+'.svg';
+            img.src=items[id]?.[5]|| (lostData.items[id]?'skins/lost-'+(type==='Скин'?'mask':'temple')+'.svg':type==='Скин'?'skins/season-fox.svg':'skins/season-'+id+'.svg');
             img.alt=name;
             visual.append(img);
         }else visual.textContent=({Рамка:'◇',Эффект:'✦',Статус:name,Мешок:'✧',Пропуск:'❄'})[type];
@@ -384,7 +385,7 @@
     function profile(p){
         const stats=s.tapStats||{};
         const head=make('div','',content,'season-person');
-        if(p?.wear.Аватар) showItem(p.wear.Аватар,head);
+        if(p?.wear.Аватар||s.freeAvatar) showItem(p?.wear.Аватар||s.freeAvatar,head);
         head.dataset.frame=p?.wear.Рамка||'';
         make('h3',s.nick||'Игрок',head);
         if(p?.wear.Статус) make('small',items[p.wear.Статус][0],head);
@@ -430,11 +431,75 @@
             row(dateLabel(h.day)+' · '+name,describe(h.reward)||'Пропуск');
         }
     }
+    document.querySelector('#lobby-auth a').addEventListener('click',()=>{
+        if(!s.user&&!localStorage.getItem('tap_guest_intro')) s.tutorial=true;
+    });
     let lesson=0, practice=0;
-    document.getElementById('learn-game').onclick=()=>{
-        gameSettings.close();
-        open('tutorial');
+    const appearance=document.getElementById('appearance');
+    const avatarGrid=document.getElementById('avatar-grid');
+    const titleSelect=document.getElementById('player-title');
+    const avatarNote=document.getElementById('avatar-note');
+    const freeAvatars=['smile','polar'];
+    let changing=false;
+    function renderAppearance(){
+        const p=state(), owned=p?.owned||[];
+        document.getElementById('avatar-player').textContent=s.nick+' · '+fmt(p?.flakes||0)+' ❄';
+        avatarGrid.replaceChildren();
+        for(const id of [...freeAvatars,'moon','pine','king']){
+            const [name,,,price,,src]=items[id];
+            const free=freeAvatars.includes(id);
+            const unlocked=free||owned.includes(id);
+            const selected=(s.seasonWear?.Аватар||s.freeAvatar)===id;
+            const el=button('',()=>chooseAppearance(id),avatarGrid,changing||selected||(!unlocked&&(!price||lost())));
+            el.dataset.avatar=id;
+            el.setAttribute('aria-pressed',String(selected));
+            const img=make('img','',el);
+            img.src=src||'skins/season-'+id+'.svg';
+            img.alt='';
+            make('strong',name,el);
+            make('small',selected?'Выбрано':unlocked?(free?'Бесплатно':'Выбрать'):id==='king'?'Приз новогодней рулетки':lost()?'Сезон завершён':'Купить за '+price+' ❄',el);
+        }
+        const titles=owned.filter(id=>items[id]?.[1]==='Статус');
+        titleSelect.replaceChildren(new Option(titles.length?'Без титула':'Пока нет титулов',''));
+        for(const id of titles) titleSelect.add(new Option(items[id][0],id));
+        titleSelect.value=p?.wear.Статус||'';
+        titleSelect.disabled=!titles.length||changing;
+    }
+    async function chooseAppearance(id){
+        if(changing||!id) return;
+        const user=s.user;
+        changing=true;
+        avatarNote.textContent='';
+        renderAppearance();
+        try{
+            const free=freeAvatars.includes(id);
+            if(!signed()){
+                if(!free){avatarNote.textContent='Для покупки войдите через Google.';return}
+                s.freeAvatar=id;
+            }else{
+                if(!free&&!state()?.owned.includes(id)){
+                    const price=items[id][3];
+                    if(!price||!confirm('Купить «'+items[id][0]+'» за '+price+' ❄?')) return;
+                    const purchase=await request('buy',id);
+                    if(purchase.error){avatarNote.textContent=purchase.error;return}
+                }
+                if(user!==s.user) return;
+                const result=await request('wear',id);
+                if(result.error){avatarNote.textContent=result.error;return}
+                if(items[id][1]==='Аватар') s.freeAvatar=null;
+            }
+            save();ui();
+        }finally{changing=false;renderAppearance()}
+    }
+    titleSelect.onchange=()=>chooseAppearance(titleSelect.value||state()?.wear.Статус);
+    window.openAppearance=()=>{
+        avatarNote.textContent='';
+        renderAppearance();
+        appearance.showModal();
+        if(signed()&&!lost()) request('sync');
     };
+    document.getElementById('avatar-done').onclick=()=>appearance.close();
+    appearance.onclose=()=>{if(!document.getElementById('tap').hidden) seasonUI()};
     function tutorial(){
         const steps=[
             ['Попробуй тапнуть','Нажми на персонажа три раза. Монеты останутся у тебя. Одна единица энергии восстанавливается за 15 секунд.'],
@@ -533,7 +598,7 @@
     window.openArchive=()=>open('profile');
     document.getElementById('season-close').onclick=()=>dialog.close();
     dialog.onclose=()=>{
-        if(page==='tutorial'){s.tutorial=false;save()}
+        if(page==='tutorial'){s.tutorial=false;if(!s.user) localStorage.setItem('tap_guest_intro','1');save()}
     };
     const purchase=document.getElementById('pass-purchase');
     const buy=purchase.querySelector('button');
