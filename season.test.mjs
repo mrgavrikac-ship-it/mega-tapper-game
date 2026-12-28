@@ -169,3 +169,24 @@ test('11:00 МСК, отключение украшений, граница вт
     assert.equal(seasonData.dayAt(lostData.start-1),17);
     assert.equal(seasonData.dayAt(lostData.start),18);
 });
+
+test('Снежинки в магазине: цены, повтор, лимит и срок',()=>{
+    const prices={upg:[4,14,48,200],mine:[5,30,140],chr:[0,10,40,120,340]};
+    let p=advance(null,{action:'adminFlakes',id:10000,sequence:1},start,true).p;
+    for(const [group,list] of Object.entries(prices)){
+        for(const [index,price] of list.entries()){
+            const req={action:'shopFlakes',id:group+':'+index,price:0};
+            if(price) for(let i=0;i<(group==='mine'?15:1);i++){
+                const result=advance(p,{...req,previous:i},start);
+                assert.equal(result.p.flakes,p.flakes-price);
+                p=result.p;
+                assert.ok(advance(p,{...req,previous:i},start).error);
+            }
+            assert.ok(advance(p,{...req,previous:p.purchases?.[req.id]||0},start).error);
+        }
+    }
+    const req={action:'shopFlakes',id:'mine:0'};
+    assert.ok(advance(null,req,start).error);
+    assert.ok(advance({...p,purchases:{}},req,seasonData.end).error);
+    assert.ok(advance(p,{...req,id:'mine:3'},start).error);
+});

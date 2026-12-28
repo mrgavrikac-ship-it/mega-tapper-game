@@ -46,7 +46,20 @@
         }
         if(p.grants.boost>applied.boost) s.incomeUntil=Math.max(s.incomeUntil,p.until);
         s.extraTap+=Math.max(0,(p.grants.tap||0)-(applied.tap||0));
-        s.seasonApplied={...p.grants};
+        for(const [id,count] of Object.entries(p.purchases||{})){
+            const [group,index]=id.split(':');
+            if(group==='upg'){
+                s.upg[index].ok=true;
+                s.base=Math.max(s.base,s.upg[index].val);
+            }else if(group==='chr') s.chr[index].own=true;
+            else if(group==='mine'){
+                const rig=s.mine[index];
+                const delta=Math.max(0,count-(applied.purchases?.[id]||0));
+                rig.lvl=Math.min(MAX_MINE_LEVEL,rig.lvl+delta);
+                rig.cost=miningPrice(Number(index),rig.lvl);
+            }
+        }
+        s.seasonApplied={...p.grants,purchases:{...p.purchases}};
         s.winterAccess=Math.max(s.winterAccess,p.access);
         s.seasonWear={...p.wear,...s.lostWorld?.wear};
         s.seasonOne=p;
@@ -118,6 +131,40 @@
         });
         return queue;
     }
+    let spending=false;
+    window.buyWithFlakes=async(group,index)=>{
+        if(spending) return;
+        const output=document.getElementById('flake-notice');
+        if(!signed()){output.textContent='Для оплаты снежинками войдите через Google.';return}
+        const id=group+':'+index;
+        const previous=state()?.purchases?.[id]||0;
+        const user=s.user;
+        spending=true;
+        shopModal.classList.add('paying');
+        output.textContent='Проверяем баланс…';
+        try{
+            const sync=await request('sync');
+            if(sync.error){output.textContent=sync.error;return}
+            if(s.user!==user || (state().purchases?.[id]||0)!==previous ||
+                group==='upg'&&s.upg[index].ok || group==='chr'&&s.chr[index].own ||
+                group==='mine'&&s.mine[index].lvl>=MAX_MINE_LEVEL){
+                output.textContent='Уже получено';
+                return;
+            }
+            const price=seasonData.shopPrices[group][index];
+            const missing=price-state().flakes;
+            if(missing>0){output.textContent='Не хватает '+missing+' ❄';return}
+            const result=await request({action:'shopFlakes',id,previous});
+            if(result.error){output.textContent=result.error;return}
+            if(group==='mine') seasonEvent('mine');
+            if(group==='chr') buyChr(index);
+            output.textContent='Куплено за '+price+' ❄';
+        }finally{
+            spending=false;
+            shopModal.classList.remove('paying');
+            shop();
+        }
+    };
     async function act(action,id){
         if(loading) return;
         loading=true;
@@ -210,12 +257,13 @@
             await adminAction('date',dateField.value||'2027-01-02');
             if(!testDate()||testDay()<3) throw Error('Для теста рулетки выберите дату со 2 по 16 января.');
             panel.close();
+            rouletteDemo=true;
             selectGame('luck');
             gamesTrigger.click();
         }catch(error){notice.textContent=error.message}
     };
     window.refreshRoulette=()=>{
-        if(testingNewYear()){
+        if(rouletteDemo && testingNewYear()){
             spin.disabled=spinning||!testDate()||testDay()<3;
             if(!spinning) status.textContent=spin.disabled?'Тест доступен со 2 по 16 января':
                 'Тест · '+dateLabel(testDay())+' · '+(previewPrize||'Без начисления приза');
@@ -244,7 +292,7 @@
         spinning=true;
         spin.disabled=true;
         status.textContent='Крутим…';
-        const demo=testingNewYear();
+        const demo=rouletteDemo && testingNewYear();
         const result=demo?{reward:roulettePreview()}:await request('roulette').catch(()=>({error:'Нет связи'}));
         if(!result.reward){
             spinning=false;
@@ -373,6 +421,11 @@
         make('p',p.completed+' заданий · '+p.earned+' ❄ собрано');
         const labels={roulette:'Рулетка',calendar:'Календарь',tree:'Ёлка',pass:'Snow Pass',task:'Задание',buy:'Покупка',achievement:'Достижение'};
         for(const h of p.history.slice().reverse()){
+            if(h.action==='shopFlakes'){
+                const [group,i]=h.id.split(':');
+                row(dateLabel(h.day)+' · '+(s[group][i].name||s[group][i].n),'−'+h.price+' ❄');
+                continue;
+            }
             const name=h.action==='buy'?items[h.id][0]:labels[h.action];
             row(dateLabel(h.day)+' · '+name,describe(h.reward)||'Пропуск');
         }
@@ -601,7 +654,7 @@
         treeButton.textContent=winterTracks[adventTrack].name;
         tree.classList.toggle('season-enabled',enabled);
         for(const wallet of document.querySelectorAll('.season-wallet')){
-            wallet.hidden=!enabled;
+            wallet.hidden=wallet.closest('.shop-wallet')?false:!enabled;
             const text=lost()?(s.lostWorld?.flakes||0)+' ◈':(p?.flakes||0)+' ❄';
             if(wallet.textContent!==text) wallet.textContent=text;
         }

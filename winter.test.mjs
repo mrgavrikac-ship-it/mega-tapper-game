@@ -154,6 +154,10 @@ test('winter 2027',async t=>{
         Date.now=realClock;
         await adminAction('date','2027-01-03');
         verify(!winterGiftAvailable(0,0,WINTER_END),'end');
+        const liveWheel=()=>!document.getElementById('wheel-status').textContent.includes('Тест');
+        gamesTrigger.click();
+        verify(liveWheel(),'date alone must not enable demo');
+        closeGames();
         adminButton.click();
         await document.getElementById('admin-roulette').onclick();
         const spinButton=document.getElementById('spin-btn');
@@ -162,6 +166,16 @@ test('winter 2027',async t=>{
         await spinButton.onclick();
         verify(spinning && snapshot===JSON.stringify([s.seasonOne,s.score,s.extraTap]),'preview isolated');
         await new Promise(resolve=>setTimeout(resolve,4150));
+        closeGames();
+        gamesTrigger.click();
+        verify(liveWheel(),'closing demo restores live mode');
+        closeGames();
+        adminButton.click();
+        await document.getElementById('admin-roulette').onclick();
+        verify(!liveWheel(),'explicit preview');
+        selectGame('cups');
+        selectGame('luck');
+        verify(liveWheel(),'switching games exits demo');
         closeGames();
         await adminAction('zero');
         await adminAction('small');

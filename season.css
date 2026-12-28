@@ -159,3 +159,10 @@ input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
  #advent-door #pass-purchase:not([hidden]){justify-items:center}
  #advent-door:has(#advent-promo:not([hidden])){max-height:calc(100dvh - 142px);background:linear-gradient(transparent,#07162ee8 40%);border-radius:18px;padding:12px}
 }
+
+.shop-prices{display:flex;align-items:stretch;gap:6px}
+#modal .shop-prices button{min-height:44px;min-width:66px;white-space:nowrap}
+#modal .shop-prices .snow-price{background:#b9efff;color:#063452;border:1px solid #ddfbff}
+#modal.paying .shop-prices{pointer-events:none;opacity:.6}
+#flake-notice:not(:empty){display:block;text-align:center;padding:8px;color:#b9efff;font-weight:600}
+@media(max-width:540px){.shop-prices{flex-direction:column}.shop-item:has(.shop-prices){gap:8px;padding:10px}}

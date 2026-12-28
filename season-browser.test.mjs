@@ -122,6 +122,19 @@ test('Первый сезон на телефоне и компьютере',asy
         assert.equal(await page.evaluate(()=>s.visitStreak),i);
         assert.equal(await page.evaluate(()=>s.chr.filter(c=>c.days&&c.own).length),i>=7?2:i>=3?1:0);
     }
+    winter.flakes=1000;
+    await page.setViewportSize({width:320,height:660});
+    await page.click('.sbtn');
+    for(const [tab,target] of [['upg',996],['mine',991],['mine',986],['chr',976]]){
+        await page.click('#t-'+tab);
+        const btn=page.locator('#list-'+tab+' .snow-price').first();
+        await btn.click();
+        await page.waitForFunction(n=>s.seasonOne.flakes===n,target);
+        assert.ok(await page.evaluate(()=>document.querySelector('.shop-window').scrollWidth<=document.querySelector('.shop-window').clientWidth+1));
+    }
+    await page.evaluate(()=>seasonConnect());
+    assert.deepEqual(await page.evaluate(()=>[s.base,s.mine[0].lvl,s.chr[1].own]),[2,2,true]);
+    await page.click('#modal .close');
     now=lostData.start+3600000;
     progress=undefined;
     await page.clock.setFixedTime(now);

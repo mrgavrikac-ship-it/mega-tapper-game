@@ -127,6 +127,19 @@ export function advance(p,request,now,admin=false){
         if(active && action==='visit') p.visited=true;
         return {p};
     }
+    if(action==='shopFlakes'){
+        if(lost||d>=seasonData.duration||typeof id!=='string'||!/^(upg|mine|chr):[0-4]$/.test(id)) return reject();
+        const [group,index]=id.split(':');
+        const price=seasonData.shopPrices[group][index];
+        const count=p.purchases?.[id]||0;
+        if(!price||count!==(request.previous??0)||count>=(group==='mine'?15:1)) return reject();
+        if(p.flakes<price) return {p,error:'Не хватает '+(price-p.flakes)+' ❄'};
+        p.purchases??={};
+        p.purchases[id]=count+1;
+        p.flakes-=price;
+        p.history.push({action,id,day:d,price});
+        return {p,message:'Покупка сохранена'};
+    }
     const earlyPass=!lost && d<0 && (action==='promo'||action==='buy' && (id==='mega'||id==='plus'));
     if(!active && !earlyPass && !(action==='pass' && d>=seasonData.duration && d<seasonData.duration+7)) return reject();
     if(action==='activity') return request.day===d && activity(p,request,now)?{p}:reject();

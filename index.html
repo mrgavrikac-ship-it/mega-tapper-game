@@ -444,6 +444,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <p class="shop-wallet"><span>Баланс</span><strong><span id="shop-balance">0</span> $</strong><span class="season-wallet" hidden></span></p>
       <button class="close" type="button" aria-label="Закрыть магазин" onclick="closeShop()">✕</button>
     </header>
+    <output id="flake-notice" role="status"></output>
     <nav class="tabs shop-tabs" aria-label="Разделы магазина"><button class="tab active" id="t-upg" onclick="setTab('upg')">Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button><button class="tab" data-season="shop">Праздник</button></nav><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
         <label for="p-in">Промокод</label>
         <input type="text" id="p-in" placeholder="Введите код">
@@ -584,9 +585,9 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   </form>
 </div>
 <link rel="stylesheet" href="lost.css?v=1">
-<link rel="stylesheet" href="season.css?v=12">
+<link rel="stylesheet" href="season.css?v=13">
 <script src="lost-data.js?v=1"></script>
-<script src="season-data.js?v=7"></script>
+<script src="season-data.js?v=8"></script>
 <script src="i18n.js?v=3"></script>
 <script>
 var SECRET_CODE = "ARS2027PROMO";
@@ -1874,6 +1875,7 @@ const shopBalance = document.getElementById('shop-balance');
 let shopTrigger;
 
 function openShop(tab = 'upg') {
+    document.getElementById('flake-notice').textContent='';
     shopTrigger = document.activeElement;
     accrueProgress();
     shopModal.style.display = 'flex';
@@ -1910,9 +1912,11 @@ const gamesModal = document.getElementById('games-modal');
 const gameChoices = gamesModal.querySelectorAll('[data-game]');
 const gamesTrigger = document.getElementById('open-games');
 let selectedGame = 'luck';
+let rouletteDemo = false;
 
 function selectGame(name) {
     if (spinning || cupState !== 'idle' || slotSpin) return;
+    if (name !== 'luck') rouletteDemo=false;
     selectedGame = name;
     for (const button of gameChoices) {
         const active = button.dataset.game === name;
@@ -1930,6 +1934,8 @@ function selectGame(name) {
 }
 function closeGames() {
     if (spinning || cupState !== 'idle' || slotSpin) return;
+    rouletteDemo=false;
+    updateWheelUI();
     gamesModal.style.display = 'none';
     gamesTrigger.focus({ preventScroll: true });
 }
@@ -2153,7 +2159,7 @@ function makeSkinImage(skin) {
     image.draggable = false;
     return image;
 }
-function addShopItem(parent, { name, detail, image, label, price, disabled, activate }) {
+function addShopItem(parent, { name, detail, image, label, price, disabled, activate, group, index }) {
     const card = document.createElement('article');
     card.className = 'shop-item';
     if (image) card.append(image);
@@ -2172,8 +2178,21 @@ function addShopItem(parent, { name, detail, image, label, price, disabled, acti
     if (price !== undefined) button.dataset.price = price;
     button.textContent = label ?? price.toLocaleString(document.documentElement.lang) + ' $';
     button.disabled = disabled ?? s.score < price;
-    button.addEventListener('click', activate);
-    card.append(info, button);
+    button.addEventListener('click', () => {if(!shopModal.classList.contains('paying')) activate()});
+    card.append(info);
+    const flakes=seasonData.shopPrices[group]?.[index];
+    if(flakes && price!==undefined && Date.now()<seasonData.end){
+        const actions=document.createElement('span');
+        actions.className='shop-prices';
+        const snow=document.createElement('button');
+        snow.type='button';
+        snow.className='buy snow-price';
+        snow.textContent=flakes+' ❄';
+        snow.setAttribute('aria-label',name+' за '+flakes+' снежинок');
+        snow.onclick=()=>buyWithFlakes(group,index);
+        actions.append(button,snow);
+        card.append(actions);
+    }else card.append(button);
     parent.append(card);
 }
 
@@ -2181,7 +2200,7 @@ function shop(){
     const bonuses = document.getElementById('list-upg');
     bonuses.replaceChildren();
     s.upg.forEach((upgrade, index) => addShopItem(bonuses, {
-        name: tr(upgrade.name), label: upgrade.ok ? tr('Куплено') : undefined,
+        group:'upg', index, name: tr(upgrade.name), label: upgrade.ok ? tr('Куплено') : undefined,
         price: upgrade.ok ? undefined : currentPrice(upgrade.cost), disabled: upgrade.ok || s.score < currentPrice(upgrade.cost),
         activate: () => buyUpg(index)
     }));
@@ -2190,7 +2209,7 @@ function shop(){
     s.mine.forEach((rig, index) => {
         const maxed = rig.lvl >= MAX_MINE_LEVEL;
         addShopItem(mining, {
-            name: tr(rig.name), detail: tr('(Уровень ') + rig.lvl + '/' + MAX_MINE_LEVEL + ') · +' + rig.inc + tr(' $/сек за уровень'),
+            group:'mine', index, name: tr(rig.name), detail: tr('(Уровень ') + rig.lvl + '/' + MAX_MINE_LEVEL + ') · +' + rig.inc + tr(' $/сек за уровень'),
             label: maxed ? tr('Макс. уровень') : undefined, price: maxed ? undefined : currentPrice(rig.cost),
             disabled: maxed || s.score < currentPrice(rig.cost), activate: () => buyMine(index)
         });
@@ -2207,7 +2226,7 @@ function shop(){
         const equipped = s.cur === index && !s.seasonWear?.Скин;
         const locked = skin.seasonal && !skin.own;
         addShopItem(skin.seasonal ? seasonal : skins, {
-            name: tr(skin.n),
+            group:'chr', index, name: tr(skin.n),
             detail: relic ? tr('Реликтовый · +80 за тап · +20 в секунду') : tr(skin.r) + ' · +' + skin.b + tr(' к тапу'),
             image: makeSkinImage(skin),
             label: equipped ? tr('Выбрано') : skin.own ? tr('Выбрать') : locked ? skin.days ? skin.days+' дн. подряд' : (relic ? tr('МОЖЕТ ВЫПАСТЬ ИЗ МЕШКА САНТЫ') : 'Snow Pass Plus') : undefined,
@@ -2395,7 +2414,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=16"></script>
+<script src="season.js?v=17"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>

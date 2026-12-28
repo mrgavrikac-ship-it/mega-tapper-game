@@ -7,6 +7,7 @@ globalThis.seasonData = {
     dayAt(now){
         return now>=this.end ? this.duration+Math.floor((now-this.end)/this.day) : Math.floor((now-this.start)/this.day);
     },
+    shopPrices:{upg:[4,14,48,200],mine:[5,30,140],chr:[0,10,40,120,340]},
     calendar:[[500,1],[750,1],[1000,2],[1500,1],[2000,2],[2500,1],[3000,3],[3500,1],[4000,2],[5000,1],[6000,3],[7000,2],[8000,3],[10000,3],[15000,5]],
     // Weight in half-percent units, label, award, centre angle in the supplied artwork.
     roulette:[
