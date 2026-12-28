@@ -89,6 +89,8 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.click('#season-close');
     await page.click('.event-link');
     await page.waitForSelector('.season-tree');
+    await page.waitForSelector('#pass-purchase button');
+    assert.equal(await page.isVisible('#pass-purchase small'),false);
     await page.click('.tree-gift[data-day="1"]');
     await page.waitForSelector('#advent-buy:visible');
     assert.equal(await page.locator('.tree-gift[data-status]').count(),0);
@@ -124,6 +126,16 @@ test('Первый сезон на телефоне и компьютере',asy
     });
     await page.waitForFunction(()=>s.seasonOne?.claimed.gift3);
     assert.equal(await page.evaluate(()=>s.score),754);
+    await page.evaluate(()=>{location.hash='tap'});
+    await page.click('#open-settings');
+    await page.click('#rename summary');
+    await page.fill('#profile-nickname','WinterFox');
+    await page.click('#save-nickname');
+    assert.equal(await page.evaluate(()=>s.score),754);
+    await page.evaluate(()=>s.score+=5000000);
+    await page.click('#save-nickname');
+    assert.equal(await page.isVisible('#game-settings'),false);
+    assert.deepEqual(await page.evaluate(()=>[s.score,readProgress(progressKey(s.user)).displayNick]),[754,'WinterFox']);
     await page.evaluate(()=>{location.hash='tap'});
     assert.equal(await page.isVisible('#celebration'),false);
     await page.click('#open-games');

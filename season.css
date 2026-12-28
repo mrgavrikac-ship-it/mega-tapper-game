@@ -183,3 +183,16 @@ input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
 #player-title{width:100%;margin-top:6px}
 #current-date{display:block;color:#bfeeff;padding:8px}
 @media(max-width:410px){#avatar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#tap .top-actions > :is(#player-wallet,.gbtn,#open-settings,#abtn){
+ box-sizing:border-box;min-height:46px;padding:5px 10px;border-radius:15px;
+}
+#tap #abtn{display:inline-flex;align-items:center;max-width:min(240px,100%)}
+#tap #open-settings{width:46px}
+.profile-copy,.profile-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rename-form{display:grid;gap:10px;margin-top:12px}
+#rename-feedback:empty{display:none}
+@media(max-width:620px){
+ #tap .top-actions{gap:6px}
+ #tap .top-actions > :is(#player-wallet,.gbtn){padding-inline:7px;font-size:13px}
+}

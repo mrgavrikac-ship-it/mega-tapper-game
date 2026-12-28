@@ -53,11 +53,12 @@ test('winter 2027',async t=>{
         const support=document.getElementById('support-email');
         verify(gameSettings.open && support.getClientRects().length && support.href.startsWith('mailto:taphappensinc@gmail.com?'),'support email');
         gameSettings.close();
-        activateProfile('google:123','ARSENIY');
-        openAuth();
-        document.getElementById('profile-nickname').value='MRGAVRIK';
+        activateProfile('google:123','MRGAVRIK');
+        s.score=5000000;
+        document.getElementById('open-settings').click();
+        document.getElementById('profile-nickname').value='WinterFox';
         document.getElementById('save-nickname').click();
-        verify(readProgress(progressKey(s.user)).nick==='MRGAVRIK' && document.getElementById('amodal').style.display==='none','saved nickname');
+        verify(readProgress(progressKey(s.user)).displayNick==='WinterFox' && s.nick==='MRGAVRIK' && !gameSettings.open && s.score===0,'saved nickname');
         const claims={sub:'123',exp:Date.now()/1000+3600};
         await startAdmin('other@gmail.com',claims);
         verify(!isAdmin(),'wrong email');

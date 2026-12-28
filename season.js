@@ -387,7 +387,7 @@
         const head=make('div','',content,'season-person');
         if(p?.wear.Аватар||s.freeAvatar) showItem(p?.wear.Аватар||s.freeAvatar,head);
         head.dataset.frame=p?.wear.Рамка||'';
-        make('h3',s.nick||'Игрок',head);
+        make('h3',playerName(),head);
         if(p?.wear.Статус) make('small',items[p.wear.Статус][0],head);
         const owned=s.chr.filter(c=>c.own);
         const metrics=make('div','',content,'player-metrics');
@@ -448,7 +448,7 @@
     let changing=false;
     function renderAppearance(){
         const p=state(), owned=p?.owned||[];
-        document.getElementById('avatar-player').textContent=(s.nick||'Гость')+' · '+fmt(p?.flakes||0)+' ❄';
+        document.getElementById('avatar-player').textContent=(playerName())+' · '+fmt(p?.flakes||0)+' ❄';
         avatarGrid.replaceChildren();
         for(const id of [...freeAvatars,'moon','pine','king']){
             const [name,,,price,,src]=items[id];
@@ -612,7 +612,7 @@
     window.openArchive=()=>open('profile');
     document.getElementById('season-close').onclick=()=>dialog.close();
     dialog.onclose=()=>{
-        if(page==='tutorial'){s.tutorial=false;if(!s.user) localStorage.setItem('tap_guest_intro','1');save()}
+        if(page==='tutorial'){if(dialog.open) dialog.close();s.tutorial=false;if(!s.user) localStorage.setItem('tap_guest_intro','1');save()}
     };
     const purchase=document.getElementById('pass-purchase');
     const buy=purchase.querySelector('button');
@@ -675,9 +675,9 @@
         purchase.hidden=location.hash!=='#tree-scene'||lost()||(offer?s.winterAccess>=2:s.winterAccess>=adventTrack);
         if(purchase.hidden){if(!promoForm.hidden) resetCode();return}
         const label=offer?'Посмотреть пропуска':'Купить за '+items[passId()][3]+' снежинок';
-        if(offer) detail.textContent='Mega · 300 ❄   /   Plus · 450 ❄';
+        detail.hidden=offer;
         if(buy.textContent!==label) buy.textContent=label;
-        if(!detail.textContent) detail.textContent=items[passId()][0];
+        if(!offer&&!detail.textContent) detail.textContent=items[passId()][0];
     };
     buy.onclick=async()=>{
         if(adventTrack===0) return changeWinterTrack(s.winterAccess>=1?2:1);

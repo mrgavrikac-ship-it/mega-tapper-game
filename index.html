@@ -520,6 +520,14 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 <dialog id="game-settings" class="win" aria-labelledby="settings-title">
   <header class="shop-header"><h2 id="settings-title">Настройки</h2><form method="dialog"><button class="close" aria-label="Закрыть настройки">✕</button></form></header>
       <fieldset class="look profile-settings" id="game-settings-controls">
+        <button type="button" class="gbtn" id="settings-appearance" onclick="openAppearance()">Аватар и титул</button>
+        <details id="rename"><summary>Сменить ник · 5 000 000 $</summary>
+          <form id="rename-form">
+            <label>Новый никнейм<input id="profile-nickname" maxlength="48" required autocomplete="nickname"></label>
+            <button class="gbtn" id="save-nickname">Сменить за 5 000 000 $</button>
+            <span role="status" id="rename-feedback"></span>
+          </form>
+        </details>
         <label>Язык<select id="game-language"><option value="ru">Русский</option><option value="en">English</option><option value="tr">Türkçe</option></select></label>
         <label for="theme-picker">Тема
           <select id="theme-picker">
@@ -583,13 +591,11 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     <p id="auth-error" role="status"></p>
         <button class="gbtn" type="button" id="choose-avatar" onclick="openAppearance()">Выбрать аватар и титул</button>
         <button class="gbtn" type="button" id="season-profile" data-season="profile">Достижения и статистика</button>
-        <label id="profile-nickname-field" hidden>Никнейм<input id="profile-nickname" maxlength="48" autocomplete="nickname"></label>
-        <button class="gbtn" type="button" id="save-nickname" hidden>Сохранить никнейм</button>
 
   </form>
 </div>
 <link rel="stylesheet" href="lost.css?v=1">
-<link rel="stylesheet" href="season.css?v=16">
+<link rel="stylesheet" href="season.css?v=17">
 <script src="lost-data.js?v=1"></script>
 <script src="season-data.js?v=10"></script>
 <script src="i18n.js?v=4"></script>
@@ -597,7 +603,13 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 var SECRET_CODE = "ARS2027PROMO";
 var z0 = 0, z1 = 1, z2 = 2;
 const gameSettings = document.getElementById('game-settings');
-document.getElementById('open-settings').addEventListener('click', () => gameSettings.showModal());
+document.getElementById('open-settings').addEventListener('click', () => {
+    document.getElementById('rename').open=false;
+    document.getElementById('profile-nickname').value=playerName();
+    document.getElementById('save-nickname').disabled=!s.user;
+    document.getElementById('rename-feedback').textContent=s.user?'':'Войдите в аккаунт для смены ника';
+    gameSettings.showModal();
+});
 document.getElementById('settings-promos').addEventListener('click', () => {
     gameSettings.close();
     document.getElementById('open-settings').focus({ preventScroll: true });
@@ -2007,8 +2019,6 @@ function openAuth(mode = 'profile'){
     document.getElementById('choose-avatar').hidden=!showSettings||!s.user;
     document.getElementById('season-profile').hidden = !showSettings || !s.user;
     document.getElementById('nick-field').hidden = showSettings && Boolean(s.user);
-    document.getElementById('profile-nickname-field').hidden = document.getElementById('save-nickname').hidden = !showSettings || !s.user;
-    document.getElementById('profile-nickname').value = s.nick || '';
     document.getElementById('local-email-field').hidden = showSettings && Boolean(s.user);
     document.getElementById('auth-submit').hidden = showSettings && Boolean(s.user);
     document.getElementById('logout').hidden = !s.user || mode !== 'profile';
@@ -2016,7 +2026,7 @@ function openAuth(mode = 'profile'){
     const modal = document.getElementById('amodal');
     modal.style.display = 'flex';
     modal.dispatchEvent(new Event('tap:auth-open'));
-    document.getElementById(showSettings && s.user ? 'profile-nickname' : 'nick').focus();
+    document.getElementById(showSettings && s.user ? 'choose-avatar' : 'nick').focus();
 }
 
 function closeAuth(restoreFocus = true){
@@ -2051,7 +2061,7 @@ function login(){
         error.textContent = tr('Сначала закончи мини-игру.');
         return;
     }
-    activateProfile(email, nick.slice(0,48) || existing.nick);
+    activateProfile(email, existing?.nick || nick.slice(0,48));
     openAppearance();
 }
 
@@ -2123,7 +2133,7 @@ function ui(){
     refreshAdmin();
     const welcomeName = document.getElementById('welcome-name');
     welcomeName.hidden = !welcome;
-    const nickname = welcome ? (s.nick || s.user.split('@')[0]) : '';
+    const nickname = welcome ? playerName() : '';
     welcomeName.textContent = nickname + (nickname && isAdmin() ? tr(' · Админ') : '');
     document.getElementById('score').innerText = s.score.toLocaleString(document.documentElement.lang); document.getElementById('pow').innerText = '+' + getPow(); document.getElementById('p-val').innerText = getInc();
     updateNewYear();
@@ -2145,8 +2155,10 @@ function ui(){
         el.className = c.rb ? 'rb' : '';
     }
     const profileButton = document.getElementById('abtn');
-    profileButton.innerText = s.user ? (s.nick || s.user.split('@')[z0]) : tr('Профиль');
-    if(isAdmin()) profileButton.innerText += tr(' · Админ');
+    const info=document.createElement('span');
+    info.className='profile-copy';
+    info.textContent=(s.user ? playerName() : tr('Профиль')) + (isAdmin()?tr(' · Админ'):'');
+    profileButton.replaceChildren(info);
     const avatar=s.seasonWear?.Аватар||s.freeAvatar, playerTitle=s.seasonWear?.Статус;
     if(seasonData.items[avatar]){
         const img=new Image(32,32);
@@ -2157,7 +2169,7 @@ function ui(){
     if(seasonData.items[playerTitle]){
         const badge=document.createElement('small');
         badge.textContent=seasonData.items[playerTitle][0];
-        profileButton.append(badge);
+        info.append(badge);
     }
     profileButton.dataset.frame = s.seasonWear?.Рамка || '';
     profileButton.classList.toggle('santa-profile', /^(ARSENIY|АРСЕНИЙ)(?:[_-]\d+)?$/iu.test(s.nick || ''));
@@ -2249,14 +2261,36 @@ function shop(){
     if (seasonal.childElementCount > 1) skins.append(seasonal);
 }
 
-document.getElementById('save-nickname').addEventListener('click', () => {
-    const name = document.getElementById('profile-nickname').value.trim();
-    if (!s.user || !name) return;
-    s.nick = name;
-    checkAdmin();
-    save();
+function playerName(){
+    return s.displayNick || s.nick || s.user?.split('@')[0] || 'Гость';
+}
+document.getElementById('rename-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!s.user || !gameSettings.open) return;
+    const name=document.getElementById('profile-nickname').value.trim();
+    const feedback=document.getElementById('rename-feedback');
+    if (!name || name===playerName()) {
+        feedback.textContent='Введите другой никнейм';
+        return;
+    }
+    accrueProgress();
+    const cost=5_000_000;
+    if (!(s.score>=cost)) {
+        feedback.textContent='Недостаточно монет';
+        return;
+    }
+    // Keep the verified identity independent of the public display name.
+    const previous=s.displayNick;
+    s.displayNick=name;
+    s.score-=cost;
+    try { save(); } catch {
+        s.displayNick=previous;
+        s.score+=cost;
+        feedback.textContent='Не удалось сохранить никнейм';
+        return;
+    }
     ui();
-    closeAuth();
+    gameSettings.close();
 });
 const adminButton = document.getElementById('admin-open');
 const panel = document.createElement('dialog');
@@ -2446,7 +2480,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=23"></script>
+<script src="season.js?v=24"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>
