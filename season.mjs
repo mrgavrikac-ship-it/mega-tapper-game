@@ -86,7 +86,7 @@ export function roulettePrize(ticket){
 export function advance(p,request,now,admin=false){
     p=structuredClone(p||fresh());
     const lost=request.season===2;
-    const d=Math.floor((now-(lost?lostData.start:start))/day);
+    const d=lost?Math.floor((now-lostData.start)/day):seasonData.dayAt(now);
     const active=d>=0&&(lost||d<seasonData.duration);
     if(lost && p.opened===undefined) Object.assign(p,{opened:0,chests:0});
     const {action='sync',id}=request;
@@ -111,8 +111,8 @@ export function advance(p,request,now,admin=false){
             testDay<0 || testDay>=seasonData.duration || id!==(p.testDecor||0)+1 ||
             id>Math.min(10,testDay+1)) return reject();
         p.testDecor=id;
-        p.flakes+=15;
-        return {p,reward:{flakes:15}};
+        p.flakes+=4;
+        return {p,reward:{flakes:4}};
     }
     if(action==='adminFlakes'){
         if(!admin || lost || d>=seasonData.duration || !Number.isSafeInteger(id) || id<1 || id>1000000 ||
@@ -187,7 +187,7 @@ export function advance(p,request,now,admin=false){
     }else if(action==='tree'){
         if(d<3||id!==p.decor+1||id>10||id>Math.floor(p.xp/100)) return reject();
         p.decor++;
-        reward={coins:id*200,flakes:p.access*15};
+        reward={coins:id*200,flakes:4};
         if(id===10) Object.assign(reward,{bags:2,item:'crown'});
     }else if(action==='pass'){
         if(!Number.isInteger(id)||id<0||id>=20||p.claimed['pass'+id]||

@@ -1,8 +1,12 @@
 // Shared labels and thresholds. Only the server applies rewards.
 globalThis.seasonData = {
-    start: Date.parse('2026-12-30T00:00:00+03:00'),
+    start: Date.parse('2026-12-30T11:00:00+03:00'),
     day: 86400000,
     duration: 18,
+    end: Date.parse('2027-01-17T00:00:00+03:00'),
+    dayAt(now){
+        return now>=this.end ? this.duration+Math.floor((now-this.end)/this.day) : Math.floor((now-this.start)/this.day);
+    },
     calendar:[[500,1],[750,1],[1000,2],[1500,1],[2000,2],[2500,1],[3000,3],[3500,1],[4000,2],[5000,1],[6000,3],[7000,2],[8000,3],[10000,3],[15000,5]],
     // Weight in half-percent units, label, award, centre angle in the supplied artwork.
     roulette:[
@@ -44,8 +48,8 @@ globalThis.seasonData = {
         moon:['Луна','Аватар','Редкий',90,'Луна над заснеженными горами'],
         north:['Северное сияние','Статус','Эпический',120,'Подпись под ником'],
         bag:['Мешок Санты','Мешок','Редкий',200,'Один случайный подарок Санты'],
-        mega:['Mega Snow Pass','Пропуск','Эпический',100,'Премиум-линия и снежинки на ёлке'],
-        plus:['Mega Snow Pass Plus','Пропуск','Легендарный',145,'Премиум-линия и двойные снежинки на ёлке'],
+        mega:['Mega Snow Pass','Пропуск','Эпический',300,'Премиум-линия Snow Pass'],
+        plus:['Mega Snow Pass Plus','Пропуск','Легендарный',450,'Открывает обе премиальные ёлки'],
         star:['Звездочёт','Статус','Эксклюзивный',0,'Подпись за 3-й уровень'],
         pine:['Зимний лес','Аватар','Эксклюзивный',0,'Ель в снегу'],
         aurora:['Сияние','Эффект','Эксклюзивный',0,'Северное сияние при тапе'],

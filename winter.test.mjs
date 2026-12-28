@@ -153,6 +153,15 @@ test('winter 2027',async t=>{
         Date.now=realClock;
         await adminAction('date','2027-01-03');
         verify(!winterGiftAvailable(0,0,winterNow()),'end');
+        adminButton.click();
+        await document.getElementById('admin-roulette').onclick();
+        const spinButton=document.getElementById('spin-btn');
+        verify(!panel.open && !spinButton.disabled && gamesModal.style.display==='flex','admin roulette');
+        const snapshot=JSON.stringify([s.seasonOne,s.score,s.extraTap]);
+        await spinButton.onclick();
+        verify(spinning && snapshot===JSON.stringify([s.seasonOne,s.score,s.extraTap]),'preview isolated');
+        await new Promise(resolve=>setTimeout(resolve,4150));
+        closeGames();
         await adminAction('zero');
         await adminAction('small');
         await adminAction('big');

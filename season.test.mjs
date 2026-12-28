@@ -24,7 +24,7 @@ test('18 дней, все украшения, обе линии, достиже�
         for(let i=0;i<9;i++){
             if(!advance(p,{action:'task',id:i},start+d*day).error) act(d,'task',i);
         }
-        if(!p.access&&p.flakes>=145) act(d,'buy','plus');
+        if(!p.access&&p.flakes>=450) act(d,'buy','plus');
         while(d>=3 && p.decor<Math.min(10,Math.floor(p.xp/100))) act(d,'tree',p.decor+1);
         if(p.decor===10 && p.access && !p.claimed.pass0){
             for(let id=0;id<18;id++) act(d,'pass',id);
@@ -134,15 +134,15 @@ test('Админская ёлка до старта: 10 уникальных у�
         p=advance(p,req,start-1,true).p;
         assert.ok(advance(p,req,start-1,true).error);
     }
-    assert.equal(p.flakes,150);
+    assert.equal(p.flakes,40);
     assert.equal(p.decor,0);
     assert.equal(p.testDecor,10);
 });
 
 test('Mega и Plus: цена, сохранение и защита от повторного списания',()=>{
     const now=start-1000;
-    let p=advance(null,{action:'adminFlakes',sequence:1,id:245},now,true).p;
-    for(const [id,balance] of [['mega',145],['plus',0]]){
+    let p=advance(null,{action:'adminFlakes',sequence:1,id:750},now,true).p;
+    for(const [id,balance] of [['mega',450],['plus',0]]){
         const request={action:'buy',id};
         p=advance(p,request,now).p;
         assert.equal(p.flakes,balance);
@@ -166,4 +166,18 @@ test('Рулетка и календарь со 2 января',async()=>{
         const {reward}=advance(null,{action:'calendar'},t+i*day);
         assert.deepEqual([reward.coins,reward.flakes],seasonData.calendar[i]);
     }
+});
+
+test('11:00 МСК, награда за украшение, граница второго сезона',()=>{
+    const t=Date.parse('2027-01-02T11:00:00+03:00');
+    const p=advance(null,{action:'sync'},t).p;
+    p.xp=100;
+    for(const access of [0,1,2]){
+        p.access=access;
+        const req={action:'tree',id:1};
+        assert.ok(advance(p,req,t-1).error);
+        assert.equal(advance(p,req,t).p.flakes,4);
+    }
+    assert.equal(seasonData.dayAt(lostData.start-1),17);
+    assert.equal(seasonData.dayAt(lostData.start),18);
 });
