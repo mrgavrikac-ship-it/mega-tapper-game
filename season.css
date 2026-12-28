@@ -166,3 +166,5 @@ input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
 #modal.paying .shop-prices{pointer-events:none;opacity:.6}
 #flake-notice:not(:empty){display:block;text-align:center;padding:8px;color:#b9efff;font-weight:600}
 @media(max-width:540px){.shop-prices{flex-direction:column}.shop-item:has(.shop-prices){gap:8px;padding:10px}}
+
+@media(max-width:480px){.season-tree,#tree-pass-name{font-size:12px;max-width:calc(100vw - 28px);white-space:normal;text-align:center;text-wrap:balance}}

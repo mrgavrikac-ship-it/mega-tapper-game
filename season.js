@@ -397,10 +397,10 @@
         }
         make('p',owned.map(c=>c.n).join(' · '));
         make('h3','Личные достижения');
-        for(const [label,value,goal] of [['Первые тапы',stats.taps,100],['Копилка',stats.coins,10000],['Коллекционер',owned.length,5],['Снежный кот',s.visitBest,3],['Северный кот',s.visitBest,7]]){
+        for(const [label,value,goal] of [['Первые тапы',stats.taps,100],['Копилка',stats.coins,10000],['Коллекционер',owned.length,5],['Три дня подряд',s.visitBest,3],['Неделя подряд',s.visitBest,7]]){
             row(label,value>=goal?'Получено':fmt(value||0)+' / '+fmt(goal));
         }
-        make('p','За 3 и 7 дней входа подряд открываются скины котов. Новый день начинается в 11:00 МСК.');
+        make('p','Новый день начинается в 11:00 МСК.');
         if(!p) return;
         make('p','За сезон · '+fmt(p.totals.taps)+' тапов · '+fmt(p.totals.coins)+' $ · '+p.totals.login+' дней в игре');
         make('h3','Коллекция');
@@ -439,7 +439,7 @@
         const steps=[
             ['Попробуй тапнуть','Нажми на персонажа три раза. Монеты останутся у тебя. Одна единица энергии восстанавливается за 15 секунд.'],
             ['Зарабатывай без тапов','Открой «Магазин» → «Майнинг». Первая мастерская стоит 1 200 монет и приносит 2 монеты в секунду. В «Бонусах» можно усилить тап.'],
-            ['Собери коллекцию','Заходи 3 дня подряд, чтобы открыть Снежного кота, и 7 дней — Северного. Выбрать их можно в магазине в разделе «Скины».']
+            ['Собери коллекцию','В магазине открой «Скины» и выбери персонажа. Под каждым указано, сколько монет он добавляет за тап.']
         ];
         const box=make('div','',content,'lesson');
         make('small','Шаг '+(lesson+1)+' из 3',box);
@@ -461,7 +461,7 @@
             target.disabled=practice>=3;
         }else{
             const img=make('img','',box);
-            img.src=lesson===1?'skins/coin.svg':'skins/cat-7.svg';
+            img.src=lesson===1?'skins/coin.svg':'skins/royal.svg';
             img.alt='';
         }
         const actions=make('div','',box,'lesson-actions');
@@ -588,6 +588,11 @@
             detail.textContent='';
         }
         const offer=adventTrack===0;
+        const name=winterTracks[adventTrack].name;
+        const caption=offer?name:name+' · '+items[passId()][3]+' ❄'+(s.winterAccess>=adventTrack?' · Открыто':'');
+        for(const heading of [passName,document.querySelector('.season-tree')]){
+            if(heading.textContent!==caption) heading.textContent=caption;
+        }
         purchase.hidden=location.hash!=='#tree-scene'||lost()||(offer?s.winterAccess>=2:s.winterAccess>=adventTrack);
         if(purchase.hidden){if(!promoForm.hidden) resetCode();return}
         const label=offer?'Посмотреть пропуска':'Купить за '+items[passId()][3]+' снежинок';
@@ -651,7 +656,6 @@
         window.lostUI?.();
         const treeButton=document.querySelector('.season-tree');
         treeButton.hidden=!enabled||location.hash!=='#tree-scene';
-        treeButton.textContent=winterTracks[adventTrack].name;
         tree.classList.toggle('season-enabled',enabled);
         for(const wallet of document.querySelectorAll('.season-wallet')){
             wallet.hidden=wallet.closest('.shop-wallet')?false:!enabled;
@@ -672,7 +676,6 @@
                 s.visitStreak=s.visitDay===dayId-1?s.visitStreak+1:1;
                 s.visitDay=dayId;
                 s.visitBest=Math.max(s.visitBest||0,s.visitStreak);
-                for(const skin of s.chr) if(skin.days<=s.visitStreak) skin.own=true;
                 save();
             }
         }

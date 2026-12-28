@@ -585,7 +585,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   </form>
 </div>
 <link rel="stylesheet" href="lost.css?v=1">
-<link rel="stylesheet" href="season.css?v=13">
+<link rel="stylesheet" href="season.css?v=14">
 <script src="lost-data.js?v=1"></script>
 <script src="season-data.js?v=9"></script>
 <script src="i18n.js?v=3"></script>
@@ -1232,11 +1232,7 @@ var s = {
     mine: new Array({name: 'Мастерская эльфов', cost: 1200, inc: 2, lvl: 0},{name: 'Фабрика игрушек', cost: 7500, inc: 10, lvl: 0},{name: 'Резиденция Санты', cost: 35000, inc: 45, lvl: 0}),
     chr: new Array({r: 'Редкий', n: 'Смайлик', i: '🙂', image: 'skins/sunny.svg?v=2', c: 0, b: 0, col: '#2ed573', own: true, rb: false},{r: 'Сверхредкий', n: 'Обезьяна', i: '🐵', image: 'skins/monkey.svg', c: 2500, b: 1, col: '#1e90ff', own: false, rb: false},{r: 'Эпический', n: 'Денежный смайл', i: '🤑', image: 'skins/coin.svg', c: 10000, b: 3, col: '#a55eea', own: false, rb: false},{r: 'Легендарный', n: 'Какашка', i: '💩', image: 'skins/swirl.svg', c: 30000, b: 5, col: '#ffa502', own: false, rb: false},{r: 'МЕГАЛЕГЕНДАРНЫЙ', n: 'Корона', i: '👑', image: 'skins/royal.svg', c: 85000, b: 12, col: '#ff4757', own: false, rb: true})
 };
-const streakSkins=[3,7].map((days,i)=>({
-    i:'streak'+days,n:i?'Северный кот':'Снежный кот',image:'skins/cat-'+days+'.svg',
-    r:'За серию входов',b:i?8:3,own:false,seasonal:true,days
-}));
-s.chr.push({ ...ultraSkin }, { ...nutcracker },...structuredClone(streakSkins));
+s.chr.push({ ...ultraSkin }, { ...nutcracker });
 s.winterAccess = 0;
 s.winterGifts = {};
 s.holidayPromos = {};
@@ -1261,7 +1257,10 @@ function restoreProgress(progress, user) {
     Object.assign(s, progress);
     setEnergy(s.energy);
     if (s.santaRound) fitBag(s.santaRound);
-    for (const special of [ultraSkin, nutcracker,...streakSkins]) {
+    const equippedId=s.chr[s.cur]?.i;
+    s.chr=s.chr.filter(skin=>skin.i!=='streak3'&&skin.i!=='streak7');
+    s.cur=Math.max(0,s.chr.findIndex(skin=>skin.i===equippedId));
+    for (const special of [ultraSkin, nutcracker]) {
         if (!s.chr.some(skin => skin.i === special.i)) s.chr.push({ ...special });
     }
     s.user = user;
@@ -2229,7 +2228,7 @@ function shop(){
             group:'chr', index, name: tr(skin.n),
             detail: relic ? tr('Реликтовый · +80 за тап · +20 в секунду') : tr(skin.r) + ' · +' + skin.b + tr(' к тапу'),
             image: makeSkinImage(skin),
-            label: equipped ? tr('Выбрано') : skin.own ? tr('Выбрать') : locked ? skin.days ? skin.days+' дн. подряд' : (relic ? tr('МОЖЕТ ВЫПАСТЬ ИЗ МЕШКА САНТЫ') : 'Snow Pass Plus') : undefined,
+            label: equipped ? tr('Выбрано') : skin.own ? tr('Выбрать') : locked ? (relic ? tr('МОЖЕТ ВЫПАСТЬ ИЗ МЕШКА САНТЫ') : 'Snow Pass Plus') : undefined,
             price: skin.own || locked ? undefined : currentPrice(skin.c),
             disabled: equipped || locked || (!skin.own && s.score < currentPrice(skin.c)),
             activate: () => buyChr(index)
@@ -2414,7 +2413,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=18"></script>
+<script src="season.js?v=19"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>

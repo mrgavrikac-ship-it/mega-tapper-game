@@ -82,6 +82,8 @@ test('Первый сезон на телефоне и компьютере',asy
         await page.fill('#gift-code input',code);
         await page.click('#gift-code button');
         await page.waitForSelector('#advent-promo',{state:'hidden'});
+        assert.ok((await page.innerText('.season-tree')).includes(price+' ❄ · Открыто'));
+        assert.ok(await page.isHidden(buy));
         await page.keyboard.press('Escape');
     }
     assert.equal(await page.evaluate(()=>s.winterAccess),2);
@@ -120,7 +122,7 @@ test('Первый сезон на телефоне и компьютере',asy
         await page.clock.setFixedTime(now);
         await page.evaluate(()=>{seasonUI();seasonUI()});
         assert.equal(await page.evaluate(()=>s.visitStreak),i);
-        assert.equal(await page.evaluate(()=>s.chr.filter(c=>c.days&&c.own).length),i>=7?2:i>=3?1:0);
+        assert.ok(await page.evaluate(()=>!s.chr.some(c=>c.days)));
     }
     winter.flakes=1000;
     await page.setViewportSize({width:320,height:660});
