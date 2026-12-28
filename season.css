@@ -124,7 +124,7 @@ input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
 #celebration::backdrop{background:#020921c9;backdrop-filter:blur(8px)}
 #celebration article{position:relative;padding:clamp(42px,7vh,68px) clamp(18px,6vw,68px) 32px;overflow:hidden}
 #celebration button{min-height:46px;border:1px solid #eee7c669;color:white;background:#183750;border-radius:100px;font:bold 15px system-ui;padding:0 23px;cursor:pointer}
-#celebration .fest-close{position:absolute;top:10px;right:10px;width:46px;padding:0;font:26px system-ui;background:#05143188}
+#celebration .fest-close{position:absolute;top:10px;right:10px;width:46px;height:46px;padding:0;display:grid;place-items:center;background:#05143188}
 .fest-date{font:700 12px system-ui;text-transform:uppercase;letter-spacing:.24em;color:#c4efff}
 #celebration h2{font:700 clamp(30px,7.3vw,62px)/.99 Georgia,serif;letter-spacing:-.045em;margin:22px 0 26px;text-transform:uppercase;background:linear-gradient(#fff9df 18%,#ffda85 55%,#ffb94e);background-clip:text;color:transparent;filter:drop-shadow(0 3px 8px #ffb83338)}
 #celebration p{font:clamp(14px,2.4vw,17px)/1.5 system-ui;margin:12px auto;max-width:48ch;text-wrap:pretty}
