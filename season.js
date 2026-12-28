@@ -563,6 +563,33 @@
             else playTone(720);
         } finally {buy.disabled=false}
     };
+    const greeting=document.getElementById('celebration');
+    const wheelLink=document.getElementById('fest-wheel');
+    const greetingStart=Date.parse('2027-01-02T00:00:00+03:00');
+    const opening=start+3*day;
+    function showGreeting(previewOnly=false){
+        const canSpin=!previewOnly && Date.now()+offset>=opening;
+        wheelLink.hidden=!canSpin;
+        document.getElementById('fest-time').hidden=previewOnly||canSpin;
+        greeting.showModal();
+        greeting.scrollTop=0;
+        if(!previewOnly){
+            s.seenJanuary2027=true;
+            save();
+        }
+    }
+    document.getElementById('admin-greeting').onclick=()=>{
+        if(!isAdmin()) return;
+        panel.close();
+        showGreeting(true);
+    };
+    greeting.querySelector('.fest-close').onclick=document.getElementById('fest-play').onclick=()=>greeting.close();
+    wheelLink.onclick=()=>{
+        greeting.close();
+        selectGame('luck');
+        gamesTrigger.click();
+    };
+    greeting.onclose=()=>requestAnimationFrame(()=>seasonUI());
     window.seasonUI=()=>{
         const p=state();
         if(owner!==s.user){
@@ -611,13 +638,23 @@
                 save();
             }
         }
-        if(s.tutorial&&!dialog.open&&location.hash==='#tap'&&!document.querySelector('dialog[open]')&&!document.querySelector('.modal[style*=flex]')) open('tutorial');
+        const now=Date.now()+offset;
+        if(greeting.open && !document.getElementById('fest-time').hidden && now>=opening){
+            document.getElementById('fest-time').hidden=true;
+            wheelLink.hidden=false;
+        }
+        const welcome=s.user&&!s.seenJanuary2027&&now>=greetingStart&&now<greetingStart+day;
+        if((welcome||s.tutorial)&&location.hash==='#tap'&&!document.getElementById('tap').hidden&&
+            !document.querySelector('dialog[open],.modal[style*=flex]')){
+            if(welcome) showGreeting();
+            else open('tutorial');
+        }
     };
     setInterval(()=>{
         if(active()&&signed()&&(s.seasonPending||s.seasonSending||state()?.day!==today())){
             request('sync').then(()=>{if(dialog.open && !preview) render()});
         }
     },20000);
-    window.addEventListener('hashchange',seasonUI);
+    window.addEventListener('hashchange',()=>requestAnimationFrame(()=>seasonUI()));
     seasonUI();
 })();

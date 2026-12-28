@@ -32,6 +32,9 @@ test('Первый сезон на телефоне и компьютере',asy
         location.hash='tap';
     });
     page.setDefaultTimeout(5000);
+    await page.waitForSelector('#celebration[open]');
+    assert.ok(await page.isVisible('#fest-wheel'));
+    await page.click('#fest-play');
     await page.waitForSelector('.lesson-tap');
     for(let i=0;i<3;i++) await page.click('.lesson-tap');
     for(let i=0;i<3;i++) await page.click('.lesson-actions button:last-child');
@@ -82,6 +85,7 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.waitForFunction(()=>s.seasonOne?.claimed.gift3);
     assert.equal(await page.evaluate(()=>s.score),754);
     await page.evaluate(()=>{location.hash='tap'});
+    assert.equal(await page.isVisible('#celebration'),false);
     await page.click('#open-games');
     await page.click('#t-luck');
     await page.emulateMedia({reducedMotion:'reduce'});
