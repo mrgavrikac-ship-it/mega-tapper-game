@@ -4,6 +4,7 @@ globalThis.seasonData = {
     day: 86400000,
     duration: 18,
     end: Date.parse('2027-01-17T00:00:00+03:00'),
+    passLevel(dayIndex){return Math.max(0,Math.min(10,dayIndex-2))},
     dayAt(now){
         return now>=this.end ? this.duration+Math.floor((now-this.end)/this.day) : Math.floor((now-this.start)/this.day);
     },

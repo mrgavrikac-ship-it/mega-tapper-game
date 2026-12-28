@@ -25,7 +25,7 @@ test('18 дней, обе линии, достижения и архив',()=>{
             if(!advance(p,{action:'task',id:i},start+d*day).error) act(d,'task',i);
         }
         if(!p.access&&p.flakes>=450) act(d,'buy','plus');
-        if(p.xp>=1000 && p.access && !p.claimed.pass0){
+        if(d>=12 && p.access && !p.claimed.pass0){
             for(let id=0;id<18;id++) act(d,'pass',id);
         }
     }
@@ -189,4 +189,16 @@ test('Снежинки в магазине: цены, повтор, лимит �
     assert.ok(advance(null,req,start).error);
     assert.ok(advance({...p,purchases:{}},req,seasonData.end).error);
     assert.ok(advance(p,{...req,id:'mine:3'},start).error);
+});
+
+test('Snow Pass — со 2 по 11 января в 11:00, независимо от очков',()=>{
+    const p=advance(null,{action:'promo',id:'MEGASNOW2027'},start).p;
+    for(let id=0;id<20;id++){
+        const release=start+(3+Math.floor(id/2))*day;
+        const req={action:'pass',id};
+        assert.ok(advance({...p,xp:5000},req,release-1).error);
+        const result=advance(p,req,release);
+        assert.ok(result.reward);
+        assert.ok(advance(result.p,req,release).error);
+    }
 });

@@ -176,7 +176,6 @@ export function advance(p,request,now,admin=false){
         p.claimed['gift'+d]=true;
         const [coins,flakes]=seasonData.calendar[d-3];
         reward={coins,flakes};
-        p.xp+=20;
     }else if(action==='task'){
         if(!Number.isInteger(id)||!tasks[id]) return reject();
         const daily=id<5;
@@ -186,11 +185,11 @@ export function advance(p,request,now,admin=false){
         p.claimed[key]=true;
         p.completed++;
         if(daily) count(p,'daily',1);
-        p.xp+=daily?20:50;
+        if(lost) p.xp+=daily?20:50;
         reward={flakes,coins:daily?250:1500};
     }else if(action==='pass'){
         if(!Number.isInteger(id)||id<0||id>=20||p.claimed['pass'+id]||
-            Math.floor(id/2)>=Math.floor(p.xp/100)||(id%2&&!p.access)) return reject();
+            Math.floor(id/2)>=seasonData.passLevel(d)||(id%2&&!p.access)) return reject();
         p.claimed['pass'+id]=true;
         reward={...pass[Math.floor(id/2)][id%2]};
         if(!active){
@@ -198,7 +197,7 @@ export function advance(p,request,now,admin=false){
             message='Получено из первого сезона. ';
         }
     }else if(action==='achievement'){
-        const available=[p.visited,p.xp>=1000,p.earned>=500,p.owned.length>=6,p.completed>=30];
+        const available=[p.visited,seasonData.passLevel(d)===10,p.earned>=500,p.owned.length>=6,p.completed>=30];
         if(!Number.isInteger(id)||!available[id]||p.claimed['award'+id]) return reject();
         p.claimed['award'+id]=true;
         reward=id===1?{flakes:50,coins:1000,item:"crown"}:{flakes:50,coins:1000};
