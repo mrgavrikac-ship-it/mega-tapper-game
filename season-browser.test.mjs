@@ -73,9 +73,17 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.waitForFunction(()=>s.seasonWear?.Аватар==='polar');
     await page.click('#avatar-done');
     await page.evaluate(()=>closeAuth());
-    await page.click('.season-entry');
+    await page.click('.gift-entry');
+    await page.waitForSelector('.gift-ribbon button:enabled');
+    assert.equal(await page.locator('.gift-ribbon button').count(),15);
+    assert.equal(await page.locator('.gift-ribbon button:enabled').count(),1);
+    assert.ok(await page.locator('.gift-ribbon').evaluate(el=>el.scrollWidth>el.clientWidth&&el.firstChild.offsetTop===el.lastChild.offsetTop));
+    await page.click('[aria-label="Следующие подарки"]');
+    await page.waitForFunction(()=>document.querySelector('.gift-ribbon').scrollLeft>50);
     await page.click('.season-calendar button:not(:disabled)');
     await page.waitForFunction(()=>s.score===503 && s.seasonOne.flakes===1);
+    await page.click('#season-close');
+    await page.click('.season-entry');
     await page.click('nav [data-page=tasks]');
     await page.click('.season-row button:not(:disabled)');
     await page.waitForFunction(()=>s.score===753);

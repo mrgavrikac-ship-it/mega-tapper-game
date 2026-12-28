@@ -196,3 +196,37 @@ input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
  #tap .top-actions{gap:6px}
  #tap .top-actions > :is(#player-wallet,.gbtn){padding-inline:7px;font-size:13px}
 }
+
+.ribbon-head{display:flex;align-items:center;gap:6px;margin:14px 0 8px}
+#season-dialog .ribbon-head h3{flex:1;margin:0}
+#season-dialog .ribbon-head button{width:42px;font:27px/1 Georgia;padding:0}
+#season-dialog .gift-ribbon{
+ position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;
+ scrollbar-width:thin;scrollbar-color:#80bdd9 transparent;overscroll-behavior-x:contain;
+ padding:4px 0 12px;margin:0
+}
+#season-dialog .gift-ribbon button{
+ flex:0 0 140px;scroll-snap-align:center;display:grid;justify-items:center;gap:5px;
+ background:linear-gradient(155deg,#285377,#102741 75%);color:white;border-radius:18px;
+ padding:14px 10px 10px;opacity:1;font-size:15px
+}
+#season-dialog .gift-ribbon [aria-current]{border-color:#ffe199;background:linear-gradient(155deg,#226967,#10314a);box-shadow:inset 0 0 18px #ffd07026}
+.gift-day{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#b7dcf6}
+.gift-coins{font-size:18px;color:#ffdc8a}
+.gift-flakes{color:#a5eeff}
+.gift-action{margin-top:5px;border-radius:12px;padding:9px 0;width:100%;background:#061d3277;font-size:13px}
+button:enabled .gift-action{background:linear-gradient(#fff0b3,#ffc358);color:#502700;font-weight:bold}
+.gift-ribbon [data-state=claimed] .gift-action{color:#96ffd5}
+.gift-ribbon [data-state=missed]{filter:saturate(.3)}
+.ribbon-box{--paper:#de3757;position:relative;width:56px;height:43px;margin:24px 0 10px;border-radius:4px 4px 8px 8px;filter:drop-shadow(0 6px 5px #00132899)}
+:nth-child(3n+2)>.ribbon-box{--paper:#18af99}
+:nth-child(3n)>.ribbon-box{--paper:#8962e5}
+.ribbon-box,.ribbon-box i{background:linear-gradient(90deg,transparent 39%,#ffbd41 39%,#fff6ae 50%,#ffac22 61%,transparent 61%),linear-gradient(110deg,#ffffff40,transparent 45%,#0004),var(--paper);box-shadow:inset 0 2px #ffffff55,inset 0 -3px #0002}
+.ribbon-box i{position:absolute;inset:-4px -4px auto;height:14px;border-radius:4px;transition:transform .25s}
+.ribbon-box i:before,.ribbon-box i:after{content:'';position:absolute;bottom:100%;width:15px;height:9px;border:4px solid #ffda6c;border-radius:80% 80% 0 80%;right:48%;transform:skew(23deg)}
+.ribbon-box i:after{left:48%;transform:scaleX(-1) skew(23deg)}
+[data-state=claimed] .ribbon-box i,button:enabled:hover .ribbon-box i{transform:translateY(-6px) rotate(-7deg)}
+@media(max-width:500px){#season-dialog .gift-ribbon button{flex-basis:122px}}
+
+#tap .gift-entry:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;width:100%;max-width:none;min-height:48px;color:#ffdf9d}
+.gift-entry[hidden]{display:none}

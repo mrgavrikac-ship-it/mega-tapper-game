@@ -324,17 +324,44 @@
     for(const event of ['copy','dragstart']) document.addEventListener(event,e=>{
         if(!e.target.closest?.('input,textarea,[contenteditable=true]')) e.preventDefault();
     });
-    function calendar(p){
-        make('h3','Серия · '+p.streak+' дн.');
-        make('p','Подарки доступны со 2 по 16 января. Новый подарок каждый день в 11:00 МСК.');
-        const grid=make('div','',content,'season-calendar');
-        for(let i=3;i<seasonData.duration;i++){
-            const [coins,flakes]=seasonData.calendar[i-3];
-            const done=p.claimed['gift'+i];
-            const tile=button(dateLabel(i),()=>act('calendar'),grid,!active()||i!==today()||done);
-            make('small',fmt(coins)+' $ · '+flakes+' ❄',tile);
-            make('small',done?'✓ Получен':i<today()?'Пропущен':i===today()?'Открыть':'Подарок',tile);
+    function calendar(p,ribbonOffset){
+        const head=make('div','',content,'ribbon-head');
+        make('h3',page==='ribbon'?'2–16 января':'Лента подарков',head);
+        const track=make('div','',content,'season-calendar gift-ribbon');
+        track.tabIndex=0;
+        track.setAttribute('aria-label','Ежедневные подарки со 2 по 16 января');
+        const current=today();
+        for(const direction of [-1,1]){
+            const arrow=button(direction<0?'‹':'›',()=>{
+                track.scrollBy({left:direction*Math.max(track.firstElementChild.offsetWidth+12,track.clientWidth*.8),
+                    behavior:reducedMotion.matches?'instant':'smooth'});
+            },head);
+            arrow.setAttribute('aria-label',direction<0?'Предыдущие подарки':'Следующие подарки');
         }
+        seasonData.calendar.forEach(([coins,flakes],index)=>{
+            const i=index+3;
+            const done=p?.claimed['gift'+i];
+            const ready=!!p&&signed()&&active()&&i===current&&!done;
+            const tile=button('',()=>act('calendar'),track,!ready);
+            if(i===current) tile.setAttribute('aria-current','date');
+            tile.dataset.state=done?'claimed':i<current?'missed':'waiting';
+            make('span','День '+(index+1),tile,'gift-day');
+            make('strong',dateLabel(i),tile);
+            const box=make('span','',tile,'ribbon-box');
+            make('i','',box);
+            make('b',fmt(coins)+' $',tile,'gift-coins');
+            make('span',flakes+' ❄',tile,'gift-flakes');
+            make('span',done?'✓ Получен':i<current?'Пропущен':ready?'Забрать':i===current?'Сегодня':'В 11:00',tile,'gift-action');
+        });
+        const update=()=>{
+            head.children[1].disabled=track.scrollLeft<=1;
+            head.children[2].disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-1;
+        };
+        track.onscroll=update;
+        const focus=track.querySelector('[aria-current]')||track.children[current<3?0:track.childElementCount-1];
+        track.scrollLeft=ribbonOffset??(focus.offsetLeft-(track.clientWidth-focus.offsetWidth)/2);
+        update();
+        make('p','Каждый день в 11:00 МСК'+(p?.streak?' · Серия '+p.streak+' дн.':''));
         if(s.santaBags||s.santaRound) button('Мешки Санты · '+(s.santaBags+Number(!!s.santaRound)),()=>{
             dialog.close();
             openSantaBag();
@@ -564,11 +591,19 @@
         if(!dialog.open) return;
         const p=state();
         const y=content.scrollTop;
+        const ribbonOffset=content.querySelector('.gift-ribbon')?.scrollLeft;
         content.replaceChildren();
         summary.textContent=fmt(s.score)+' $ · '+(p?.flakes||0)+' ❄ · Уровень '+(p?level():0)+' / 10';
         for(const el of nav.children) el.setAttribute('aria-pressed',String(el.dataset.page===page));
         if(page==='tutorial'){
             tutorial();
+        }else if(page==='ribbon'){
+            calendar(signed()?p:null,ribbonOffset);
+            if(today()<3) make('p','Первый подарок откроется 2 января в 11:00 МСК.');
+            else if(!signed()){
+                make('p','Чтобы забрать подарок, войдите через Google.');
+                button('Войти',()=>{dialog.close();openAuth('signin')});
+            }
         }else if(page==='profile' && (!p||today()<0||!signed())) profile(p);
 
         else if(today()<0 && page==='tasks'){
@@ -584,27 +619,30 @@
             make('h3','30 декабря — 16 января',banner);
             make('p','Задания с 30 декабря, подарки и рулетка со 2 января. Старт в 11:00 МСК.',banner);
             make('p','Со 2 по 11 января в 11:00 МСК каждый день открывается новый уровень Snow Pass. Рулетку можно крутить раз в три дня.');
+            if(page==='calendar') calendar(null,ribbonOffset);
         }
         else if(!signed()){
+            if(page==='calendar') calendar(null,ribbonOffset);
             make('p','Для сезонных наград нужен вход через Google.');
             button('Войти',()=>{dialog.close();openAuth('signin')});
         }else if(!p) make('p','Загружаем прогресс…');
         else {
             if(!active()) make('p','Первый сезон завершён. '+(today()<seasonData.duration+7?'Заберите открытые награды Snow Pass до 24 января.':'Срок получения наград истёк.'));
-            ({calendar,tasks:quests,pass:passView,shop:shopView,profile})[page](p);
+            if(page==='calendar') calendar(p,ribbonOffset);
+            else ({tasks:quests,pass:passView,shop:shopView,profile})[page](p);
         }
         content.scrollTop=y;
     }
     function open(target){
         page=target;
         if(target==='tutorial'){lesson=0;practice=0}
-        document.getElementById('season-title').textContent=target==='tutorial'?'Как играть':target==='profile'?'Мой прогресс':target==='tasks'?'Ежедневные квесты':'Новогодний сезон';
+        document.getElementById('season-title').textContent=target==='ribbon'?'Лента подарков':target==='tutorial'?'Как играть':target==='profile'?'Мой прогресс':target==='tasks'?'Ежедневные квесты':'Новогодний сезон';
         preview=null;
         note.textContent='';
         content.scrollTop=0;
-        nav.hidden=target==='tutorial'||today()<0;
+        nav.hidden=target==='ribbon'||target==='tutorial'||today()<0;
         summary.hidden=nav.hidden;
-        if(!dialog.open) dialog.showModal();
+        if(!dialog.open){content.replaceChildren();dialog.showModal()}
         render();
         if(today()>=0 && signed() && target!=='tutorial'){
             request(location.hash==='#tree-scene'?'visit':'sync').then(result=>{
@@ -741,6 +779,7 @@
             owner=s.user;
             if(dialog.open) dialog.close();
         }
+        document.querySelector('.gift-entry').hidden=lost();
         const enabled=testDate() || today()>=3&&!testingNewYear();
         if(dialog.open && today()>=0 && content.querySelector('.season-preview')) open(page==='tasks'?'tasks':'calendar');
         if(isAdmin()) grantTotal.textContent=fmt(p?.flakes||0)+' ❄';
