@@ -2159,7 +2159,7 @@ function ui(){
     info.className='profile-copy';
     info.textContent=(s.user ? playerName() : tr('Профиль')) + (isAdmin()?tr(' · Админ'):'');
     profileButton.replaceChildren(info);
-    const avatar=s.seasonWear?.Аватар||s.freeAvatar, playerTitle=s.seasonWear?.Статус;
+    const {Аватар:avatar=s.freeAvatar, Статус:playerTitle}=playerAppearance();
     if(seasonData.items[avatar]){
         const img=new Image(32,32);
         img.src=seasonData.items[avatar][5]||'skins/season-'+avatar+'.svg';
@@ -2261,6 +2261,9 @@ function shop(){
     if (seasonal.childElementCount > 1) skins.append(seasonal);
 }
 
+function playerAppearance(){
+    return isAdmin() && s.adminAppearance ? s.adminAppearance : s.seasonWear || {};
+}
 function playerName(){
     return s.displayNick || s.nick || s.user?.split('@')[0] || 'Гость';
 }
@@ -2480,7 +2483,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=24"></script>
+<script src="season.js?v=25"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>

@@ -136,7 +136,16 @@
     window.buyWithFlakes=async(group,index)=>{
         if(spending) return;
         const output=document.getElementById('flake-notice');
-        if(!signed()){output.textContent='Для оплаты снежинками войдите через Google.';return}
+        if(!signed()){
+            output.textContent=s.user?'Вы вошли по почте. Снежинки доступны в отдельном профиле Google. ':'Для оплаты снежинками нужен профиль Google. ';
+            const login=document.createElement('button');
+            login.type='button';
+            login.className='gbtn';
+            login.textContent='Войти через Google';
+            login.onclick=()=>{closeShop();openAuth('signin')};
+            output.append(login);
+            return;
+        }
         const id=group+':'+index;
         const previous=state()?.purchases?.[id]||0;
         const user=s.user;
@@ -385,10 +394,10 @@
     function profile(p){
         const stats=s.tapStats||{};
         const head=make('div','',content,'season-person');
-        if(p?.wear.Аватар||s.freeAvatar) showItem(p?.wear.Аватар||s.freeAvatar,head);
+        if(playerAppearance().Аватар||s.freeAvatar) showItem(playerAppearance().Аватар||s.freeAvatar,head);
         head.dataset.frame=p?.wear.Рамка||'';
         make('h3',playerName(),head);
-        if(p?.wear.Статус) make('small',items[p.wear.Статус][0],head);
+        if(playerAppearance().Статус) make('small',items[playerAppearance().Статус][0],head);
         const owned=s.chr.filter(c=>c.own);
         const metrics=make('div','',content,'player-metrics');
         for(const [label,value] of [['Тапы',stats.taps],['Заработано',stats.coins],['Рекорд баланса',Math.max(stats.best||0,s.score)],['Уровень Snow Pass',level()],['Входы подряд',s.visitStreak],['Скины',owned.length]]){
@@ -453,8 +462,8 @@
         for(const id of [...freeAvatars,'moon','pine','king']){
             const [name,,,price,,src]=items[id];
             const free=freeAvatars.includes(id);
-            const unlocked=free||owned.includes(id);
-            const selected=(s.seasonWear?.Аватар||s.freeAvatar)===id;
+            const unlocked=isAdmin()||free||owned.includes(id);
+            const selected=(playerAppearance().Аватар||s.freeAvatar)===id;
             const el=button('',()=>chooseAppearance(id),avatarGrid,changing||selected||(!unlocked&&(!price||lost())));
             el.dataset.avatar=id;
             el.setAttribute('aria-pressed',String(selected));
@@ -464,10 +473,10 @@
             make('strong',name,el);
             make('small',selected?'Выбрано':unlocked?(free?'Бесплатно':'Выбрать'):id==='king'?'Приз новогодней рулетки':lost()?'Сезон завершён':'Купить за '+price+' ❄',el);
         }
-        const titles=owned.filter(id=>items[id]?.[1]==='Статус');
+        const titles=(isAdmin()?Object.keys(items):owned).filter(id=>items[id]?.[1]==='Статус');
         titleSelect.replaceChildren(new Option(titles.length?'Без титула':'Пока нет титулов',''));
         for(const id of titles) titleSelect.add(new Option(items[id][0],id));
-        titleSelect.value=p?.wear.Статус||'';
+        titleSelect.value=playerAppearance().Статус||'';
         titleSelect.disabled=!titles.length||changing;
     }
     async function chooseAppearance(id){
@@ -478,7 +487,11 @@
         renderAppearance();
         try{
             const free=freeAvatars.includes(id);
-            if(!signed()){
+            if(isAdmin() && ['Аватар','Статус'].includes(items[id]?.[1])){
+                const type=items[id][1];
+                const {Аватар,Статус}=playerAppearance();
+                s.adminAppearance={Аватар,Статус,[type]:type==='Статус'&&Статус===id?null:id};
+            }else if(!signed()){
                 if(!free){avatarNote.textContent='Для покупки войдите через Google.';return}
                 s.freeAvatar=id;
             }else{
@@ -496,7 +509,7 @@
             save();ui();
         }finally{changing=false;renderAppearance()}
     }
-    titleSelect.onchange=()=>chooseAppearance(titleSelect.value||state()?.wear.Статус);
+    titleSelect.onchange=()=>chooseAppearance(titleSelect.value||playerAppearance().Статус);
     window.openAppearance=()=>{
         avatarNote.textContent='';
         renderAppearance();
@@ -668,16 +681,16 @@
         }
         const offer=adventTrack===0;
         const name=winterTracks[adventTrack].name;
-        const caption=offer?name:name+' · '+items[passId()][3]+' ❄'+(s.winterAccess>=adventTrack?' · Открыто':'');
+        const caption=name+(!offer&&s.winterAccess>=adventTrack?' · Открыто':'');
         for(const heading of [passName,document.querySelector('.season-tree')]){
             if(heading.textContent!==caption) heading.textContent=caption;
         }
         purchase.hidden=location.hash!=='#tree-scene'||lost()||(offer?s.winterAccess>=2:s.winterAccess>=adventTrack);
         if(purchase.hidden){if(!promoForm.hidden) resetCode();return}
         const label=offer?'Посмотреть пропуска':'Купить за '+items[passId()][3]+' снежинок';
-        detail.hidden=offer;
+        detail.hidden=offer||!detail.textContent;
         if(buy.textContent!==label) buy.textContent=label;
-        if(!offer&&!detail.textContent) detail.textContent=items[passId()][0];
+
     };
     buy.onclick=async()=>{
         if(adventTrack===0) return changeWinterTrack(s.winterAccess>=1?2:1);
@@ -686,12 +699,12 @@
         buy.disabled=true;
         try {
             const sync=await request('sync');
-            if(sync.error){detail.textContent=sync.error;return}
+            if(sync.error){detail.hidden=false;detail.textContent=sync.error;return}
             if(purchase.hidden||passId()!==id) return;
             const missing=items[id][3]-state().flakes;
-            if(missing>0){detail.textContent='Не хватает '+missing+' ❄';return}
+            if(missing>0){detail.hidden=false;detail.textContent='Не хватает '+missing+' ❄';return}
             const result=await request('buy',id);
-            if(result.error) detail.textContent=result.error;
+            if(result.error){detail.hidden=false;detail.textContent=result.error;}
             else playTone(720);
         } finally {buy.disabled=false}
     };

@@ -76,6 +76,11 @@ test('winter 2027',async t=>{
         save();
         await startAdmin('test@gmail.com',claims);
         verify(isAdmin() && !adminButton.hidden,'authorized');
+        openAppearance();
+        verify(!document.querySelector('[data-avatar=king]').disabled && document.querySelector('#player-title').options.length>=4,'admin cosmetics');
+        document.querySelector('[data-avatar=king]').click();
+        verify(playerAppearance().Аватар==='king','admin king');
+        document.querySelector('#avatar-done').click();
         await promo('ADMIN_TEST');
         verify(s.score===100000 && s.adminPromoUsed,'legacy');
         await promo('ADMIN_TEST');

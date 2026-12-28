@@ -101,13 +101,14 @@ test('Первый сезон на телефоне и компьютере',asy
         const buy='#advent-door #pass-purchase button';
         await page.waitForSelector(buy);
         assert.ok((await page.innerText(buy)).includes(String(price)));
+        assert.equal(await page.isVisible('#pass-purchase small'),false);
         await page.click(buy);
         await page.waitForFunction(()=>document.querySelector('#pass-purchase small').textContent.includes('Не хватает'));
         await page.click('#advent-promo');
         await page.fill('#gift-code input',code);
         await page.click('#gift-code button');
         await page.waitForSelector('#advent-promo',{state:'hidden'});
-        assert.ok((await page.innerText('.season-tree')).includes(price+' ❄ · Открыто'));
+        assert.equal(await page.innerText('.season-tree'),(price===300?'Mega Snow Pass':'Mega Snow Pass Plus')+' · Открыто');
         assert.ok(await page.isHidden(buy));
         await page.keyboard.press('Escape');
     }
