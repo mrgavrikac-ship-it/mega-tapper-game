@@ -365,8 +365,19 @@
         head.dataset.frame=p?.wear.Рамка||'';
         make('h3',s.nick||'Игрок',head);
         if(p?.wear.Статус) make('small',items[p.wear.Статус][0],head);
-        make('p','Тапы · '+fmt(stats.taps||0)+'   Заработано · '+fmt(stats.coins||0)+' $   Рекорд · '+fmt(stats.best||0)+' $');
-        make('p','Скины · '+s.chr.filter(c=>c.own).map(c=>c.n).join(', '));
+        const owned=s.chr.filter(c=>c.own);
+        const metrics=make('div','',content,'player-metrics');
+        for(const [label,value] of [['Тапы',stats.taps],['Заработано',stats.coins],['Рекорд баланса',Math.max(stats.best||0,s.score)],['Уровень Snow Pass',level(p||{xp:0})],['Входы подряд',s.visitStreak],['Скины',owned.length]]){
+            const cell=make('div','',metrics);
+            make('small',label,cell);
+            make('strong',fmt(value||0),cell);
+        }
+        make('p',owned.map(c=>c.n).join(' · '));
+        make('h3','Личные достижения');
+        for(const [label,value,goal] of [['Первые тапы',stats.taps,100],['Копилка',stats.coins,10000],['Коллекционер',owned.length,5],['Снежный кот',s.visitBest,3],['Северный кот',s.visitBest,7]]){
+            row(label,value>=goal?'Получено':fmt(value||0)+' / '+fmt(goal));
+        }
+        make('p','За 3 и 7 дней входа подряд открываются скины котов. Новый день начинается в 11:00 МСК.');
         if(!p) return;
         make('p','За сезон · '+fmt(p.totals.taps)+' тапов · '+fmt(p.totals.coins)+' $ · '+p.totals.login+' дней в игре');
         make('h3','Коллекция');
@@ -408,6 +419,44 @@
         if(testing&&treeLevel(p)<i) make('p','Доступно с '+dateLabel(i-1));
         button('К ёлке',()=>dialog.close());
     }
+    let lesson=0, practice=0;
+    document.getElementById('learn-game').onclick=()=>{
+        gameSettings.close();
+        open('tutorial');
+    };
+    function tutorial(){
+        const steps=[
+            ['Попробуй тапнуть','Нажми на персонажа три раза. Монеты останутся у тебя. Одна единица энергии восстанавливается за 15 секунд.'],
+            ['Зарабатывай без тапов','Открой «Магазин» → «Майнинг». Первая мастерская стоит 1 200 монет и приносит 2 монеты в секунду. В «Бонусах» можно усилить тап.'],
+            ['Собери коллекцию','Заходи 3 дня подряд, чтобы открыть Снежного кота, и 7 дней — Северного. Выбрать их можно в магазине в разделе «Скины».']
+        ];
+        const box=make('div','',content,'lesson');
+        make('small','Шаг '+(lesson+1)+' из 3',box);
+        make('h3',steps[lesson][0],box);
+        make('p',steps[lesson][1],box);
+        if(!lesson){
+            const target=button('',e=>{
+                if(practice>=3||(!s.energy&&infTime<=0)) return;
+                tap(e);
+                practice++;
+                counter.textContent=practice+' / 3 · '+fmt(s.score)+' $';
+                if(practice===3||(!s.energy&&infTime<=0)){target.disabled=true;next.disabled=false;next.focus()}
+            },box);
+            target.className='lesson-tap';
+            target.setAttribute('aria-label','Заработать монеты');
+            target.append(makeSkinImage(s.chr[s.cur]));
+            const counter=make('strong',practice+' / 3 · '+fmt(s.score)+' $',box);
+            counter.setAttribute('aria-live','polite');
+            target.disabled=practice>=3;
+        }else{
+            const img=make('img','',box);
+            img.src=lesson===1?'skins/coin.svg':'skins/cat-7.svg';
+            img.alt='';
+        }
+        const actions=make('div','',box,'lesson-actions');
+        button(lesson?'Назад':'Пропустить',()=>{if(lesson){lesson--;render()}else dialog.close()},actions);
+        const next=button(lesson===2?'Играть':'Дальше',()=>{if(lesson===2) dialog.close();else{lesson++;render()}},actions,!lesson&&practice<3&&s.energy>0);
+    }
     function render(){
         if(!dialog.open) return;
         const p=state();
@@ -416,11 +465,8 @@
         summary.textContent=fmt(s.score)+' $ · '+(p?.flakes||0)+' ❄ · Уровень '+(p?level(p):0)+' / 10';
         for(const el of nav.children) el.setAttribute('aria-pressed',String(el.dataset.page===page));
         if(page==='tutorial'){
-            make('h3','Первые 100 монет');
-            make('p','Нажимайте на персонажа, чтобы получать монеты. Энергия восстанавливается сама. За 1 200 монет купите мастерскую в разделе «Майнинг». Она приносит 2 монеты в секунду.');
-            make('p','С 30 декабря выполняйте задания и собирайте снежинки. Со 2 января украшайте ёлку и крутите рулетку. Вход через Google сохраняет сезон на сервере.');
-            button('Играть',()=>dialog.close());
-        }else if(page==='profile' && (!p||today()<0)) profile(null);
+            tutorial();
+        }else if(page==='profile' && (!p||today()<0||!signed())) profile(p);
         else if(page==='tree' && testTree() && p) ornament(p);
         else if(today()<0 && page==='tasks'){
             const banner=make('div','',content,'season-preview');
@@ -448,7 +494,8 @@
     }
     function open(target){
         page=target;
-        document.getElementById('season-title').textContent=target==='tasks'?'Ежедневные квесты':'Новогодний сезон';
+        if(target==='tutorial'){lesson=0;practice=0}
+        document.getElementById('season-title').textContent=target==='tutorial'?'Как играть':target==='profile'?'Мой прогресс':target==='tasks'?'Ежедневные квесты':'Новогодний сезон';
         preview=null;
         note.textContent='';
         content.scrollTop=0;
@@ -468,6 +515,7 @@
     }
     for(const trigger of document.querySelectorAll('[data-season]')){
         trigger.onclick=()=>{
+            if(trigger.id==='season-profile') return open('profile');
             if(testTree() && trigger.classList.contains('season-tree')){
                 selected=Math.min(10,decorated(state())+1);
                 open('tree');
@@ -552,6 +600,16 @@
             tap.dataset.seasonSkin=skin;
             tap.querySelector('.season-art')?.remove();
             if(skin) showItem(skin,tap);
+        }
+        if(s.user&&location.hash==='#tap'){
+            const dayId=Math.floor((Date.now()+offset-8*3600000)/day);
+            if(s.visitDay==null||dayId>s.visitDay){
+                s.visitStreak=s.visitDay===dayId-1?s.visitStreak+1:1;
+                s.visitDay=dayId;
+                s.visitBest=Math.max(s.visitBest||0,s.visitStreak);
+                for(const skin of s.chr) if(skin.days<=s.visitStreak) skin.own=true;
+                save();
+            }
         }
         if(s.tutorial&&!dialog.open&&location.hash==='#tap'&&!document.querySelector('dialog[open]')&&!document.querySelector('.modal[style*=flex]')) open('tutorial');
     };

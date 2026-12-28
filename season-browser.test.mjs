@@ -32,16 +32,31 @@ test('Первый сезон на телефоне и компьютере',asy
         location.hash='tap';
     });
     page.setDefaultTimeout(5000);
+    await page.waitForSelector('.lesson-tap');
+    for(let i=0;i<3;i++) await page.click('.lesson-tap');
+    for(let i=0;i<3;i++) await page.click('.lesson-actions button:last-child');
+    await page.waitForFunction(()=>!s.tutorial && s.score===3);
+    for(const width of [320,360,390]){
+        await page.setViewportSize({width,height:660});
+        await page.click('.sbtn');
+        await page.click('#t-mine');
+        await page.click('#t-chr');
+        await page.click('#modal .close');
+        await page.click('#open-settings');
+        await page.click('#learn-game');
+        await page.click('.lesson-actions button');
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    }
     await page.click('.season-entry');
     await page.click('.season-calendar button:not(:disabled)');
-    await page.waitForFunction(()=>s.score===500 && s.seasonOne.flakes===1);
+    await page.waitForFunction(()=>s.score===503 && s.seasonOne.flakes===1);
     await page.click('nav [data-page=tasks]');
     await page.click('.season-row button:not(:disabled)');
-    await page.waitForFunction(()=>s.score===750);
+    await page.waitForFunction(()=>s.score===753);
     await page.click('#season-close');
     await page.click('.tap');
     await page.click('.season-wallet[data-season]');
-    await page.waitForFunction(()=>s.seasonOne.today.taps===1);
+    await page.waitForFunction(()=>s.seasonOne.today.taps===4);
     await page.click('nav [data-page=shop]');
     await page.click('.season-row button');
     await page.waitForSelector('#season-content>.season-art');
@@ -65,7 +80,7 @@ test('Первый сезон на телефоне и компьютере',asy
         seasonConnect();
     });
     await page.waitForFunction(()=>s.seasonOne?.claimed.gift3);
-    assert.equal(await page.evaluate(()=>s.score),751);
+    assert.equal(await page.evaluate(()=>s.score),754);
     await page.evaluate(()=>{location.hash='tap'});
     await page.click('#open-games');
     await page.click('#t-luck');
@@ -76,6 +91,18 @@ test('Первый сезон на телефоне и компьютере',asy
     assert.equal(await page.locator('#ny-list li').count(),10);
     assert.ok(await page.evaluate(()=>document.querySelector('.ny-game').scrollWidth<=document.querySelector('.ny-game').clientWidth+1));
     await page.click('#close-games');
+    await page.click('#abtn');
+    await page.click('#season-profile');
+    await page.waitForSelector('.player-metrics');
+    await page.click('#season-close');
+    await page.evaluate(()=>closeAuth());
+    for(let i=2;i<=7;i++){
+        now+=seasonData.day;
+        await page.clock.setFixedTime(now);
+        await page.evaluate(()=>{seasonUI();seasonUI()});
+        assert.equal(await page.evaluate(()=>s.visitStreak),i);
+        assert.equal(await page.evaluate(()=>s.chr.filter(c=>c.days&&c.own).length),i>=7?2:i>=3?1:0);
+    }
     now=lostData.start+3600000;
     progress=undefined;
     await page.clock.setFixedTime(now);

@@ -61,6 +61,7 @@ test('winter 2027',async t=>{
         const claims={sub:'123',exp:Date.now()/1000+3600};
         await startAdmin('other@gmail.com',claims);
         verify(!isAdmin(),'wrong email');
+        verify(!document.getElementById('player-wallet').hidden,'admin wallet');
         await promo('ADMIN_TEST');
         verify(!s.adminPromoUsed,'unauthorized code');
         await promo('PROMO-COIN87');

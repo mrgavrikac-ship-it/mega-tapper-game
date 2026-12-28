@@ -112,3 +112,15 @@ input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
 .ny-game{overflow:clip}
 .ny-ring{isolation:isolate}
 @media(prefers-reduced-motion:reduce){#ny-disc{transition:none!important}}
+
+.lesson{text-align:center;padding:8px 0}
+.lesson small,.player-metrics small{color:#a8dce9}
+.lesson>img,.lesson-tap img{width:96px;height:96px}
+#season-dialog .lesson-tap{display:block;margin:14px auto;border-radius:50%;background:radial-gradient(at 35% 25%,#fff,#75dbee 65%,#2576a5);box-shadow:0 6px #246180;touch-action:manipulation;width:130px;height:130px}
+.lesson-tap:active{transform:scale(.95)}
+.lesson-actions,.player-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+#season-dialog .lesson-actions button{min-height:46px}
+#season-dialog .lesson-actions button:last-child{color:#122d42;background:#aeedff;font-weight:700}
+.player-metrics div{border-radius:14px;background:#95d4ff14;padding:12px;overflow-wrap:anywhere}
+.player-metrics strong{display:block;margin-top:4px;font-size:18px}
+@media(max-width:620px){#tap .gbtn,#tap .sbtn,.shop-tabs button,#modal .buy,.game-rail button{min-height:44px}#player-wallet{max-width:100%;flex-wrap:wrap}}
