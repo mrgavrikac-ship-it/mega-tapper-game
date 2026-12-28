@@ -7,7 +7,7 @@ const {start,day,tasks,pass,items}=globalThis.seasonData;
 const empty=()=>({taps:0,coins:0,games:0,mine:0,level:0,daily:0,login:0});
 function fresh(){
     return {day:-1,week:-1,today:empty(),weekly:empty(),streak:0,claimed:{},owned:[],wear:{},
-        xp:0,flakes:0,earned:0,access:0,decor:0,completed:0,visited:false,
+        xp:0,flakes:0,earned:0,access:0,completed:0,visited:false,
         totals:empty(),best:0,grants:{coins:0,bags:0,boost:0},until:0,devices:{},history:[]};
 }
 function grant(p,reward,now){
@@ -105,15 +105,6 @@ export function advance(p,request,now,admin=false){
         p.weekly.login++;
         p.totals.login++;
     }
-    if(action==='adminTree'){
-        const testDay=request.testDay;
-        if(!admin || lost || d>=seasonData.duration || !Number.isInteger(testDay) ||
-            testDay<0 || testDay>=seasonData.duration || id!==(p.testDecor||0)+1 ||
-            id>Math.min(10,testDay+1)) return reject();
-        p.testDecor=id;
-        p.flakes+=4;
-        return {p,reward:{flakes:4}};
-    }
     if(action==='adminFlakes'){
         if(!admin || lost || d>=seasonData.duration || !Number.isSafeInteger(id) || id<1 || id>1000000 ||
             request.sequence!==(p.adminSequence||0)+1 || !Number.isSafeInteger(p.flakes+id)) return reject();
@@ -184,11 +175,6 @@ export function advance(p,request,now,admin=false){
         if(daily) count(p,'daily',1);
         p.xp+=daily?20:50;
         reward={flakes,coins:daily?250:1500};
-    }else if(action==='tree'){
-        if(d<3||id!==p.decor+1||id>10||id>Math.floor(p.xp/100)) return reject();
-        p.decor++;
-        reward={coins:id*200,flakes:4};
-        if(id===10) Object.assign(reward,{bags:2,item:'crown'});
     }else if(action==='pass'){
         if(!Number.isInteger(id)||id<0||id>=20||p.claimed['pass'+id]||
             Math.floor(id/2)>=Math.floor(p.xp/100)||(id%2&&!p.access)) return reject();
@@ -199,10 +185,10 @@ export function advance(p,request,now,admin=false){
             message='Получено из первого сезона. ';
         }
     }else if(action==='achievement'){
-        const available=[p.visited,p.decor===10,p.earned>=500,p.owned.length>=6,p.completed>=30];
+        const available=[p.visited,p.xp>=1000,p.earned>=500,p.owned.length>=6,p.completed>=30];
         if(!Number.isInteger(id)||!available[id]||p.claimed['award'+id]) return reject();
         p.claimed['award'+id]=true;
-        reward={flakes:50,coins:1000};
+        reward=id===1?{flakes:50,coins:1000,item:"crown"}:{flakes:50,coins:1000};
     }else return reject();
     grant(p,reward,now);
     p.history.push({action,id:action==='calendar'?d:id,day:d,reward});

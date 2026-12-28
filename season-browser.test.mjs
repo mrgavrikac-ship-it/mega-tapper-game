@@ -67,9 +67,9 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.click('.event-link');
     await page.waitForSelector('.season-tree');
     await page.click('.tree-gift[data-day="1"]');
-    await page.waitForSelector('#season-content h3');
-    assert.equal(await page.isDisabled('#season-content button:first-of-type'),true);
-    await page.click('#season-close');
+    await page.waitForSelector('#advent-buy:visible');
+    assert.equal(await page.locator('.tree-gift[data-status]').count(),0);
+    await page.keyboard.press('Escape');
     await page.setViewportSize({width:1280,height:800});
     await page.click('.season-tree');
     await page.waitForSelector('.season-pass');

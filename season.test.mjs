@@ -5,7 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 const {start,day}=globalThis.seasonData;
 const batch=(d,seq=d+1)=>({action:'activity',device:'00000000-0000-4000-8000-000000000001',
     seq,day:d,taps:180,coins:5000,level:Math.min(15,d+1),mine:1,games:3,best:5000});
-test('18 дней, все украшения, обе линии, достижения и архив',()=>{
+test('18 дней, обе линии, достижения и архив',()=>{
     let p;
     const act=(d,action,id)=>{
         const result=advance(p,typeof action==='object'?action:{action,id},start+d*day+(typeof action==='object'?30000:0));
@@ -25,17 +25,17 @@ test('18 дней, все украшения, обе линии, достиже�
             if(!advance(p,{action:'task',id:i},start+d*day).error) act(d,'task',i);
         }
         if(!p.access&&p.flakes>=450) act(d,'buy','plus');
-        while(d>=3 && p.decor<Math.min(10,Math.floor(p.xp/100))) act(d,'tree',p.decor+1);
-        if(p.decor===10 && p.access && !p.claimed.pass0){
+        if(p.xp>=1000 && p.access && !p.claimed.pass0){
             for(let id=0;id<18;id++) act(d,'pass',id);
         }
     }
     assert.equal(p.streak,15);
     assert.equal(p.week,2);
     assert.equal(p.access,2);
-    assert.equal(p.decor,10);
-    assert.equal(p.owned.includes('crown'),true);
+
+
     for(let i=0;i<5;i++) act(17,'achievement',i);
+    assert.ok(p.owned.includes('crown'));
     for(const action of ['calendar','buy','tree','task','achievement','promo','activity']){
         assert.ok(advance(p,{action,id:'bag'},start+18*day).error);
     }
@@ -124,21 +124,6 @@ test('Снежинки администратора: права, повтор и
     assert.equal(advance(p,{...req,sequence:2},start,true).p.flakes,2000);
 });
 
-test('Админская ёлка до старта: 10 уникальных украшений',()=>{
-    let p;
-    const request={action:'adminTree',id:1,testDay:9};
-    assert.ok(advance(null,request,start-1).error);
-    for(let id=1;id<=10;id++){
-        const req={...request,id};
-        if(id>1) assert.ok(advance(p,{...req,testDay:0},start-1,true).error);
-        p=advance(p,req,start-1,true).p;
-        assert.ok(advance(p,req,start-1,true).error);
-    }
-    assert.equal(p.flakes,40);
-    assert.equal(p.decor,0);
-    assert.equal(p.testDecor,10);
-});
-
 test('Mega и Plus: цена, сохранение и защита от повторного списания',()=>{
     const now=start-1000;
     let p=advance(null,{action:'adminFlakes',sequence:1,id:750},now,true).p;
@@ -168,7 +153,7 @@ test('Рулетка и календарь со 2 января',async()=>{
     }
 });
 
-test('11:00 МСК, награда за украшение, граница второго сезона',()=>{
+test('11:00 МСК, отключение украшений, граница второго сезона',()=>{
     const t=Date.parse('2027-01-02T11:00:00+03:00');
     const p=advance(null,{action:'sync'},t).p;
     p.xp=100;
@@ -176,7 +161,8 @@ test('11:00 МСК, награда за украшение, граница вт�
         p.access=access;
         const req={action:'tree',id:1};
         assert.ok(advance(p,req,t-1).error);
-        assert.equal(advance(p,req,t).p.flakes,4);
+        assert.ok(advance(p,req,t).error);
+        assert.ok(advance(p,{action:'adminTree',testDay:9,id:1},t,true).error);
     }
     assert.equal(seasonData.dayAt(lostData.start-1),17);
     assert.equal(seasonData.dayAt(lostData.start),18);

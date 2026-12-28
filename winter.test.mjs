@@ -108,9 +108,9 @@ test('winter 2027',async t=>{
                 changeWinterTrack(1);
             }
             for(let i=0;i<10;i++){
-                const release=Date.UTC(2026,11,15+i,9);
+                const release=Date.UTC(2027,0,2+i,8);
                 verify(!winterGiftAvailable(track,i,release-1) && winterGiftAvailable(track,i,release),'release');
-                await adminAction('date','2026-12-'+(15+i));
+                await adminAction('date','2027-01-'+String(2+i).padStart(2,'0'));
                 openAdventDoor(i+1,'left');
                 verify(!adventBuy.disabled,'unlocked '+track+' '+i);
                 adventBuy.click();
@@ -153,7 +153,7 @@ test('winter 2027',async t=>{
         giftDialog.close();
         Date.now=realClock;
         await adminAction('date','2027-01-03');
-        verify(!winterGiftAvailable(0,0,winterNow()),'end');
+        verify(!winterGiftAvailable(0,0,WINTER_END),'end');
         adminButton.click();
         await document.getElementById('admin-roulette').onclick();
         const spinButton=document.getElementById('spin-btn');

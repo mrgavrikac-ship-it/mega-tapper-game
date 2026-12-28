@@ -317,7 +317,6 @@
     for (const gift of gifts) {
         gift.addEventListener('click', event => {
             event.preventDefault();
-            if (seasonOrnament(gift)) return;
             if (selectedGift === gift) {
                 closeGift();
                 return;
