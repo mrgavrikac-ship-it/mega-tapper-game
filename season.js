@@ -431,8 +431,13 @@
             row(dateLabel(h.day)+' · '+name,describe(h.reward)||'Пропуск');
         }
     }
-    document.querySelector('#lobby-auth a').addEventListener('click',()=>{
-        if(!s.user&&!localStorage.getItem('tap_guest_intro')) s.tutorial=true;
+    let enteringGuest=false;
+    document.querySelector('#lobby-auth a').addEventListener('click',event=>{
+        if(s.user) return;
+        event.preventDefault();
+        enteringGuest=true;
+        s.freeAvatar??='smile';
+        openAppearance();
     });
     let lesson=0, practice=0;
     const appearance=document.getElementById('appearance');
@@ -443,7 +448,7 @@
     let changing=false;
     function renderAppearance(){
         const p=state(), owned=p?.owned||[];
-        document.getElementById('avatar-player').textContent=s.nick+' · '+fmt(p?.flakes||0)+' ❄';
+        document.getElementById('avatar-player').textContent=(s.nick||'Гость')+' · '+fmt(p?.flakes||0)+' ❄';
         avatarGrid.replaceChildren();
         for(const id of [...freeAvatars,'moon','pine','king']){
             const [name,,,price,,src]=items[id];
@@ -498,7 +503,16 @@
         appearance.showModal();
         if(signed()&&!lost()) request('sync');
     };
-    document.getElementById('avatar-done').onclick=()=>appearance.close();
+    appearance.addEventListener('cancel',()=>{enteringGuest=false});
+    document.getElementById('avatar-done').onclick=()=>{
+        appearance.close();
+        if(enteringGuest&&!s.user){
+            s.tutorial=!localStorage.getItem('tap_guest_intro');
+            ui();
+            location.hash='tap';
+        }
+        enteringGuest=false;
+    };
     appearance.onclose=()=>{if(!document.getElementById('tap').hidden) seasonUI()};
     function tutorial(){
         const steps=[

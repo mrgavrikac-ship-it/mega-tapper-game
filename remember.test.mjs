@@ -53,6 +53,13 @@ test('reset guest progress, restore Google admin and revoke on logout',async t=>
     assert.equal(await page.evaluate(()=>s.score),0);
     assert.equal(await page.isVisible('#lobby-auth'),true);
     await page.click('#lobby-auth a');
+    await page.waitForSelector('#appearance[open]');
+    assert.match(await page.innerText('#avatar-player'),/Гость/);
+    assert.equal(await page.isVisible('#tap'),false);
+    await page.click('[data-avatar=polar]');
+    await page.click('#avatar-done');
+    await page.waitForSelector('#tap:not([hidden])');
+    assert.equal(await page.getAttribute('#abtn img','alt'),'Полярный лис');
     await page.click('.lesson-actions button');
     await page.click('.game-home');
     await page.waitForSelector('#lobby-auth');
