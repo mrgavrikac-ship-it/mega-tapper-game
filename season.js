@@ -120,7 +120,8 @@
             s.seasonSending=null;
             save();
         }
-        return result.error;
+        // A rejected activity batch (e.g. after day rollover) must not cancel an unrelated purchase.
+        return result.p ? undefined : result.error;
     }
     function request(action,id){
         const user=s.user;

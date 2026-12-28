@@ -325,11 +325,13 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 <audio id="background-music" src="christmas-background.mp3?v=trim" preload="none" loop></audio>
 <script>
 (() => {
-    if (localStorage.getItem('tap_music') === 'off') return;
+    // Each new visit starts with the winter soundtrack.
+    if (Number(localStorage.getItem('tap_music_volume')) === 0) localStorage.setItem('tap_music_volume','35');
     const player = document.getElementById('background-music');
     player.volume = Math.min(100, Math.max(0, Number(localStorage.getItem('tap_music_volume') ?? 35) || 0)) / 100;
     player.preload = 'auto';
     player.autoplay = true;
+    player.play().catch(()=>{});
 })();
 </script>
 <canvas id="weather-canvas" aria-hidden="true"></canvas>
@@ -636,7 +638,7 @@ function restorePreference(picker, key) {
 
 restorePreference(themePicker, 'tap_theme');
 weatherPicker.value='snow';
-restorePreference(weatherPicker, 'tap_weather');
+
 document.documentElement.dataset.theme = themePicker.value;
 
 themePicker.addEventListener('change', () => {
@@ -858,7 +860,7 @@ function resetWeather() {
 }
 
 weatherPicker.addEventListener('change', () => {
-    localStorage.setItem('tap_weather', weatherPicker.value);
+
     resetWeather();
 });
 window.addEventListener('resize', resetWeather);
@@ -1148,9 +1150,6 @@ function syncWinterOptions() {
     option.disabled = option.hidden = !s.blizzard;
     if (!s.blizzard && weatherPicker.value === 'blizzard') {
         weatherPicker.value = 'snow';
-        resetWeather();
-    } else if (s.blizzard && localStorage.getItem('tap_weather') === 'blizzard' && weatherPicker.value !== 'blizzard') {
-        weatherPicker.value = 'blizzard';
         resetWeather();
     }
     const inventory = document.getElementById('bag-inventory');
@@ -1670,7 +1669,7 @@ else backgroundMusic.addEventListener('loadedmetadata', restoreMusicPosition, { 
 window.addEventListener('pagehide', () => {
     if (backgroundMusic.currentTime > 0) sessionStorage.setItem('tap_music_position', String(backgroundMusic.currentTime));
 });
-let musicEnabled = localStorage.getItem('tap_music') !== 'off';
+let musicEnabled = true;
 let musicConnected = false;
 let musicAttempt = 0;
 backgroundMusic.volume = musicGain();
@@ -1715,7 +1714,6 @@ function startMusic(withGesture = false) {
 for (const button of musicToggles) {
     button.addEventListener('click', () => {
         musicEnabled = !musicEnabled || backgroundMusic.paused;
-        localStorage.setItem('tap_music', musicEnabled ? 'on' : 'off');
         if (musicEnabled) startMusic(true);
         else backgroundMusic.pause();
         updateMusicControls();
@@ -1724,7 +1722,9 @@ for (const button of musicToggles) {
 function startMusicOnGesture(event) {
     if (!event.target.closest?.('.music-toggle')) startMusic(true);
 }
-document.addEventListener('pointerup', startMusicOnGesture, { passive: true });
+for(const event of ['pointerdown','pointerup','touchend','click']){
+    document.addEventListener(event,startMusicOnGesture,{passive:true,capture:true});
+}
 document.addEventListener('keydown', startMusicOnGesture);
 backgroundMusic.addEventListener('playing', updateMusicControls);
 backgroundMusic.addEventListener('pause', updateMusicControls);
@@ -2484,7 +2484,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=26"></script>
+<script src="season.js?v=27"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>

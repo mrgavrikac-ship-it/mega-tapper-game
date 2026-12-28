@@ -24,9 +24,14 @@ test('Первый сезон на телефоне и компьютере',asy
         else winter=data.p;
         await route.fulfill({json:{message:{...data,now}}});
     });
+    await page.addInitScript(()=>{
+        localStorage.setItem('tap_music','off');
+        localStorage.setItem('tap_weather','clear');
+    });
     await page.goto('http://localhost:'+server.address().port);
     page.setDefaultTimeout(5000);
     await page.click('#lobby-auth button');
+    await page.waitForFunction(()=>!backgroundMusic.paused && weatherPicker.value==='snow');
     await page.fill('#nick','Первый');
     await page.fill('#email','firstlocaltest@gmail.com');
     await page.click('#auth-submit');
@@ -174,7 +179,11 @@ test('Первый сезон на телефоне и компьютере',asy
     for(const [tab,target] of [['upg',996],['mine',991],['mine',986],['chr',976]]){
         await page.click('#t-'+tab);
         const btn=page.locator('#list-'+tab+' .snow-price').first();
-        await btn.click();
+        if(tab==='upg') await page.evaluate(()=>{
+            s.seasonSending={action:'activity',day:-1};
+            return buyWithFlakes('upg',0);
+        });
+        else await btn.click();
         await page.waitForFunction(n=>s.seasonOne.flakes===n,target);
         assert.ok(await page.evaluate(()=>document.querySelector('.shop-window').scrollWidth<=document.querySelector('.shop-window').clientWidth+1));
     }
