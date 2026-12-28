@@ -9,9 +9,17 @@
 .shop-header h2 { flex: 1; margin: 0; font: 400 clamp(1.8rem, 5vw, 2.6rem)/1 Georgia, serif; }
 .shop-header h2:focus { outline: none; }
 .shop-header .close { padding: 6px 10px; }
-.shop-wallet { margin: 0 0 0 auto; padding: 5px 11px; border: 1px solid var(--line); border-radius: 9px; text-align: right; }
-.shop-wallet > span { display: block; color: var(--muted); font-size: 11px; }
-.shop-wallet strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+.shop-wallet { display:flex; gap:8px; margin-left:auto; min-width:0; }
+.shop-wallet > div { flex:1 0 auto; min-width:88px; padding:7px 12px; border-radius:13px; text-align:center; border:1px solid #fcd58c44; background:#edaf4410; color:#ffdc90; }
+.shop-wallet > div + div { border-color:#91ddff44; background:#66ccff12; color:#aaeaff; }
+.shop-wallet > div > span { display:block; color:var(--muted); font-size:12px; margin-bottom:3px; }
+.shop-wallet div strong { display:block; color:inherit; padding:0; font-size:15px; font-variant-numeric:tabular-nums; line-height:1.3; }
+@media(max-width:660px){
+  #modal .shop-header { flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .shop-wallet { order:3; width:100%; }
+  .shop-wallet > div { flex:1 1 0; padding:6px 3px; min-width:0; overflow-wrap:anywhere; }
+  .shop-wallet div strong { font-size:clamp(12px,3.6vw,15px); }
+}
 .shop-tabs { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
 .shop-tabs .tab { flex: 1 0 auto; min-height: 42px; padding: 7px 11px; }
 .shop-item {

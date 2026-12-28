@@ -304,7 +304,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
 .music-volume-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 #music-volume-max { min-height: 40px; padding: 5px 10px; }
 </style>
-<link rel="stylesheet" href="shop.css?v=liquid-2">
+<link rel="stylesheet" href="shop.css?v=wallet-3">
 <link rel="stylesheet" href="slots.css?v=fir">
 <link rel="stylesheet" href="holiday.css?v=wallet">
 <style>
@@ -441,7 +441,10 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   <div class="win shop-window">
     <header class="shop-header">
       <h2 id="shop-title" tabindex="-1">Магазин</h2>
-      <p class="shop-wallet"><span>Баланс</span><strong><span id="shop-balance">0</span> $</strong><span class="season-wallet" hidden></span></p>
+      <div class="shop-wallet">
+        <div><span>Монеты</span><strong><span id="shop-balance">0</span> $</strong></div>
+        <div><span id="shop-currency">Снежинки</span><strong class="season-wallet">0 ❄</strong></div>
+      </div>
       <button class="close" type="button" aria-label="Закрыть магазин" onclick="closeShop()">✕</button>
     </header>
     <output id="flake-notice" role="status"></output>
@@ -2443,7 +2446,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=21"></script>
+<script src="season.js?v=22"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>

@@ -722,6 +722,9 @@
         const treeButton=document.querySelector('.season-tree');
         treeButton.hidden=!enabled||location.hash!=='#tree-scene';
         tree.classList.toggle('season-enabled',enabled);
+        const currencyLabel=document.getElementById('shop-currency');
+        const currencyName=lost()?'Кристаллы':'Снежинки';
+        if(currencyLabel.textContent!==currencyName) currencyLabel.textContent=currencyName;
         for(const wallet of document.querySelectorAll('.season-wallet')){
             wallet.hidden=wallet.closest('.shop-wallet')?false:!enabled;
             const text=lost()?(s.lostWorld?.flakes||0)+' ◈':(p?.flakes||0)+' ❄';
