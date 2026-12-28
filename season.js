@@ -471,7 +471,7 @@
         else if(today()<0 && page==='tasks'){
             const banner=make('div','',content,'season-preview');
             make('h3','Доступно с '+dateLabel(0)+', 11:00 МСК',banner);
-            make('p','Каждый день в полночь по Москве появятся новые задания.',banner);
+            make('p','Новые задания появляются каждый день в 11:00 МСК.',banner);
         }
         else if(today()<0){
             const banner=make('div','',content,'season-preview');
