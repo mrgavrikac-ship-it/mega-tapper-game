@@ -461,7 +461,7 @@
             target.disabled=practice>=3;
         }else{
             const img=make('img','',box);
-            img.src=lesson===1?'skins/coin.svg':'skins/royal.svg';
+            img.src=lesson===1?'skins/coin.svg?v=2':'skins/royal.svg';
             img.alt='';
         }
         const actions=make('div','',box,'lesson-actions');
