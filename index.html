@@ -406,7 +406,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
     <div class="top-actions">
       <div id="player-wallet" hidden><span id="wallet-coins"></span><span id="wallet-season"></span></div>
       <button class="gbtn" id="admin-open" hidden>Админка</button>
-      <button class="gbtn" id="abtn" onclick="openAuth()">Профиль</button>
+      <button class="gbtn" id="abtn" onclick="openAuth()">ГОСТЬ</button>
       <button class="gbtn settings-trigger" id="open-settings" type="button" aria-label="Настройки" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
       </button>
@@ -2158,7 +2158,7 @@ function ui(){
     const profileButton = document.getElementById('abtn');
     const info=document.createElement('span');
     info.className='profile-copy';
-    info.textContent=(s.user ? playerName() : tr('Профиль')) + (isAdmin()?tr(' · Админ'):'');
+    info.textContent=(s.user ? playerName() : tr('ГОСТЬ')) + (isAdmin()?tr(' · Админ'):'');
     profileButton.replaceChildren(info);
     const {Аватар:avatar=s.freeAvatar, Статус:playerTitle}=playerAppearance();
     if(seasonData.items[avatar]){
