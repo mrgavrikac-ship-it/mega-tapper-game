@@ -126,6 +126,8 @@ test('Снежинки администратора: права, повтор и
 
 test('Mega и Plus: цена, сохранение и защита от повторного списания',()=>{
     const now=start-1000;
+    assert.equal(advance(null,{action:'promo',id:'MEGASNOW2027'},now).p.access,1);
+    assert.equal(advance(null,{action:'promo',id:'SNOWPLUS2027'},now).p.access,2);
     let p=advance(null,{action:'adminFlakes',sequence:1,id:750},now,true).p;
     for(const [id,balance] of [['mega',450],['plus',0]]){
         const request={action:'buy',id};

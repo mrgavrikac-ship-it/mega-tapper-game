@@ -70,6 +70,21 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.waitForSelector('#advent-buy:visible');
     assert.equal(await page.locator('.tree-gift[data-status]').count(),0);
     await page.keyboard.press('Escape');
+    for(const [price,code] of [[300,'MEGASNOW2027'],[450,'SNOWPLUS2027']]){
+        await page.click('#pass-next');
+        await page.click('.tree-gift[data-day="2"]');
+        const buy='#advent-door #pass-purchase button';
+        await page.waitForSelector(buy);
+        assert.ok((await page.innerText(buy)).includes(String(price)));
+        await page.click(buy);
+        await page.waitForFunction(()=>document.querySelector('#pass-purchase small').textContent.includes('Не хватает'));
+        await page.click('#advent-promo');
+        await page.fill('#gift-code input',code);
+        await page.click('#gift-code button');
+        await page.waitForSelector('#advent-promo',{state:'hidden'});
+        await page.keyboard.press('Escape');
+    }
+    assert.equal(await page.evaluate(()=>s.winterAccess),2);
     await page.setViewportSize({width:1280,height:800});
     await page.click('.season-tree');
     await page.waitForSelector('.season-pass');

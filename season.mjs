@@ -127,7 +127,7 @@ export function advance(p,request,now,admin=false){
         if(active && action==='visit') p.visited=true;
         return {p};
     }
-    const earlyPass=!lost && d<0 && action==='buy' && (id==='mega'||id==='plus');
+    const earlyPass=!lost && d<0 && (action==='promo'||action==='buy' && (id==='mega'||id==='plus'));
     if(!active && !earlyPass && !(action==='pass' && d>=seasonData.duration && d<seasonData.duration+7)) return reject();
     if(action==='activity') return request.day===d && activity(p,request,now)?{p}:reject();
     if(lost && action!=='task'){

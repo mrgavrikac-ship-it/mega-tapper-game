@@ -146,3 +146,16 @@ input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
 @keyframes fest-burst{from{transform:scale(.1);opacity:0}20%{opacity:.9}80%,to{transform:scale(1.05);opacity:0}}
 @keyframes fest-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @media(max-width:430px){#celebration article{padding:50px 14px 22px}#celebration h2{font-size:8.4vw}.fest-sky{opacity:.62}#fest-time{font-weight:600;text-shadow:0 1px 4px #001}#celebration button{padding:0 15px}}
+
+.intro-scene:has(.intro-tree.focusing)>#pass-purchase:not([hidden]){display:none}
+#advent-door #pass-purchase:not([hidden]){position:static;display:grid;transform:none;justify-items:start;margin:12px 0 2px;white-space:normal}
+#advent-door #pass-purchase button,#advent-promo,#gift-code button{min-height:44px}
+#gift-code:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+#gift-code input,#gift-code button{min-width:0;background:#091832eb;color:white;border:1px solid #b2edff77;padding:8px;border-radius:12px;font-size:16px}
+#gift-code button{background:#b2edff;color:#102643;font-weight:bold;font-size:13px}
+#gift-code output{grid-column:1/-1;color:#ffedbf}
+#advent-door:has(#advent-promo:not([hidden])){max-height:52dvh;overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:849px){
+ #advent-door #pass-purchase:not([hidden]){justify-items:center}
+ #advent-door:has(#advent-promo:not([hidden])){max-height:calc(100dvh - 142px);background:linear-gradient(transparent,#07162ee8 40%);border-radius:18px;padding:12px}
+}

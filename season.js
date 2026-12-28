@@ -486,6 +486,48 @@
     const buy=purchase.querySelector('button');
     const detail=purchase.querySelector('small');
     const passId=()=>adventTrack===1?'mega':'plus';
+    const promoForm=document.getElementById('gift-code');
+    const promoInput=promoForm.querySelector('input');
+    const promoNote=promoForm.querySelector('output');
+    const resetCode=()=>{
+        promoForm.hidden=true;
+        adventPromo.setAttribute('aria-expanded','false');
+        promoInput.value='';
+        promoNote.textContent='';
+    };
+    adventPromo.onclick=()=>{
+        if(!promoForm.hidden) return resetCode();
+        promoForm.hidden=false;
+        adventPromo.setAttribute('aria-expanded','true');
+        promoInput.focus();
+    };
+    promoForm.onsubmit=async event=>{
+        event.preventDefault();
+        const code=promoInput.value.trim().toUpperCase();
+        if(code!=='SNOWPLUS2027' && !(adventTrack===1 && code==='MEGASNOW2027')){
+            promoNote.textContent='Код не подходит для этого пропуска.';
+            return;
+        }
+        if(!signed()){openAuth('signin');return}
+        const submit=promoForm.querySelector('button');
+        submit.disabled=true;
+        const track=adventTrack;
+        try{
+            const message=await seasonPromo(code);
+            if(track!==adventTrack||adventDoor.hidden) return;
+            if(s.winterAccess>=track){
+                resetCode();
+                updateAdventDoor(winterNow());
+                playTone(720);
+            }else promoNote.textContent=message;
+        }finally{submit.disabled=false}
+    };
+    new MutationObserver(()=>{
+        resetCode();
+        if(adventDoor.hidden) adventDoor.after(purchase);
+        else if(adventTrack>0) adventPromo.before(purchase);
+        refreshPassPurchase();
+    }).observe(adventDoor,{attributes:true,attributeFilter:['hidden']});
     let previousTrack=-1;
     window.refreshPassPurchase=()=>{
         if(previousTrack!==adventTrack){
@@ -494,7 +536,7 @@
         }
         const offer=adventTrack===0;
         purchase.hidden=location.hash!=='#tree-scene'||lost()||(offer?s.winterAccess>=2:s.winterAccess>=adventTrack);
-        if(purchase.hidden) return;
+        if(purchase.hidden){if(!promoForm.hidden) resetCode();return}
         const label=offer?'Посмотреть пропуска':'Купить за '+items[passId()][3]+' снежинок';
         if(offer) detail.textContent='Mega · 300 ❄   /   Plus · 450 ❄';
         if(buy.textContent!==label) buy.textContent=label;

@@ -373,7 +373,12 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <p id="advent-door-note" role="status"></p>
       <button id="advent-buy" type="button" hidden>Забрать</button>
       <button id="advent-bag" type="button" hidden>Мешок Санты</button>
-      <button id="advent-promo" type="button" hidden>Ввести промокод</button>
+      <button id="advent-promo" type="button" aria-expanded="false" aria-controls="gift-code" hidden>Ввести промокод</button>
+      <form id="gift-code" hidden>
+        <input aria-label="Промокод пропуска" placeholder="Промокод" maxlength="48" autocomplete="off" required>
+        <button type="submit">Применить</button>
+        <output role="status"></output>
+      </form>
     </section>
     <div id="pass-purchase" hidden>
       <button type="button"></button>
@@ -579,7 +584,7 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   </form>
 </div>
 <link rel="stylesheet" href="lost.css?v=1">
-<link rel="stylesheet" href="season.css?v=10">
+<link rel="stylesheet" href="season.css?v=11">
 <script src="lost-data.js?v=1"></script>
 <script src="season-data.js?v=7"></script>
 <script src="i18n.js?v=3"></script>
@@ -886,11 +891,6 @@ let adventTrack = 0;
 adventBuy.addEventListener('click', () => {
     if (adventBuy.disabled) return;
     claimWinterGift(adventTrack, adventDay);
-});
-
-adventPromo.addEventListener('click', () => {
-    location.hash = 'tap';
-    openShop('promo');
 });
 
 const winterScene = document.getElementById('winter-intro');
@@ -2395,7 +2395,7 @@ load();
   <div id="season-content"></div>
   <div id="season-note" role="status"></div>
 </dialog>
-<script src="season.js?v=15"></script>
+<script src="season.js?v=16"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>
