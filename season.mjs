@@ -13,6 +13,7 @@ function fresh(){
 function grant(p,reward,now){
     for(const key of ['coins','bags','boost']) p.grants[key]+=reward[key]||0;
     if(reward.boost) p.until=Math.max(now,p.until)+300000;
+    if(reward.prestige) p.prestige=(p.prestige||0)+reward.prestige;
     if(reward.item && !p.owned.includes(reward.item)) p.owned.push(reward.item);
     p.earned+=reward.flakes||0;
     p.flakes+=reward.flakes||0;
@@ -140,7 +141,7 @@ export function advance(p,request,now,admin=false){
         p.history.push({action,id,day:d,price});
         return {p,message:'Покупка сохранена'};
     }
-    const earlyPass=!lost && d<0 && (action==='promo'||action==='buy' && (id==='mega'||id==='plus'||id==='moon'||id==='pine'));
+    const earlyPass=!lost && d<0 && (action==='promo'||action==='buy' && Object.hasOwn(items,id));
     if(!active && !earlyPass && !(action==='pass' && d>=seasonData.duration && d<seasonData.duration+7)) return reject();
     if(action==='activity') return request.day===d && activity(p,request,now)?{p}:reject();
     if(lost && action!=='task'){
@@ -158,8 +159,9 @@ export function advance(p,request,now,admin=false){
         if(typeof id!=='string'||!Object.hasOwn(items,id)) return reject();
         const price=items[id][3];
         const tier=id==='mega'?1:id==='plus'?2:0;
-        if(!price||p.flakes<price||p.owned.includes(id)||(tier&&tier<=p.access)) return reject();
-        p.flakes-=price;
+        const currency=items[id][1]==='Статус'?'prestige':'flakes';
+        if(!price||(p[currency]||0)<price||p.owned.includes(id)||(tier&&tier<=p.access)) return reject();
+        p[currency]-=price;
         if(tier) p.access=tier;
         reward=id==='bag'?{bags:1}:tier?{}:{item:id};
     }else if(action==='roulette'){
@@ -170,11 +172,17 @@ export function advance(p,request,now,admin=false){
         p.nextRoulette=now+3*day;
         if(reward.mega) p.access=Math.max(1,p.access);
         if(reward.tap) p.grants.tap=(p.grants.tap||0)+reward.tap;
+    }else if(action==='treeBonus'){
+        if(!Object.hasOwn(seasonData.treeExtras,id)||typeof id!=='string'||p.claimed[id]) return reject();
+        const [track,slot]=id.split('-').map(Number);
+        if(d<3+slot||track>p.access) return reject();
+        p.claimed[id]=true;
+        reward={...seasonData.treeExtras[id]};
     }else if(action==='calendar'){
-        const index=d-seasonData.calendarStart;
-        if(!seasonData.calendar[index] || p.claimed['gift'+d]) return reject();
-        p.streak=index>0 && p.claimed['gift'+(d-1)]?p.streak+1:1;
-        p.claimed['gift'+d]=true;
+        const index=id===undefined?seasonData.station.indexOf(d):id;
+        if(!Number.isInteger(index)||seasonData.station[index]!==d||p.claimed['gift'+index]) return reject();
+        if(!p.claimed['station'+d]) p.streak=p.claimed['station'+(d-1)]?p.streak+1:1;
+        p.claimed['station'+d]=p.claimed['gift'+index]=true;
         reward={...seasonData.calendar[index]};
     }else if(action==='task'){
         if(!Number.isInteger(id)||!tasks[id]) return reject();
@@ -200,10 +208,10 @@ export function advance(p,request,now,admin=false){
         const available=[p.visited,seasonData.passLevel(d)===10,p.earned>=500,p.owned.length>=6,p.completed>=30];
         if(!Number.isInteger(id)||!available[id]||p.claimed['award'+id]) return reject();
         p.claimed['award'+id]=true;
-        reward=id===1?{flakes:50,coins:1000,item:"crown"}:{flakes:50,coins:1000};
+        reward=id===1?{flakes:5,prestige:20,coins:1000,item:"crown"}:{flakes:5,prestige:20,coins:1000};
     }else return reject();
     grant(p,reward,now);
-    p.history.push({action,id:action==='calendar'?d:id,day:d,reward});
+    p.history.push({action,id:action==='calendar'?(id??seasonData.station.indexOf(d)):id,day:d,reward});
     return {p,message,reward};
 }
 

@@ -264,3 +264,65 @@ button:enabled .gift-action{background:linear-gradient(#fff0b3,#ffc358);color:#5
 .train-caption{font-size:12px;color:#c7e6f3;white-space:normal}
 .gift-ribbon button:last-child .gift-day{color:#ffe595}
 .gift-ribbon button:last-child .train-prize{filter:drop-shadow(0 0 10px #ffd554aa)}
+
+#academy{position:fixed;inset:auto 0 max(10px,env(safe-area-inset-bottom));margin:0 auto;width:min(400px,94vw);max-height:44dvh;overflow:auto;background:linear-gradient(125deg,#173653,#0b1c31);border:1px solid #96d6f888;color:#eefaff;padding:16px;border-radius:22px;box-shadow:0 8px 28px #00142680;z-index:99999}
+#academy[data-side=top]{top:10px;bottom:auto}
+#academy>div:first-child{color:#ffe49d;font:bold 11px system-ui;letter-spacing:2px}
+#academy progress{width:100%;height:6px;accent-color:#8ef2da;display:block;margin:10px 0}
+#academy strong{font:22px Georgia}
+#academy p,#academy-help p{font:14px/1.4 system-ui;margin:8px 0}
+#academy .lesson-actions{display:flex;gap:6px;flex-wrap:wrap}
+#academy button{flex:auto;background:#23405b;color:white;font:bold 13px system-ui;padding:10px;border-radius:13px}
+#academy button:last-child{background:#acf2ee;color:#062940}
+.academy-target{outline:3px solid #ffe49d!important;outline-offset:3px;box-shadow:0 0 0 200vmax #020d204f!important;position:relative;z-index:2}
+#tap .sidebar .card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#tap .sidebar .card>*{margin:0!important;min-width:0;white-space:normal}
+#tap .sidebar .stat,#tap .sidebar .sbtn,#tap .sidebar .gift-entry{grid-column:1/-1}
+#tap .sidebar .card button,#tap .sidebar .event-link{font-size:14px;padding:10px 6px;min-height:48px}
+#tap .sidebar .event-link{justify-content:center;text-align:center}
+body,body *{-webkit-user-select:none;user-select:none}
+body :is(input,textarea,[contenteditable=true]){-webkit-user-select:text;user-select:text}
+[data-frame] img{border-radius:50%}
+[data-frame=iceFrame] img{outline:2px solid #abfaff;box-shadow:0 0 14px cyan}
+[data-frame=gilt] img{outline:3px double gold}
+[data-frame=flame] img{outline:2px solid orange;box-shadow:0 -4px 12px #ff4819}
+[data-frame=cosmos] img{outline:2px dashed #ba96ff;box-shadow:0 0 13px #935bfd}
+[data-frame=rainbow] img{background:conic-gradient(red,gold,lime,cyan,violet,red);padding:3px}
+.tap[data-effect=spark] .season-flash{border:12px dotted gold}
+.tap[data-effect=icy] .season-flash{border:15px dashed #bfffff;box-shadow:0 0 60px cyan}
+.tap[data-effect=bolt] .season-flash{clip-path:polygon(65% 0,46% 44%,72% 42%,29% 100%,45% 57%,26% 58%);background:#ffffcc}
+
+.store-group summary{cursor:pointer;list-style:none;font-weight:700;padding:14px 16px;background:#b5dbff12;border-radius:14px;margin:6px 0}
+.store-group summary:after{content:'＋';float:right}
+.store-group[open] summary:after{content:'−'}
+.gift-ribbon button:nth-of-type(3n+1) .ribbon-box{--paper:#d63346}
+.gift-ribbon button:nth-of-type(3n+2) .ribbon-box{--paper:#24ab8b}
+.gift-ribbon button:nth-of-type(3n) .ribbon-box{--paper:#8063cc}
+.gift-ribbon button:disabled .gift-action{color:#99b2c7;background:#061d3259}
+#season-dialog .gift-ribbon button{background-image:linear-gradient(100deg,#fffc 0%,transparent 1%,transparent 94%,#06182b33),repeating-linear-gradient(0deg,transparent 0 15px,#ffffff08 16px),linear-gradient(#175554,#0a283a)}
+#season-dialog .gift-ribbon button:after{left:-19px;background-position:32px center,right 14px center,left 2px}
+.train-engine{container-type:inline-size}
+.train-engine i{bottom:74cqw}
+.lost-world #tap .card:before,.lost-world .santa-profile:after,.lost-world .snow-pile{display:none}
+#academy[hidden]{display:none!important}
+
+#tap .sidebar .stat{padding:4px 0 6px}
+.gift-ribbon .train-engine{flex-shrink:0}
+#season-dialog .gift-ribbon{background-color:#122b48}
+#season-dialog .gift-ribbon button[aria-current] .gift-day{color:#ffdb8c}
+#season-dialog .gift-ribbon button[data-state=claimed] .gift-action{color:#9cfadb}
+@media(max-width:390px){#season-dialog .gift-ribbon button{flex-basis:130px}}
+
+#season-dialog .gift-ribbon button:before{
+ background:radial-gradient(circle,#fff9b5 1px,#ffcb65 2px,transparent 3px) center bottom / 16px 6px repeat-x,
+ linear-gradient(#fff,#c8e5ff 60%,#844a28 62%);
+ height:16px;box-shadow:0 2px 6px #0d162888
+}
+.gift-ribbon button:after{filter:drop-shadow(0 3px 2px #010c2655)}
+#season-dialog .gift-ribbon button .ribbon-box{box-shadow:inset 0 1px #ffffff80,inset 0 -4px #0002,0 0 18px #ffd76742}
+#season-dialog .gift-ribbon button:enabled .ribbon-box i{animation:ribbon-lid 2.4s ease-in-out infinite}
+@keyframes ribbon-lid{55%,100%{transform:none}68%{transform:translateY(-4px) rotate(-5deg)}78%{transform:rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){#season-dialog .gift-ribbon button:enabled .ribbon-box i{animation:none}}
+.lost-world .holiday-logo{display:none}
+.lost-world .top:before{content:'Tap Happens';font:bold 30px Georgia;color:#bfffe7}
+.lost-world #tap .stage:before,.lost-world #tap .sidebar .card:before{display:none}

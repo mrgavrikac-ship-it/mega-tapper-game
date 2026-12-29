@@ -12,10 +12,10 @@ test('18 дней, обе линии, достижения и архив',()=>{
         assert.ok(!result.error,JSON.stringify([d,action,id]));
         p=result.p;
     };
-    assert.ok(advance(null,{action:'calendar'},start-1).error);
+    assert.ok(advance(null,{action:'calendar'},seasonData.opens-1).error);
     for(let d=0;d<18;d++){
         act(d,'visit');
-        if(d>=2&&d<=16) act(d,'calendar');
+        if(d<=5) act(d,'calendar');
         assert.ok(advance(p,{action:'calendar'},start+d*day).error);
         act(d,batch(d));
         const taps=p.totals.taps;
@@ -29,7 +29,7 @@ test('18 дней, обе линии, достижения и архив',()=>{
             for(let id=0;id<18;id++) act(d,'pass',id);
         }
     }
-    assert.equal(p.streak,15);
+    assert.equal(p.streak,6);
     assert.equal(p.week,2);
     assert.equal(p.access,2);
 
@@ -57,11 +57,11 @@ test('проверка условий, промокоды, обрыв серии
     assert.ok(advance(p,{...batch(0),taps:100000},start).error);
     assert.ok(advance(p,batch(0),start).error);
     assert.ok(advance(p,{...batch(0),day:10},start).error);
-    const first=advance(p,{action:'calendar'},start+3*day).p;
+    const first=advance(p,{action:'calendar',id:1},start).p;
     assert.equal(first.flakes,1);
-    const afterBreak=advance(first,{action:'calendar'},start+5*day);
+    const afterBreak=advance(first,{action:'calendar',id:6},start+2*day);
     assert.equal(afterBreak.p.streak,1);
-    assert.deepEqual(afterBreak.reward,{flakes:2});
+    assert.deepEqual(afterBreak.reward,{flakes:3});
     const mega=advance(p,{action:'promo',id:'MEGASNOW2027'},start).p;
     assert.equal(mega.access,1);
     assert.equal(advance(mega,{action:'promo',id:'SNOWPLUS2027'},start).p.access,2);
@@ -73,7 +73,7 @@ test('параллельные запросы, повторная загрузк
         const stmt=db.prepare(sql.replace('INSERT IGNORE','INSERT OR IGNORE'));
         return sql.startsWith('SELECT')?{rows:stmt.all(...args)}:{rowsAffected:stmt.run(...args).changes};
     }};
-    const call=(subject,action)=>seasonRequest(adapter,subject,{action},start+2*day);
+    const call=(subject,action)=>seasonRequest(adapter,subject,{action},start);
     const results=await Promise.all([call('a','calendar'),call('a','calendar')]);
     assert.equal(results.filter(x=>x.reward).length,1);
     assert.equal((await call('a','sync')).p.grants.coins,500);
@@ -139,7 +139,7 @@ test('Mega и Plus: цена, сохранение и защита от повт
     assert.ok(advance(null,{action:'buy',id:'plus'},start).error);
 });
 
-test('Поезд с 1 января, рулетка со 2 января',async()=>{
+test('Поезд с 30 декабря, рулетка со 2 января',async()=>{
     const {roulettePrize}=await import('./season.mjs');
     const results=Array.from({length:200},(_,i)=>JSON.stringify(roulettePrize(i)));
     assert.deepEqual(seasonData.roulette.map(([, ,r])=>results.filter(x=>x===JSON.stringify(r)).length),[44,36,2,30,4,24,28,28,3,1]);
@@ -149,23 +149,24 @@ test('Поезд с 1 января, рулетка со 2 января',async()=
     assert.ok(advance(p,req,t+3*day-1).error);
     assert.ok(advance(p,req,t+3*day).reward);
     assert.ok(advance(null,req,start+18*day).error);
-    const first=t-day;
+    const first=seasonData.opens;
     assert.ok(advance(null,{action:'calendar'},first-1).error);
-    assert.ok(advance(null,{action:'calendar'},first+15*day).error);
+    assert.ok(advance(null,{action:'calendar'},start+6*day).error);
     assert.deepEqual(seasonData.calendar[0],{coins:500});
     for(let i=0;i<15;i++){
-        const {reward}=advance(null,{action:'calendar'},first+i*day);
+        const time=start+seasonData.station[i]*day;
+        const {reward}=advance(null,{action:'calendar',id:i},time);
         assert.deepEqual(reward,seasonData.calendar[i]);
         if(reward.item){
-            const {p}=advance(null,{action:'calendar'},first+i*day);
-            const worn=advance(p,{action:'wear',id:reward.item},first+i*day);
+            const {p}=advance(null,{action:'calendar',id:i},time);
+            const worn=advance(p,{action:'wear',id:reward.item},time);
             assert.equal(worn.p.wear[i===14?'Статус':'Аватар'],reward.item);
         }
     }
 });
 
-test('11:00 МСК, отключение украшений, граница второго сезона',()=>{
-    const t=Date.parse('2027-01-02T11:00:00+03:00');
+test('09:00 МСК, отключение украшений, граница второго сезона',()=>{
+    const t=Date.parse('2027-01-02T09:00:00+03:00');
     const p=advance(null,{action:'sync'},t).p;
     p.xp=100;
     for(const access of [0,1,2]){
@@ -175,7 +176,8 @@ test('11:00 МСК, отключение украшений, граница вт
         assert.ok(advance(p,req,t).error);
         assert.ok(advance(p,{action:'adminTree',testDay:9,id:1},t,true).error);
     }
-    assert.equal(seasonData.dayAt(lostData.start-1),17);
+    assert.equal(seasonData.dayAt(seasonData.end-1),17);
+    assert.equal(seasonData.dayAt(seasonData.end),18);
     assert.equal(seasonData.dayAt(lostData.start),18);
 });
 
@@ -200,7 +202,7 @@ test('Снежинки в магазине: цены, повтор, лимит �
     assert.ok(advance(p,{...req,id:'mine:3'},start).error);
 });
 
-test('Snow Pass — со 2 по 11 января в 11:00, независимо от очков',()=>{
+test('Snow Pass — со 2 по 11 января в 09:00, независимо от очков',()=>{
     const p=advance(null,{action:'promo',id:'MEGASNOW2027'},start).p;
     for(let id=0;id<20;id++){
         const release=start+(3+Math.floor(id/2))*day;
@@ -221,4 +223,41 @@ test('Аватары: два бесплатных, покупки и защит�
     }
     assert.equal(p.flakes,0);
     for(const action of ['buy','wear']) assert.ok(advance(p,{action,id:'king'},start).error);
+});
+
+test('Все вагоны, Престиж и выдача предметов только один раз',()=>{
+    let p=null;
+    for(const [id,station] of seasonData.station.entries()){
+        const t=station===0?seasonData.opens:start+station*day;
+        const req={action:'calendar',id};
+        assert.ok(advance(p,req,t-1).error);
+        const result=advance(p,req,t);
+        assert.deepEqual(result.reward,seasonData.calendar[id]);
+        p=result.p;
+        assert.ok(advance(p,req,t).error);
+    }
+    assert.equal(p.streak,6);
+    const time=start+10*day;
+    for(const id of Object.keys(seasonData.treeExtras)){
+        const req={action:'treeBonus',id};
+        assert.ok(advance(p,req,start).error);
+        if(!id.startsWith('0'))assert.ok(advance(p,req,time).error);
+    }
+    p=advance(p,{action:'promo',id:'SNOWPLUS2027'},time).p;
+    for(const id of Object.keys(seasonData.treeExtras)){
+        const req={action:'treeBonus',id};
+        p=advance(p,req,time).p;
+        assert.ok(advance(p,req,time).error);
+    }
+    assert.equal(p.prestige,80);
+    assert.ok(p.owned.includes('star'));
+    const req={action:'buy',id:'rich'};
+    assert.ok(advance(p,req,time).error);
+    p=advance(p,{action:'visit'},time).p;
+    p=advance(p,{action:'achievement',id:0},time).p;
+    const bought=advance(p,req,time).p;
+    assert.equal(bought.prestige,0);
+    assert.equal(bought.flakes,p.flakes);
+    assert.ok(bought.owned.includes('rich'));
+    assert.ok(advance(bought,req,time).error);
 });

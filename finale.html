@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>До новых встреч · Tap Happens</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;background:#102245;overflow:hidden}
+#village,canvas,main{position:fixed;inset:0;width:100%;height:100%}
+#village{background:linear-gradient(#06184244,#ffbc6312),url(winter-village.webp) center bottom/cover;animation:zoom 14s ease-out both}
+@media(max-aspect-ratio:4/5){#village{background-image:url(winter-village-mobile.webp)}}
+@keyframes zoom{to{transform:scale(1.19)}}
+main{opacity:0;text-align:center;color:#15385a;display:grid;align-content:center;font-family:Georgia,serif;animation:appear 2s 17s forwards}
+@keyframes appear{to{opacity:1}}
+h1{font-size:clamp(28px,7vw,108px);letter-spacing:-.05em;margin:.4em;animation:light 5s ease infinite alternate}
+@keyframes light{to{text-shadow:0 0 24px #fff;color:#306d99}}
+strong{font:700 14px system-ui;letter-spacing:.32em}
+em{font-size:clamp(22px,3vw,42px)}
+</style>
+<div id="village"></div><canvas></canvas>
+<main><strong>TAP HAPPENS</strong><h1>ВОЗВРАЩАЙСЯ<br>ЗАВТРА!</h1><em>До новых встреч...</em></main>
+<audio loop src="christmas-background.mp3?v=trim"></audio>
+<script src="finale.js"></script></html>

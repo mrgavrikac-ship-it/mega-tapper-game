@@ -114,7 +114,7 @@ test('winter 2027',async t=>{
                 changeWinterTrack(1);
             }
             for(let i=0;i<10;i++){
-                const release=Date.UTC(2027,0,2+i,8);
+                const release=Date.UTC(2027,0,2+i,6);
                 verify(!winterGiftAvailable(track,i,release-1) && winterGiftAvailable(track,i,release),'release');
                 await adminAction('date','2027-01-'+String(2+i).padStart(2,'0'));
                 openAdventDoor(i+1,'left');
@@ -135,6 +135,13 @@ test('winter 2027',async t=>{
         save();
         const oldBalance=s.score;
         await adminAction('date','2027-01-01');
+        document.querySelector('.gift-entry').click();
+        const available=document.querySelectorAll('.gift-ribbon button:enabled');
+        verify(available.length===3,'January 1 train');
+        const initialBalance=s.score;
+        available[0].click();
+        verify(document.querySelectorAll('.gift-ribbon button:enabled').length===2&&s.score===initialBalance,'isolated train');
+        document.querySelector('#season-close').click();
         openNewYear();
         giftButtons.slice(0,4).forEach(b=>b.click());
         verify(Object.keys(previewGifts).length===3 && s.score===oldBalance,'simulation isolated');

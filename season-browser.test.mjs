@@ -14,7 +14,7 @@ test('Первый сезон на телефоне и компьютере',asy
     page.on('pageerror',e=>errors.push(e.message));
     let now=seasonData.start+3*seasonData.day+3600000;
     let progress;
-    let winter;
+    let winter,dropResponse=true;
     await page.clock.setFixedTime(now);
     await page.route('https://**',route=>route.abort());
     await page.route('**/api/season',async route=>{
@@ -22,6 +22,10 @@ test('Первый сезон на телефоне и компьютере',asy
         const data=advance(fields.season===2?progress:winter,fields,now);
         if(fields.season===2) progress=data.p;
         else winter=data.p;
+        if(fields.action==='shopFlakes'&&fields.id==='mine:0'&&dropResponse){
+            dropResponse=false;
+            return route.abort();
+        }
         await route.fulfill({json:{message:{...data,now}}});
     });
     await page.addInitScript(()=>{
@@ -39,7 +43,7 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.click('#avatar-done');
     await page.click('#lobby-play a');
     await page.click('#fest-play');
-    await page.waitForSelector('.lesson-tap');
+    await page.waitForSelector('#academy:visible');
     assert.equal(await page.inputValue('#weather-picker'),'snow');
     await page.click('.lesson-actions button');
     await page.waitForFunction(()=>!s.tutorial);
@@ -56,9 +60,9 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.waitForSelector('#celebration[open]');
     assert.ok(await page.isVisible('#fest-wheel'));
     await page.click('#fest-play');
-    await page.waitForSelector('.lesson-tap');
-    for(let i=0;i<3;i++) await page.click('.lesson-tap');
-    for(let i=0;i<3;i++) await page.click('.lesson-actions button:last-child');
+    await page.waitForSelector('#academy:visible');
+    await page.click('#academy .lesson-actions button');
+    for(let i=0;i<3;i++) await page.click('.tap');
     await page.waitForFunction(()=>!s.tutorial && s.score===3);
     for(const width of [320,360,390]){
         await page.setViewportSize({width,height:660});
@@ -81,14 +85,14 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.click('.gift-entry');
     await page.waitForSelector('.gift-ribbon button:enabled');
     assert.equal(await page.locator('.gift-ribbon button').count(),15);
-    assert.equal(await page.locator('.gift-ribbon button:enabled').count(),1);
+    assert.equal(await page.locator('.gift-ribbon button:enabled').count(),2);
     assert.ok(await page.locator('.gift-ribbon').evaluate(el=>el.scrollWidth>el.clientWidth&&el.children[1].offsetTop===el.lastChild.offsetTop));
     assert.match(await page.innerText('.gift-ribbon button:enabled'),/2 января/);
-    assert.match(await page.locator('.gift-ribbon button').first().innerText(),/1 января/);
+    assert.match(await page.locator('.gift-ribbon button').first().innerText(),/30 декабря/);
     await page.click('[aria-label="Следующие подарки"]');
     await page.waitForFunction(()=>document.querySelector('.gift-ribbon').scrollLeft>50);
-    await page.click('.season-calendar button:not(:disabled)');
-    await page.waitForFunction(()=>s.score===3 && s.seasonOne.flakes===1);
+    await page.locator('.season-calendar button:not(:disabled)').last().click();
+    await page.waitForFunction(()=>s.score===3 && s.seasonOne.flakes===5);
     await page.click('#season-close');
     await page.click('.season-entry');
     await page.click('nav [data-page=tasks]');
@@ -140,7 +144,7 @@ test('Первый сезон на телефоне и компьютере',asy
         identity={subject:'123',credential:'test',binding:crypto.randomUUID(),exp:Date.now()+3600000};
         seasonConnect();
     });
-    await page.waitForFunction(()=>s.seasonOne?.claimed.gift3);
+    await page.waitForFunction(()=>s.seasonOne?.claimed.gift8);
     assert.equal(await page.evaluate(()=>s.score),254);
     await page.evaluate(()=>{location.hash='tap'});
     await page.click('#open-settings');

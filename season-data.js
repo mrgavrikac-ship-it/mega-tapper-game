@@ -1,15 +1,20 @@
 // Shared labels and thresholds. Only the server applies rewards.
 globalThis.seasonData = {
-    start: Date.parse('2026-12-30T11:00:00+03:00'),
+    opens: Date.parse('2026-12-30T00:00:00+03:00'),
+    start: Date.parse('2026-12-30T09:00:00+03:00'),
     day: 86400000,
     duration: 18,
-    end: Date.parse('2027-01-17T00:00:00+03:00'),
+    end: Date.parse('2027-01-16T11:00:00+03:00'),
+    archive: Date.parse('2027-01-17T00:00:00+03:00'),
     passLevel(dayIndex){return Math.max(0,Math.min(10,dayIndex-2))},
     dayAt(now){
-        return now>=this.end ? this.duration+Math.floor((now-this.end)/this.day) : Math.floor((now-this.start)/this.day);
+        if(now>=this.opens && now<this.start) return 0;
+        return now>=this.end ? this.duration+Math.max(0,Math.floor((now-this.archive)/this.day)) : Math.floor((now-this.start)/this.day);
     },
     shopPrices:{upg:[4,14,48,200],mine:[5,30,140],chr:[0,10,40,120,340]},
-    calendarStart:2, // 1 January at 11:00 MSK
+    calendarStart:0,
+    station:[0,0,1,1,2,2,2,3,3,4,4,4,5,5,5],
+    treeExtras:{'0-7':{flakes:3,prestige:30},'1-6':{item:'star'},'2-5':{flakes:5,prestige:50}},
     calendar:[
         {coins:500},{flakes:1},{coins:1000},{flakes:2},{coins:2500},
         {item:'snowman'},{flakes:3},{coins:3000},{flakes:5},{coins:5000},
@@ -47,6 +52,18 @@ globalThis.seasonData = {
         ['Новогодняя легенда','Выполнить 30 заданий']
     ],
     items: {
+        iceFrame:['Ледяная рамка','Рамка','Редкий',35,'Кромка льда'],
+        gilt:['Золотая рамка','Рамка','Редкий',55,'Полированное золото'],
+        flame:['Огненная рамка','Рамка','Эпический',65,'Огненный ореол'],
+        cosmos:['Космическая рамка','Рамка','Эпический',80,'Глубокий космос'],
+        rainbow:['Радужная рамка','Рамка','Легендарный',100,'Спектр радуги'],
+        spark:['Золотые искры','Эффект','Редкий',35,'Лучистая вспышка'],
+        icy:['Ледяной взрыв','Эффект','Редкий',45,'Всплеск льда'],
+        bolt:['Молния','Эффект','Эпический',70,'Разряд электричества'],
+        tapgod:['Бог тапов','Статус','Легендарный',150,'Титул профиля'],
+        rich:['Миллионер','Статус','Эпический',100,'Титул профиля'],
+        mage:['Снежный маг','Статус','Эпический',90,'Титул профиля'],
+        lord:['Повелитель монет','Статус','Легендарный',140,'Титул профиля'],
         frost:['Полярный лис','Скин','Редкий',180,'Лисёнок в ледяной шубке'],
         cocoa:['Рыжий лис','Скин','Редкий',220,'Лисёнок в тёплом шарфе'],
         comet:['Комета','Эффект','Эпический',150,'Золотая вспышка при тапе'],
@@ -62,7 +79,7 @@ globalThis.seasonData = {
         bag:['Мешок Санты','Мешок','Редкий',200,'Один случайный подарок Санты'],
         mega:['Mega Snow Pass','Пропуск','Эпический',300,'Премиум-линия Snow Pass'],
         plus:['Mega Snow Pass Plus','Пропуск','Легендарный',450,'Открывает обе премиальные ёлки'],
-        star:['Звездочёт','Статус','Эксклюзивный',0,'Подпись за 3-й уровень'],
+        star:['Звездочёт','Статус','Эксклюзивный',0,'Mega Snow Pass · день 7'],
         pine:['Зимний лес','Аватар','Редкий',70,'Ель в снегу'],
         aurora:['Сияние','Эффект','Эксклюзивный',0,'Северное сияние при тапе'],
         gold:['Золотой иней','Рамка','Эксклюзивный',0,'Золотая рамка профиля'],
@@ -73,11 +90,11 @@ globalThis.seasonData = {
     pass: [
         [{coins:500},{item:'night'}],
         [{flakes:40},{bags:1}],
-        [{item:'star'},{item:'aurora'}],
+        [{flakes:5},{item:'aurora'}],
         [{boost:1},{coins:2500}],
         [{coins:2000},{item:'gold'}],
         [{bags:1},{boost:1}],
-        [{item:'pine'},{coins:5000}],
+        [{item:'pine'},{item:'star'}],
         [{coins:4000},{bags:1}],
         [{boost:1},{coins:7500}],
         [{flakes:150,promo:true},{item:'sun'}]
