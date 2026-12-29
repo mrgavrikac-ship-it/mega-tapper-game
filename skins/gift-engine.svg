@@ -4,7 +4,7 @@
  <linearGradient id="pine" x2="0" y2="1"><stop stop-color="#4ad7aa"/><stop offset=".42" stop-color="#077568"/><stop offset="1" stop-color="#05283b"/></linearGradient>
  <radialGradient id="light"><stop stop-color="white"/><stop offset="1" stop-color="#ffb237"/></radialGradient>
  <g id="wheel" stroke="#ffcc69"><circle r="26" fill="#08182b" stroke-width="4"/><circle r="20" fill="url(#red)"/><path d="M-20 0h40M0-20v40M-14-14l28 28m0-28l-28 28" stroke-width="3"/><circle r="6" fill="#ffcf63"/></g>
-</defs>
+<radialGradient id="shine"><stop stop-color="#ffec85" stop-opacity=".9"/><stop offset="1" stop-color="#ffcd28" stop-opacity="0"/></radialGradient></defs>
 <g stroke="#ffcd70" stroke-width="3" stroke-linejoin="round">
  <path fill="url(#red)" d="M17 178h155v20H3z"/>
  <path fill="url(#pine)" d="M43 125V91L33 71h36L59 91v34z"/>
@@ -22,4 +22,9 @@
 </g>
 <use href="#wheel" x="59" y="195"/><use href="#wheel" x="143" y="195"/>
 <path d="M59 195h84" stroke="#ffe3a3" stroke-linecap="round" stroke-width="7"/>
+<circle fill="url(#shine)" cx="22" cy="143" r="33"/>
+<path d="M42 105h18m-18 5h18M27 120q10-6 24-3t35 0" fill="none" stroke="#f4ffff" stroke-linecap="round" stroke-width="5"/>
+<path d="M101 69q39 28 79 0" fill="none" stroke="#163027" stroke-width="4"/>
+<g fill="#ffe976" stroke="#fff3cb"><circle cx="108" cy="74" r="3"/><circle cx="125" cy="81" r="3"/><circle cx="141" cy="83" r="3"/><circle cx="156" cy="81" r="3"/><circle cx="173" cy="74" r="3"/></g>
+<path d="M70 132v28m-12-21 24 14m0-14-24 14" stroke="#ecfffd" stroke-linecap="round" stroke-width="3"/>
 </svg>

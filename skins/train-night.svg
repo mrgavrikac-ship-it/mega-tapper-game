@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 540 340" preserveAspectRatio="none">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#091736"/><stop offset=".52" stop-color="#315681"/><stop offset="1" stop-color="#acf2ff"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#fff3ba" stop-opacity=".7"/><stop offset="1" stop-color="#cce8ff" stop-opacity="0"/></radialGradient>
+<pattern id="snow" width="100" height="90" patternUnits="userSpaceOnUse"><path d="M4 5h1m28 24h1m34-16h1M20 74h1m54-12h1" stroke="#effaff" stroke-linecap="round" stroke-width="2"/><path d="M48 54l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#d5efff"/></pattern>
+<g id="pine"><path fill="#103759" d="M0 0l-13 31h5l-12 22h8l-16 24h56L12 53h8L8 31h5Z"/><path fill="#afdaef" d="M0 0l-13 31 13-9 13 9ZM-20 53L0 42l20 11-8-14L0 35l-11 4Z"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h540v340H0z"/>
+<circle cx="61" cy="58" r="84" fill="url(#halo)"/><circle cx="61" cy="58" r="23" fill="#fff2c7"/>
+<path d="M0 173l72-57 53 36 76-67 88 76 60-50 89 74 52-42 50 30v167H0" fill="#506e94"/>
+<path d="M29 150l43-34 35 23-32-9-6 12-7-6ZM142 137l59-52 60 52-46-27-10 17-14-17Z" fill="#cbebff"/>
+<path d="M0 199q150-65 284 0t256 0v141H0" fill="#96bfdc"/>
+<use xlink:href="#pine" x="21" y="138"/><use xlink:href="#pine" x="48" y="162"/><use xlink:href="#pine" x="130" y="129"/><use xlink:href="#pine" x="328" y="143"/><use xlink:href="#pine" x="509" y="139"/>
+<path d="M0 213q135 22 270 0t270 0v127H0" fill="#dbf5ff"/>
+<path fill="url(#snow)" opacity=".66" d="M0 0h540v281H0z"/>
+</svg>

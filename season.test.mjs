@@ -202,10 +202,10 @@ test('Снежинки в магазине: цены, повтор, лимит �
     assert.ok(advance(p,{...req,id:'mine:3'},start).error);
 });
 
-test('Snow Pass — со 2 по 11 января в 09:00, независимо от очков',()=>{
+test('Snow Pass — с 31 декабря по 9 января в 09:00, независимо от очков',()=>{
     const p=advance(null,{action:'promo',id:'MEGASNOW2027'},start).p;
     for(let id=0;id<20;id++){
-        const release=start+(3+Math.floor(id/2))*day;
+        const release=start+(1+Math.floor(id/2))*day;
         const req={action:'pass',id};
         assert.ok(advance({...p,xp:5000},req,release-1).error);
         const result=advance(p,req,release);
@@ -260,4 +260,13 @@ test('Все вагоны, Престиж и выдача предметов т�
     assert.equal(bought.flakes,p.flakes);
     assert.ok(bought.owned.includes('rich'));
     assert.ok(advance(bought,req,time).error);
+});
+
+test('Престиж начисляется за девять рубежей один раз',()=>{
+    const p=advance(null,{action:'sync'},start).p;
+    Object.assign(p.totals,{taps:1000000,coins:1000000,level:15,games:50});
+    p.completed=100;
+    const credited=advance(p,{action:'sync'},start).p;
+    assert.equal(credited.prestige,180);
+    assert.equal(advance(credited,{action:'sync'},start).p.prestige,180);
 });

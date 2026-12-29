@@ -6,7 +6,7 @@ globalThis.seasonData = {
     duration: 18,
     end: Date.parse('2027-01-16T11:00:00+03:00'),
     archive: Date.parse('2027-01-17T00:00:00+03:00'),
-    passLevel(dayIndex){return Math.max(0,Math.min(10,dayIndex-2))},
+    passLevel(dayIndex){return Math.max(0,Math.min(10,dayIndex))},
     dayAt(now){
         if(now>=this.opens && now<this.start) return 0;
         return now>=this.end ? this.duration+Math.max(0,Math.floor((now-this.archive)/this.day)) : Math.floor((now-this.start)/this.day);
@@ -42,8 +42,30 @@ globalThis.seasonData = {
         ['Сделать тапы','taps',1500,100],
         ['Заработать монеты','coins',25000,100],
         ['Выполнить ежедневные задания','daily',15,120],
-        ['Достичь уровня производства','level',5,100]
+        ['Достичь уровня производства','level',5,100],
+        ['Сделать 500 тапов','taps',500,3],
+        ['Заработать 5 000 монет','coins',5000,5]
     ],
+    prestigeGoals:[
+        ['taps',10000,5,'10 000 тапов'],['taps',100000,15,'100 000 тапов'],['taps',1000000,40,'1 000 000 тапов'],
+        ['coins',1000000,10,'Первый миллион монет'],['level',10,10,'Майнинг 10-го уровня'],
+        ['quests',50,15,'50 квестов'],['quests',100,25,'100 квестов'],
+        ['awards',10,20,'10 достижений'],['awards',25,40,'25 достижений']
+    ],
+    badgeSeries:[
+        ['taps','Тапы',[100,1000,10000,100000,1000000]],
+        ['coins','Заработано монет',[1000,10000,100000,500000,1000000]],
+        ['level','Уровень майнинга',[1,3,5,10,15]],
+        ['games','Мини-игры',[1,5,10,25,50]],
+        ['quests','Задания',[5,10,25,50,100]]
+    ],
+    milestones(p){
+        const metrics={...p.totals,quests:p.completed};
+        metrics.awards=this.achievements.filter((_,i)=>p.claimed['award'+i]).length;
+        for(const [key,,limits] of this.badgeSeries)
+            metrics.awards+=limits.filter(goal=>metrics[key]>=goal).length;
+        return metrics;
+    },
     achievements: [
         ['Первый снег','Посетить ёлку'],
         ['Хранитель ёлки','Достичь 10-го уровня Snow Pass'],

@@ -114,9 +114,9 @@ test('winter 2027',async t=>{
                 changeWinterTrack(1);
             }
             for(let i=0;i<10;i++){
-                const release=Date.UTC(2027,0,2+i,6);
+                const release=Date.UTC(2026,11,31+i,6);
                 verify(!winterGiftAvailable(track,i,release-1) && winterGiftAvailable(track,i,release),'release');
-                await adminAction('date','2027-01-'+String(2+i).padStart(2,'0'));
+                await adminAction('date',new Date(release).toISOString().slice(0,10));
                 openAdventDoor(i+1,'left');
                 verify(!adventBuy.disabled,'unlocked '+track+' '+i);
                 adventBuy.click();
@@ -149,13 +149,13 @@ test('winter 2027',async t=>{
         await adminAction('date','');
         const realClock=Date.now;
         simulatedOffset=null;
-        Date.now=()=>Date.UTC(2027,0,1,8,59,59);
+        Date.now=()=>Date.UTC(2027,0,1,5,59,59);
         updateNewYear();
         document.getElementById('new-year-button').click();
         verify(giftDialog.open && giftButtons.every(b=>b.disabled && b.textContent==='🎁'),'preview before noon');
         openGift(0);
         verify(!Object.keys(s.newYear2027Gifts).length,'no early reward');
-        Date.now=()=>Date.UTC(2027,0,1,9);
+        Date.now=()=>Date.UTC(2027,0,1,6);
         updateNewYear();
         verify(giftButtons.every(b=>!b.disabled),'January 1 noon');
         giftButtons.slice(0,4).forEach(b=>b.click());

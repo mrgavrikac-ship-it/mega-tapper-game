@@ -85,6 +85,20 @@ export function roulettePrize(ticket){
     throw new RangeError('Invalid ticket');
 }
 export function advance(p,request,now,admin=false){
+    const result=applyAction(p,request,now,admin);
+    if(request.season===2||result.error||now<seasonData.opens||now>=seasonData.end) return result;
+    const state=result.p;
+    const metrics=seasonData.milestones(state);
+    for(const [key,goal,amount] of seasonData.prestigeGoals){
+        const flag='prestige-'+key+'-'+goal;
+        if(metrics[key]>=goal&&!state.claimed[flag]){
+            state.claimed[flag]=true;
+            state.prestige=(state.prestige||0)+amount;
+        }
+    }
+    return result;
+}
+function applyAction(p,request,now,admin){
     p=structuredClone(p||fresh());
     const lost=request.season===2;
     const d=lost?Math.floor((now-lostData.start)/day):seasonData.dayAt(now);
@@ -175,7 +189,7 @@ export function advance(p,request,now,admin=false){
     }else if(action==='treeBonus'){
         if(!Object.hasOwn(seasonData.treeExtras,id)||typeof id!=='string'||p.claimed[id]) return reject();
         const [track,slot]=id.split('-').map(Number);
-        if(d<3+slot||track>p.access) return reject();
+        if(d<1+slot||d>10||track>p.access) return reject();
         p.claimed[id]=true;
         reward={...seasonData.treeExtras[id]};
     }else if(action==='calendar'){
@@ -185,8 +199,8 @@ export function advance(p,request,now,admin=false){
         p.claimed['station'+d]=p.claimed['gift'+index]=true;
         reward={...seasonData.calendar[index]};
     }else if(action==='task'){
-        if(!Number.isInteger(id)||!tasks[id]) return reject();
-        const daily=id<5;
+        if(!Number.isInteger(id)||!(lost?lostData.tasks:tasks)[id]) return reject();
+        const daily=id<5||(!lost&&id>=9);
         const key=(daily?'d'+d:'w'+p.week)+'-'+id;
         const [,metric,goal,flakes]=(lost?lostData.tasks:tasks)[id];
         if(p.claimed[key]||(daily?p.today:p.weekly)[metric]<goal) return reject();
