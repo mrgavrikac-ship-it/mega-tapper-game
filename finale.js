@@ -7,9 +7,10 @@
     const music=document.querySelector('audio');
     const start=performance.now(),clamp=x=>Math.max(0,Math.min(x,1)),ease=x=>clamp(x)**2*(3-2*clamp(x));
     let audio,wind,w,h,t=0,last=0;
-    music.volume=.22;
+    const level=Number(localStorage.getItem('tap_music_volume')??35)/100;
+    music.volume=level;
     function sound(){
-        if(t>18)return;
+        if(t>18||localStorage.getItem('tap_music')==='off'||!level)return;
         music.play().catch(()=>{});
         if(!window.AudioContext)return;
         if(audio){audio.resume().catch(()=>{});return}
@@ -106,7 +107,7 @@
         t=(now-start)/1000;
         if(t>22&&t-last<.05){requestAnimationFrame(frame);return}
         const storm=ease((t-10)/5)*(1-ease((t-16)/4)),white=ease((t-13)/3.6);
-        music.volume=.22*(1-ease((t-10)/6));
+        music.volume=level*(1-ease((t-10)/6));
         if(wind)wind.gain.value=.36*storm;
         if(t>20&&last<=20){music.pause();if(audio)audio.close().catch(()=>{})}
         for(const beat of [2,2.5,3,3.5,4,4.5,5,5.5,6,8,8.5])if(last<beat&&t>=beat)accent(95,.15,.045);

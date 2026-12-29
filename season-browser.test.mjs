@@ -35,7 +35,7 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.goto('http://localhost:'+server.address().port);
     page.setDefaultTimeout(5000);
     await page.click('#lobby-auth button');
-    await page.waitForFunction(()=>!backgroundMusic.paused && weatherPicker.value==='snow');
+    await page.waitForFunction(()=>backgroundMusic.paused && weatherPicker.value==='clear');
     await page.fill('#nick','Первый');
     await page.fill('#email','firstlocaltest@gmail.com');
     await page.click('#auth-submit');
@@ -44,7 +44,7 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.click('#lobby-play a');
     await page.click('#fest-play');
     await page.waitForSelector('#academy:visible');
-    assert.equal(await page.inputValue('#weather-picker'),'snow');
+    assert.equal(await page.inputValue('#weather-picker'),'clear');
     await page.click('.lesson-actions button');
     await page.waitForFunction(()=>!s.tutorial);
     await page.evaluate(()=>{logoutProfile();location.hash='winter-intro'});

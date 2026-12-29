@@ -6,12 +6,13 @@ import worker,{assignedNick} from './worker.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-test('reset guest progress, restore Google admin and revoke on logout',async t=>{
+test('persist guest progress, restore Google admin and revoke on logout',async t=>{
     const mf=await getPlatformProxy({persist:false});
     t.after(()=>mf.dispose());
     const DB=mf.env.DB;
     const sql=readFileSync('schema.sql','utf8').replace(/^\uFEFF/,'').split(/;\r?\n/).filter(q=>q.trim());
     await DB.batch(sql.map(q=>DB.prepare(q)));
+    const backups=new Map();
     const browser=await chromium.launch({channel:'chrome'});
     t.after(()=>browser.close());
     const context=await browser.newContext();
@@ -29,6 +30,13 @@ test('reset guest progress, restore Google admin and revoke on logout',async t=>
         }
         if(url.origin!==api) return route.abort();
         const opts={method:req.method(),headers:await req.allHeaders(),body:req.postData()||undefined};
+        if(req.method()==='POST'&&req.postDataJSON()?.action==='gameBackup'){
+            const {subject,revision,snapshot}=req.postDataJSON();
+            const previous=backups.get(subject)||{revision:0};
+            if(snapshot&&revision===previous.revision)backups.set(subject,{revision:revision+1,snapshot});
+            const message=snapshot&&revision!==previous.revision?{conflict:true}:backups.get(subject)||previous;
+            return route.fulfill({json:{message},headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true'}});
+        }
         let response;
         if(req.method()==='POST' && ['test-only','second-test'].includes(req.postDataJSON()?.credential)){
             const {binding,publicKey,credential,subject}=req.postDataJSON();
@@ -50,7 +58,7 @@ test('reset guest progress, restore Google admin and revoke on logout',async t=>
     assert.equal(await page.evaluate(()=>localStorage.getItem('tap_s_guest')),null);
     await page.evaluate(()=>localStorage.setItem('tap_s_guest','{"score":237}'));
     await page.reload();
-    assert.equal(await page.evaluate(()=>s.score),0);
+    assert.equal(await page.evaluate(()=>s.score),252);
     assert.equal(await page.isVisible('#lobby-auth'),true);
     await page.click('#lobby-auth a');
     await page.waitForSelector('#appearance[open]');
@@ -72,9 +80,12 @@ test('reset guest progress, restore Google admin and revoke on logout',async t=>
     await page.waitForSelector('.tree-back');
     assert.equal(await page.evaluate(()=>s.nick),'MRGAVRIK');
     assert.equal(await page.evaluate(()=>identity.device),true);
+    assert.equal(backups.get('123').snapshot.score,765);
+    await page.evaluate(()=>localStorage.removeItem(progressKey(s.user)));
     await context.clearCookies();
     await page.reload();
     await page.waitForFunction(()=>isAdmin());
+    await page.waitForFunction(()=>s.score===765);
     await page.evaluate(()=>authorizeAdmin('check'));
     await page.evaluate(async()=>{
         for(let i=0;i<2;i++){
@@ -92,7 +103,7 @@ test('reset guest progress, restore Google admin and revoke on logout',async t=>
     await page.evaluate(()=>logoutProfile());
     await page.waitForResponse(r=>r.url().endsWith('/api/logout'),{timeout:1500}).catch(()=>{});
     await page.reload();
-    assert.equal(await page.evaluate(()=>s.score),0);
+    assert.equal(await page.evaluate(()=>s.score),252);
     assert.equal(await page.evaluate(()=>identity),null);
     assert.equal((await DB.prepare('select count(*) n from sessions').first()).n,0);
     await page.evaluate(async()=>{

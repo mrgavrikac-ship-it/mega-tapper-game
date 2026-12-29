@@ -1,4 +1,4 @@
-import {seasonDb,seasonRequest} from './season.mjs';
+import {seasonDb,seasonRequest,gameBackup} from './season.mjs';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {support} from './tickets.mjs';
 
@@ -79,6 +79,7 @@ export default {
             }
             if(path==='/api/season'){
                 if(!sessionAllowed) return reply(403);
+                if(action==='gameBackup') return reply(200,await gameBackup(seasonDb(env.TIDB_URL),subject,data));
                 const grant=action==='adminFlakes';
                 if(grant && (!nick || nick!==await assignedNick(env,emailHash))) return reply(403);
                 return reply(200,await seasonRequest(seasonDb(env.TIDB_URL),subject,data,Date.now(),grant));

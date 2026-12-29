@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {advance,seasonRequest} from './season.mjs';
+import {advance,seasonRequest,gameBackup} from './season.mjs';
 import {DatabaseSync} from 'node:sqlite';
 const {start,day}=globalThis.seasonData;
 const batch=(d,seq=d+1)=>({action:'activity',device:'00000000-0000-4000-8000-000000000001',
@@ -73,6 +73,11 @@ test('параллельные запросы, повторная загрузк
         const stmt=db.prepare(sql.replace('INSERT IGNORE','INSERT OR IGNORE'));
         return sql.startsWith('SELECT')?{rows:stmt.all(...args)}:{rowsAffected:stmt.run(...args).changes};
     }};
+    const snapshot={score:123,chr:[],upg:[],mine:[]};
+    assert.equal((await gameBackup(adapter,'a',{revision:0,snapshot})).revision,1);
+    assert.equal((await gameBackup(adapter,'a',{revision:0,snapshot})).conflict,true);
+    assert.equal((await gameBackup(adapter,'b',{})).revision,0);
+    assert.deepEqual((await gameBackup(adapter,'a',{})).snapshot,snapshot);
     const call=(subject,action)=>seasonRequest(adapter,subject,{action},start);
     const results=await Promise.all([call('a','calendar'),call('a','calendar')]);
     assert.equal(results.filter(x=>x.reward).length,1);
@@ -269,4 +274,14 @@ test('Престиж начисляется за девять рубежей о�
     const credited=advance(p,{action:'sync'},start).p;
     assert.equal(credited.prestige,180);
     assert.equal(advance(credited,{action:'sync'},start).p.prestige,180);
+});
+
+test('Серия входов сбрасывается после пропуска, повторы не дают монет',()=>{
+    const take=(p,n)=>advance(p,{action:'checkin'},start+n*day);
+    const first=take(null,0);
+    assert.equal(first.reward.coins,100);
+    assert.ok(take(first.p,0).error);
+    const second=take(first.p,1);
+    assert.equal(second.reward.coins,200);
+    assert.equal(take(second.p,3).reward.coins,100);
 });

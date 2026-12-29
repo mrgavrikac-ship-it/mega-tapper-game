@@ -192,6 +192,11 @@ function applyAction(p,request,now,admin){
         if(d<1+slot||d>10||track>p.access) return reject();
         p.claimed[id]=true;
         reward={...seasonData.treeExtras[id]};
+    }else if(action==='checkin'){
+        if(p.lastCheckin===d)return reject();
+        p.loginRun=p.lastCheckin===d-1?p.loginRun+1:1;
+        p.lastCheckin=d;
+        reward={coins:Math.min(7,p.loginRun)*100};
     }else if(action==='calendar'){
         const index=id===undefined?seasonData.station.indexOf(d):id;
         if(!Number.isInteger(index)||seasonData.station[index]!==d||p.claimed['gift'+index]) return reject();
@@ -249,4 +254,22 @@ export async function seasonRequest(db,subject,request,now=Date.now(),admin=fals
 export function seasonDb(url){
     if(!url) throw Error('Missing season database');
     return connect({url,fullResult:true});
+}
+
+// Separate namespace: snapshots never modify server-owned rewards or permissions.
+export async function gameBackup(db,subject,{revision,snapshot}){
+    const key=await sha('game-backup-v1:'+subject);
+    if(snapshot!==undefined){
+        if(!Number.isSafeInteger(revision)||revision<0||!snapshot||!Number.isFinite(snapshot.score)||snapshot.score<0||
+           !Array.isArray(snapshot.chr)||!Array.isArray(snapshot.mine)||!Array.isArray(snapshot.upg))throw Error('Invalid snapshot');
+        const value=JSON.stringify(snapshot);
+        const result=revision===0
+            ?await db.execute('INSERT IGNORE INTO season_one (subject,revision,progress) VALUES (?,1,?)',[key,value])
+            :await db.execute('UPDATE season_one SET progress=?, revision=revision+1 WHERE subject=? AND revision=?',[value,key,revision]);
+        if(result.rowsAffected===1)return {revision:revision+1};
+        return {conflict:true};
+    }
+    const {rows}=await db.execute('SELECT revision, progress FROM season_one WHERE subject=?',[key]);
+    const row=rows[0];
+    return row?{revision:Number(row.revision),snapshot:typeof row.progress==='string'?JSON.parse(row.progress):row.progress}:{revision:0};
 }

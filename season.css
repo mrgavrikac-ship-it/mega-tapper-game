@@ -345,3 +345,72 @@ body :is(input,textarea,[contenteditable=true]){-webkit-user-select:text;user-se
 .gift-ribbon button:nth-of-type(even) .ribbon-box{transform:rotate(6deg)}
 .ribbon-box:before{content:'';position:absolute;inset:18px 0 auto;height:7px;background:linear-gradient(#fff5ac,#f5ad32)}
 .train-engine{filter:drop-shadow(0 3px 3px #021323aa)}
+
+/* Winter HUD */
+@media(min-width:1000px){
+ #tap.shell:not([hidden]){min-height:100dvh;display:flex;flex-direction:column;padding-block:18px;box-sizing:border-box}
+ #tap .top,#tap .credits{margin-inline:calc(50% - 47vw)}
+ #tap .layout{margin-block:auto}
+ #tap .top-actions{gap:10px}
+ #tap .top-actions>:is(button,#player-wallet){min-height:54px;font-size:16px;padding-inline:15px}
+ #tap #abtn img{width:36px;height:36px}
+ #tap .credits{margin-top:18px}
+ #tap .credits span{font-size:14px}
+}
+@media(max-width:690px){
+ #tap.shell{padding-block:8px}
+ #tap .top{margin-bottom:10px}
+ #tap .holiday-logo{max-height:46px}
+ #tap .stage{padding:20px 12px 14px}
+ #tap .tap{width:clamp(134px,22dvh,175px);height:clamp(134px,22dvh,175px);margin-block:12px 20px}
+ #tap .sidebar .card{padding:12px;gap:6px}
+ #tap .sidebar .card button,#tap .sidebar .event-link{min-height:44px;padding:7px 4px;font-size:13px}
+ #tap .credits{margin-top:10px}
+}
+body button.close,body .music-toggle,#season-close,body button[aria-label^="Закрыть"]{min-width:44px;min-height:44px}
+#save-info{display:block;line-height:1.5;color:#bbd9ee;margin:10px 0}
+#frames,.agenda{border-block:1px solid #99d3ff36;margin:12px 0;color:#d4edff}
+#frames summary,.agenda summary{cursor:pointer;padding:14px 0;font-weight:700}
+#frame-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:8px;padding:5px 0 16px}
+#frame-list button{display:grid;justify-items:center;align-content:start;gap:7px;font-size:13px;padding:14px 4px}
+#frame-list img{width:52px;height:52px;margin-bottom:5px}
+#frame-list [aria-pressed=true]{background:#144f54;border-color:#91ffe5;opacity:1}
+[data-frame=mintFrame] img,[data-frame=ruby] img,[data-frame=gold] img,[data-frame=crystal] img{
+ background:conic-gradient(from 40deg,var(--edge),white,var(--edge),#19315b,var(--edge));padding:3px;box-shadow:0 0 11px color-mix(in srgb,var(--edge) 55%,transparent)}
+[data-frame=mintFrame]{--edge:#40ecc2}
+[data-frame=ruby]{--edge:#fa4176}
+[data-frame=gold]{--edge:#ffb133}
+[data-frame=crystal]{--edge:#56c8ff}
+.agenda div{display:grid;grid-template-columns:35% 1fr;gap:10px;align-items:center;padding:10px 0;font-size:14px;border-top:1px solid #ffffff15}
+.agenda b{color:#ffd48a}
+.checkin{width:100%;margin-bottom:12px}
+.collectible{position:relative}
+.collectible:after{content:'';position:absolute;right:4px;top:4px;background:#ff4655;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 2px #16283e,0 0 10px #ff4655}
+.level-up{position:fixed;z-index:9999;top:12%;left:50%;transform:translateX(-50%);padding:14px 25px;border:1px solid #fbe3ac;background:#102744;color:#ffda86;border-radius:32px;pointer-events:none;font-weight:bold;white-space:nowrap}
+.shop-item .skin-view{padding:4px;border-radius:14px;min-width:46px;min-height:46px;background:#afdfff12;cursor:zoom-in;width:auto}
+#treasure{width:min(90vw,370px);text-align:center;color:#fff;background:radial-gradient(ellipse at 50% 42%,#325582,#101c39 68%);border:1px solid #f7d690;border-radius:26px;padding:34px 20px}
+#treasure::backdrop{background:#010918bd;backdrop-filter:blur(6px)}
+#treasure .close{position:absolute;right:10px;top:10px}
+#treasure img{width:55%;display:block;margin:24px auto;filter:drop-shadow(0 0 18px #ffd87952)}
+#treasure small{color:#ffd788;font-weight:700}
+.rare-pulse{position:absolute;inset:4px;border:3px solid;border-radius:50%;pointer-events:none;box-shadow:0 0 20px currentColor;animation:halo .46s ease-out forwards}
+@keyframes halo{to{transform:scale(1.32);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ .level-up{animation:level-rise 3s both}
+ #treasure[open] img{animation:reveal-prize .6s cubic-bezier(.2,.9,.25,1.25)}
+}
+@keyframes level-rise{0%,100%{opacity:0;translate:0 18px}15%,85%{opacity:1;translate:0}}
+@keyframes reveal-prize{from{opacity:0;transform:scale(.45) rotate(-12deg)}}
+
+@media(max-width:690px) and (max-height:850px){
+ #tap .stage .info{margin:3px 0 0}
+ #tap .stage .ewrap{margin-top:4px}
+ #tap .stage .tap{width:clamp(128px,19dvh,162px);height:auto;margin-block:8px 18px}
+ #tap .sidebar .stat{padding:3px 0 0}
+ #tap .credits{margin-top:6px}
+ #tap.shell{padding-bottom:4px}
+ #tap .top{margin-bottom:6px}
+}
+
+#modal:has(.snow-price[title]) #shop-currency:after{content:' · Google';color:#bdefff}
+#tap .stat-label{font-size:13px}

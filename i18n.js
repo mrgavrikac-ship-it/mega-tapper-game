@@ -298,6 +298,232 @@ const translations = {
     "Неизвестная команда.": ["Unknown command.","Bilinmeyen komut."],
 };
 
+Object.assign(translations,{
+  "Рамки аватара": [
+    "Avatar frames",
+    "Avatar çerçeveleri"
+  ],
+  "Аватар, рамка и титул": [
+    "Avatar, frame and title",
+    "Avatar, çerçeve ve unvan"
+  ],
+  "Сияние": [
+    "Aurora",
+    "Kutup ışıkları"
+  ],
+  "Рубин": [
+    "Ruby",
+    "Yakut"
+  ],
+  "Без рамки": [
+    "No frame",
+    "Çerçeve yok"
+  ],
+  "Примерить": [
+    "Preview",
+    "Ön izle"
+  ],
+  "Примерка": [
+    "Skin preview",
+    "Kostüm ön izlemesi"
+  ],
+  "Серия входов": [
+    "Login streak",
+    "Giriş serisi"
+  ],
+  "Уровень": [
+    "Level",
+    "Seviye"
+  ],
+  "Календарь событий": [
+    "Event calendar",
+    "Etkinlik takvimi"
+  ],
+  "Старт сезона и ежедневных заданий": [
+    "Season & daily quests begin",
+    "Sezon ve günlük görevler başlıyor"
+  ],
+  "Поезд · 15 вагонов": [
+    "Train · 15 cars",
+    "Tren · 15 vagon"
+  ],
+  "Ёлка · 10 подарков": [
+    "Tree · 10 gifts",
+    "Ağaç · 10 hediye"
+  ],
+  "Новогодние подарки": [
+    "New Year gifts",
+    "Yılbaşı hediyeleri"
+  ],
+  "Раз в 3 дня с 09:00 МСК": [
+    "Every 3 days from 09:00 MSK",
+    "09.00 MSK itibarıyla 3 günde bir"
+  ],
+  "Финал · заберите награды до 11:00 МСК": [
+    "Finale · claim by 11:00 MSK",
+    "Final · 11.00 MSK öncesi ödülleri al"
+  ],
+  "Новогодний сезон": [
+    "Winter season",
+    "Kış sezonu"
+  ],
+  "Ежедневные квесты": [
+    "Daily quests",
+    "Günlük görevler"
+  ],
+  "Поезд с подарками": [
+    "Gift train",
+    "Hediye treni"
+  ],
+  "Новогодний поезд подарков": [
+    "New Year gift train",
+    "Yılbaşı hediye treni"
+  ],
+  "Новогодняя ёлка": [
+    "Christmas tree",
+    "Yılbaşı ağacı"
+  ],
+  "Мой прогресс": [
+    "My progress",
+    "İlerlemem"
+  ],
+  "Выбрать аватар": [
+    "Choose avatar",
+    "Avatar seç"
+  ],
+  "Рамки": [
+    "Frames",
+    "Çerçeveler"
+  ],
+  "Аватары": [
+    "Avatars",
+    "Avatarlar"
+  ],
+  "Титулы": [
+    "Titles",
+    "Unvanlar"
+  ],
+  "Эффекты тапов": [
+    "Tap effects",
+    "Dokunma efektleri"
+  ],
+  "Праздник": [
+    "Holiday",
+    "Bayram"
+  ],
+  "Подарки": [
+    "Gifts",
+    "Hediyeler"
+  ],
+  "Задания": [
+    "Quests",
+    "Görevler"
+  ],
+  "Титул": [
+    "Title",
+    "Unvan"
+  ],
+  "Без титула": [
+    "No title",
+    "Unvansız"
+  ],
+  "Пока нет титулов": [
+    "No titles yet",
+    "Henüz unvan yok"
+  ],
+  "Ледяная рамка": [
+    "Ice frame",
+    "Buz çerçeve"
+  ],
+  "Золотая рамка": [
+    "Golden frame",
+    "Altın çerçeve"
+  ],
+  "Огненная рамка": [
+    "Fire frame",
+    "Ateş çerçevesi"
+  ],
+  "Космическая рамка": [
+    "Cosmic frame",
+    "Uzay çerçevesi"
+  ],
+  "Радужная рамка": [
+    "Rainbow frame",
+    "Gökkuşağı çerçevesi"
+  ],
+  "Кристалл": [
+    "Crystal",
+    "Kristal"
+  ],
+  "Золотой иней": [
+    "Golden frost",
+    "Altın kırağı"
+  ],
+  "Гость и вход по почте сохраняют игру в этом браузере. Для синхронизации и оплаты снежинками выберите Google.": [
+    "Guest and email saves stay in this browser. Choose Google to sync and spend snowflakes.",
+    "Misafir ve e-posta kayıtları bu tarayıcıda kalır. Eşitlemek ve kar tanesi harcamak için Google ile giriş yapın."
+  ],
+  "Почта · профиль только на этом устройстве": [
+    "Email · this device only",
+    "E-posta · yalnızca bu cihaz"
+  ],
+  "Google · синхронизация включена": [
+    "Google · sync enabled",
+    "Google · eşitleme açık"
+  ],
+  "Google · прогресс сохранён": [
+    "Google · game saved",
+    "Google · oyun kaydedildi"
+  ],
+  "Снежинки · вход через Google": [
+    "Snowflakes · sign in with Google",
+    "Kar taneleri · Google ile giriş"
+  ],
+  "ГОСТЬ": [
+    "GUEST",
+    "MİSAFİR"
+  ],
+  "Ледяной король": [
+    "Ice King",
+    "Buz Kralı"
+  ],
+  "Полярный лис": [
+    "Arctic fox",
+    "Kutup tilkisi"
+  ],
+  "Смайлик": [
+    "Smiley",
+    "Gülen yüz"
+  ],
+  "Готово": [
+    "Done",
+    "Bitti"
+  ],
+  "Новогодний эльф": [
+    "New Year elf",
+    "Yılbaşı elfi"
+  ],
+  "Снеговик": [
+    "Snowman",
+    "Kardan adam"
+  ],
+  "Зимний лес": [
+    "Winter forest",
+    "Kış ormanı"
+  ],
+  "Луна": [
+    "Moon",
+    "Ay"
+  ],
+  "Приз новогодней рулетки": [
+    "New Year Roulette prize",
+    "Yılbaşı ruleti ödülü"
+  ],
+  "Гостевой прогресс хранится в этом браузере.": [
+    "Guest progress stays in this browser.",
+    "Misafir ilerlemesi bu tarayıcıda saklanır."
+  ]
+});
 const languagePicker = document.getElementById('game-language');
 const languageBindings = [];
 function tr(source) {

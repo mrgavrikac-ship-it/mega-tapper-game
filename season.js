@@ -22,7 +22,7 @@
     const lost=()=>Date.now()>=lostData.start;
     const make=(tag,text,parent=content,cls='')=>{
         const el=document.createElement(tag);
-        el.textContent=text;
+        el.textContent=tr(text);
         el.className=cls;
         parent.append(el);
         return el;
@@ -206,6 +206,10 @@
         if(!error){
             note.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],reducedMotion.matches?0:340);
             if(action==='buy') preview=null;
+            if(reward?.item && ['Легендарный','Эксклюзивный','Редкий'].includes(items[reward.item]?.[2])){
+                const [name,type,rarity,,,src]=items[reward.item];
+                showTreasure(src||(type==='Аватар'?'skins/season-'+reward.item+'.svg':'skins/season-fox.svg'),name,rarity,type);
+            }
         }
         render();
     }
@@ -338,6 +342,7 @@
         setTimeout(()=>{
             spinning=false;
             refreshRoulette();
+            if(!demo&&result.reward.item==='king'&&spin.offsetWidth)showTreasure(items.king[5]||'skins/season-king.svg',items.king[0],items.king[2],items.king[1]);
         },reducedMotion.matches?0:4050);
     };
     for(const event of ['copy','dragstart']) document.addEventListener(event,e=>{
@@ -492,8 +497,8 @@
     function profile(p){
         const stats=s.tapStats||{};
         const head=make('div','',content,'season-person');
-        if(playerAppearance().Аватар||s.freeAvatar) showItem(playerAppearance().Аватар||s.freeAvatar,head);
-        head.dataset.frame=p?.wear.Рамка||'';
+        showItem(playerAppearance().Аватар||s.freeAvatar||'smile',head);
+        head.dataset.frame=playerAppearance().Рамка||s.localFrame||'';
         make('h3',playerName(),head);
         if(playerAppearance().Статус) make('small',items[playerAppearance().Статус][0],head);
         const owned=s.chr.filter(c=>c.own);
@@ -539,7 +544,7 @@
         });
         make('h3','История первого сезона');
         make('p',p.completed+' заданий · '+p.earned+' ❄ собрано');
-        const labels={roulette:'Рулетка',calendar:'Календарь',treeBonus:'Подарок ёлки',tree:'Ёлка',pass:'Snow Pass',task:'Задание',buy:'Покупка',achievement:'Достижение'};
+        const labels={checkin:'Серия входов',roulette:'Рулетка',calendar:'Календарь',treeBonus:'Подарок ёлки',tree:'Ёлка',pass:'Snow Pass',task:'Задание',buy:'Покупка',achievement:'Достижение'};
         for(const h of p.history.slice().reverse()){
             if(h.action==='shopFlakes'){
                 const [group,i]=h.id.split(':');
@@ -583,8 +588,28 @@
             make('strong',name,el);
             make('small',selected?'Выбрано':unlocked?(free?'Бесплатно':'Выбрать'):id==='king'?'Приз новогодней рулетки':!price?items[id][4]:lost()?'Сезон завершён':'Купить за '+price+' ❄',el);
         }
+        const frames=document.getElementById('frame-list');
+        frames.replaceChildren();
+        const avatar=playerAppearance().Аватар||s.freeAvatar||'smile';
+        const current=playerAppearance().Рамка||s.localFrame||'';
+        for(const id of ['', 'mintFrame','ruby',...Object.keys(items).filter(k=>items[k][1]==='Рамка')]){
+            const ownedFrame=!items[id]||isAdmin()||owned.includes(id);
+            const [name,,,price,description]=items[id]||[tr(({mintFrame:'Сияние',ruby:'Рубин'})[id]||'Без рамки')];
+            const tile=button('',async()=>{
+                if(items[id]) await chooseAppearance(id);
+                else {
+                    const user=s.user;
+                    if(playerAppearance().Рамка) await chooseAppearance(playerAppearance().Рамка);
+                    if(user!==s.user||playerAppearance().Рамка)return;
+                    s.localFrame=id;save();ui();renderAppearance();
+                }
+            },frames,changing||current===id||(!ownedFrame&&(!price||lost())));
+            tile.dataset.frame=id;tile.setAttribute('aria-pressed',String(id===current));
+            const icon=make('img','',tile);icon.alt='';icon.src=items[avatar]?.[5]||'skins/season-'+avatar+'.svg';
+            make('strong',name,tile);make('small',current===id?tr('Выбрано'):ownedFrame?tr('Выбрать'):price?price+' ❄':description,tile);
+        }
         const titles=(isAdmin()?Object.keys(items):owned).filter(id=>items[id]?.[1]==='Статус');
-        titleSelect.replaceChildren(new Option(titles.length?'Без титула':'Пока нет титулов',''));
+        titleSelect.replaceChildren(new Option(tr(titles.length?'Без титула':'Пока нет титулов'),''));
         for(const id of titles) titleSelect.add(new Option(items[id][0],id));
         titleSelect.value=playerAppearance().Статус||'';
         titleSelect.disabled=!titles.length||changing;
@@ -597,10 +622,10 @@
         renderAppearance();
         try{
             const free=freeAvatars.includes(id);
-            if(isAdmin() && ['Аватар','Статус'].includes(items[id]?.[1])){
+            if(isAdmin() && ['Аватар','Статус','Рамка'].includes(items[id]?.[1])){
                 const type=items[id][1];
                 const {Аватар,Статус}=playerAppearance();
-                s.adminAppearance={Аватар,Статус,[type]:type==='Статус'&&Статус===id?null:id};
+                s.adminAppearance={...playerAppearance(),[type]:playerAppearance()[type]===id?null:id};
             }else if(!signed()){
                 if(!free){avatarNote.textContent='Для покупки войдите через Google.';return}
                 s.freeAvatar=id;
@@ -616,6 +641,7 @@
                 if(result.error){avatarNote.textContent=result.error;return}
                 if(items[id][1]==='Аватар') s.freeAvatar=null;
             }
+            if(items[id][1]==='Рамка') s.localFrame=null;
             save();ui();
         }finally{changing=false;renderAppearance()}
     }
@@ -653,6 +679,19 @@
         summary.textContent=fmt(s.score)+' $ · '+(p?.flakes||0)+' ❄ · '+(p?.prestige||0)+' ⚜ · Уровень '+(p?level():0)+' / 10';
         for(const el of nav.children) el.setAttribute('aria-pressed',String(el.dataset.page===page));
         if(testingNewYear()&&['tasks','pass','calendar'].includes(page)) make('p','Просмотр · '+dateLabel(dayIndex)+' · без начисления');
+        if(page==='calendar'){
+            const schedule=make('details','',content,'agenda');
+            make('summary','Календарь событий',schedule);
+            for(const [date,title] of [['30.12','Старт сезона и ежедневных заданий'],['30.12 – 04.01','Поезд · 15 вагонов'],['31.12 – 09.01','Ёлка · 10 подарков'],['01.01','Новогодние подарки'],['02.01 · New Year Roulette','Раз в 3 дня с 09:00 МСК'],['16.01','Финал · заберите награды до 11:00 МСК']]){
+                const line=make('div','',schedule);make('b',date,line);make('span',title,line);
+            }
+            if(active()&&signed()&&real&&!testingNewYear()){
+                const done=real.lastCheckin===today();
+                const run=done?real.loginRun:real.lastCheckin===today()-1?real.loginRun+1:1;
+                const check=button(tr('Серия входов')+' · '+run+' / '+Math.max(7,run)+'   '+(done?'✓':tr('Забрать')+' '+Math.min(7,run)*100+' $'),()=>act('checkin'),content,done);
+                check.className='checkin';
+            }
+        }
         if(page==='ribbon'){
             calendar(signed()?p:null,ribbonOffset,arrivalTime);
             if(testingNewYear()||today()<0) return;
@@ -691,7 +730,7 @@
     }
     function open(target){
         page=target;
-        document.getElementById('season-title').textContent=target==='ribbon'?'Новогодний поезд подарков':target==='profile'?'Мой прогресс':target==='tasks'?'Ежедневные квесты':'Новогодний сезон';
+        document.getElementById('season-title').textContent=tr(target==='ribbon'?'Новогодний поезд подарков':target==='profile'?'Мой прогресс':target==='tasks'?'Ежедневные квесты':'Новогодний сезон');
         preview=null;
         note.textContent='';
         content.scrollTop=0;
@@ -800,7 +839,7 @@
     };
     const greeting=document.getElementById('celebration');
     const wheelLink=document.getElementById('fest-wheel');
-    const greetingStart=Date.parse('2027-01-02T00:00:00+03:00');
+    const greetingStart=Date.parse('2027-01-02T09:00:00+03:00');
     const opening=start+3*day;
     function showGreeting(previewOnly=false){
         const canSpin=!previewOnly && Date.now()+offset>=opening;
@@ -832,6 +871,24 @@
             if(dialog.open) dialog.close();
         }
         document.querySelector('.gift-entry').hidden=lost();
+        const eligible=p&&signed()&&active()&&!testingNewYear();
+        const alerts={
+            ribbon:eligible&&seasonData.station.some((d,i)=>d===today()&&!p.claimed['gift'+i]),
+            calendar:eligible&&p.lastCheckin!==today(),
+            tasks:eligible&&p.day===today()&&tasks.some(([,key,goal],i)=>{
+                const daily=i<5||i>=9;
+                return (daily?p.today:p.weekly)[key]>=goal&&!p.claimed[(daily?'d'+p.day:'w'+p.week)+'-'+i];
+            })
+        };
+        for(const [key,value] of Object.entries(alerts)){
+            const el=document.querySelector('#tap [data-season="'+key+'"]');
+            if(el)el.classList.toggle('collectible',!!value);
+        }
+        if(eligible&&level()>(s.lastPassLevel||0)&&location.hash==='#tap'){
+            s.lastPassLevel=level();
+            const flag=make('output','Snow Pass · '+tr('Уровень')+' '+level(),document.body,'level-up');
+            setTimeout(()=>flag.remove(),3000);
+        }
         const enabled=displayDay()>=1&&displayDay()<=10;
         if(dialog.open && displayDay()>=0 && content.querySelector('.season-preview')) open(page==='tasks'?'tasks':'calendar');
         if(isAdmin()) grantTotal.textContent=fmt(p?.flakes||0)+' ❄';
@@ -841,7 +898,7 @@
         treeButton.hidden=!enabled||location.hash!=='#tree-scene';
         tree.classList.toggle('season-enabled',enabled);
         const currencyLabel=document.getElementById('shop-currency');
-        const currencyName=lost()?'Кристаллы':'Снежинки';
+        const currencyName=tr(lost()?'Кристаллы':'Снежинки');
         if(currencyLabel.textContent!==currencyName) currencyLabel.textContent=currencyName;
         for(const wallet of document.querySelectorAll('.season-wallet')){
             wallet.hidden=wallet.closest('.shop-wallet')?false:!enabled;
@@ -870,7 +927,7 @@
             document.getElementById('fest-time').hidden=true;
             wheelLink.hidden=false;
         }
-        const welcome=s.user&&!s.seenJanuary2027&&now>=greetingStart&&now<greetingStart+day;
+        const welcome=s.user&&!s.seenJanuary2027&&now>=greetingStart&&now<greetingStart+15*3600000;
         if((welcome||s.tutorial)&&location.hash==='#tap'&&!document.getElementById('tap').hidden&&
             !document.querySelector('dialog[open],.modal[style*=flex]')){
             if(welcome) showGreeting();
