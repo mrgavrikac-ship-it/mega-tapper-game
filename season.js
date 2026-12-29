@@ -351,7 +351,7 @@
         note.textContent='Просмотр без начисления · '+describe(reward);
         render();
     }
-    function calendar(p,ribbonOffset){
+    function calendar(p,ribbonOffset,arrivalTime){
         const head=make('div','',content,'ribbon-head');
         make('h3',page==='ribbon'?'30 дек — 4 янв':'Новогодний поезд подарков',head);
         const track=make('div','',content,'season-calendar gift-ribbon');
@@ -403,9 +403,18 @@
         track.onscroll=update;
         const focus=track.querySelector('button:enabled')||track.querySelector('[aria-current]')||track.children[current<seasonData.calendarStart?0:track.childElementCount-1];
         track.scrollLeft=ribbonOffset??(current<=seasonData.calendarStart?0:focus.offsetLeft-(track.clientWidth-focus.offsetWidth)/2);
-        if(ribbonOffset===undefined&&!reducedMotion.matches){
-            track.animate([{transform:'translateX(60%)',opacity:0},{transform:'translateX(0)',opacity:1}],
-                {duration:950,easing:'cubic-bezier(.2,.75,.22,1)'});
+        // Move only the rolling stock. The scenery and scrollbar stay in place.
+        if(!reducedMotion.matches && (ribbonOffset===undefined || arrivalTime!=null)){
+            track.style.scrollSnapType='none';
+            const distance=track.clientWidth+track.scrollLeft;
+            for(const car of track.children){
+                const animation=car.animate([{translate:distance+'px 0'},{translate:'0px 0'}],{
+                    id:'arrival',duration:950,
+                    easing:'cubic-bezier(.2,.75,.22,1)'
+                });
+                if(arrivalTime!=null) animation.currentTime=arrivalTime;
+                if(car===engine) animation.onfinish=()=>track.style.removeProperty('scroll-snap-type');
+            }
         }
         update();
         make('p',(simulate?'Тест · без начисления · ':'')+'30 декабря с 00:00, далее с 09:00 МСК'+(p?.streak?' · Серия '+p.streak+' дн.':''));
@@ -637,13 +646,15 @@
             today:{login:1},weekly:{login:1},claimed:{}
         }:real;
         const y=content.scrollTop;
-        const ribbonOffset=content.querySelector('.gift-ribbon')?.scrollLeft;
+        const previousRibbon=content.querySelector('.gift-ribbon');
+        const ribbonOffset=previousRibbon?.scrollLeft;
+        const arrivalTime=previousRibbon?.firstElementChild.getAnimations().find(a=>a.id==='arrival')?.currentTime;
         content.replaceChildren();
         summary.textContent=fmt(s.score)+' $ · '+(p?.flakes||0)+' ❄ · '+(p?.prestige||0)+' ⚜ · Уровень '+(p?level():0)+' / 10';
         for(const el of nav.children) el.setAttribute('aria-pressed',String(el.dataset.page===page));
         if(testingNewYear()&&['tasks','pass','calendar'].includes(page)) make('p','Просмотр · '+dateLabel(dayIndex)+' · без начисления');
         if(page==='ribbon'){
-            calendar(signed()?p:null,ribbonOffset);
+            calendar(signed()?p:null,ribbonOffset,arrivalTime);
             if(testingNewYear()||today()<0) return;
             else if(!signed()){
                 make('p','Чтобы забрать подарок, войдите через Google.');
@@ -664,16 +675,16 @@
             make('h3','30 декабря — 16 января',banner);
             make('p','Задания и поезд откроются 30 декабря в 00:00, рулетка — 2 января в 09:00 МСК.',banner);
             make('p','С 31 декабря по 9 января в 09:00 МСК каждый день открывается новый уровень Snow Pass. Рулетку можно крутить раз в три дня.');
-            if(page==='calendar') calendar(null,ribbonOffset);
+            if(page==='calendar') calendar(null,ribbonOffset,arrivalTime);
         }
         else if(!signed()){
-            if(page==='calendar') calendar(null,ribbonOffset);
+            if(page==='calendar') calendar(null,ribbonOffset,arrivalTime);
             make('p','Для сезонных наград нужен вход через Google.');
             button('Войти',()=>{dialog.close();openAuth('signin')});
         }else if(!p) make('p','Загружаем прогресс…');
         else {
             if(dayIndex>=seasonData.duration) make('p','Первый сезон завершён. '+(today()<seasonData.duration+7?'Заберите открытые награды Snow Pass до 24 января.':'Срок получения наград истёк.'));
-            if(page==='calendar') calendar(p,ribbonOffset);
+            if(page==='calendar') calendar(p,ribbonOffset,arrivalTime);
             else ({tasks:quests,pass:passView,shop:shopView,profile})[page](p);
         }
         content.scrollTop=preview?0:y;
