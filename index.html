@@ -462,14 +462,14 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
       <button class="close" type="button" aria-label="Закрыть магазин" onclick="closeShop()">✕</button>
     </header>
     <output id="flake-notice" role="status"></output>
-    <nav class="tabs shop-tabs" aria-label="Разделы магазина"><button class="tab active" id="t-upg" onclick="setTab('upg')">Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button><button class="tab" data-season="shop">Праздник</button></nav><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
+    <nav class="tabs shop-tabs" aria-label="Разделы магазина"><button class="tab active" id="t-upg" onclick="setTab('upg')">Бонусы</button><button class="tab" id="t-mine" onclick="setTab('mine')">Майнинг</button><button class="tab" id="t-chr" onclick="setTab('chr')">Скины</button><button class="tab" id="t-promo" onclick="setTab('promo')">Промокоды</button><button class="tab" id="t-holiday" type="button" onclick="setTab('holiday')">Праздник</button></nav><div id="list-upg"></div><div id="list-promo" style="display:none">      <form class="promo-box" onsubmit="event.preventDefault(); usePromo()">
         <label for="p-in">Промокод</label>
         <input type="text" id="p-in" placeholder="Введите код">
         <button type="submit" id="promo-submit">Активировать</button>
         <p id="promo-feedback" role="status"></p>
         <small id="promo-admin" hidden>Админ · Промокоды можно использовать повторно.</small>
       </form>
-</div><div id="list-mine" style="display:none"></div><div id="list-chr" style="display:none"></div></div></div>
+</div><div id="list-mine" style="display:none"></div><div id="list-chr" style="display:none"></div><div id="list-holiday" hidden></div></div></div>
 <div class="modal" id="games-modal" role="dialog" aria-modal="true" aria-labelledby="games-title">
   <div class="win games-window">
     <header class="shop-header">
@@ -612,10 +612,10 @@ body { background: radial-gradient(ellipse at 28% 0%, #5b3b8055, transparent 55%
   </form>
 </div>
 <link rel="stylesheet" href="lost.css?v=1">
-<link rel="stylesheet" href="season.css?v=23">
+<link rel="stylesheet" href="season.css?v=24">
 <script src="lost-data.js?v=1"></script>
-<script src="season-data.js?v=13"></script>
-<script src="i18n.js?v=5"></script>
+<script src="season-data.js?v=15"></script>
+<script src="i18n.js?v=6"></script>
 <script>
 var SECRET_CODE = "ARS2027PROMO";
 var z0 = 0, z1 = 1, z2 = 2;
@@ -1288,13 +1288,16 @@ function progressKey(user) {
     return user ? 'tap_s_' + user : 'tap_guest_v2';
 }
 
+let lastSaved;
 function readProgress(key) {
     if (!key) return null;
     const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : null;
+    try { return data ? JSON.parse(data) : null; }
+    catch { return null; }
 }
 
 function restoreProgress(progress, user) {
+    lastSaved=localStorage.getItem(progressKey(user));
     s = structuredClone(startingProgress);
     s.lastFarmAt = Date.now();
     Object.assign(s, progress);
@@ -1321,7 +1324,7 @@ function restoreProgress(progress, user) {
 function load() {
     const user = localStorage.getItem('tap_u');
     const progress = readProgress(progressKey(user));
-    if (progress) restoreProgress(progress, user);
+    restoreProgress(progress||{}, user);
     s.user = user;
     accrueProgress();
     save();
@@ -1361,19 +1364,26 @@ function syncCooldowns() {
 }
 
 function save(clearPendingWheel = false, newWheelPrize, resetTree = false, checkpoint = false) {
+    const key = progressKey(s.user);
+    const current=localStorage.getItem(key);
+    if(current!==lastSaved && current!==null){
+        receiveProgress();
+        return;
+    }
     if(s.user) syncCooldowns();
     if (resetTree) s.winterGifts = {};
-    const key = progressKey(s.user);
-    const savedPrize = readProgress(key)?.pendingWheelPrize;
+    const previous=readProgress(key);
+    const savedPrize = previous?.pendingWheelPrize;
     if(!checkpoint && s.user?.startsWith('google:') && s.cloudRevision!=null){
-        const prev=readProgress(key);
-        if(prev && Object.keys(s).some(k=>!['lastFarmAt','energySeconds','cloudDirty','cloudRevision'].includes(k)&&JSON.stringify(s[k])!==JSON.stringify(prev[k]))) s.cloudDirty=true;
+        if(previous && hasGameChanges(previous)) s.cloudDirty=true;
     }
     const progress = { ...s };
     delete progress.pendingWheelPrize;
     if (!clearPendingWheel && typeof savedPrize === 'number') progress.pendingWheelPrize = savedPrize;
     if (typeof newWheelPrize === 'number') progress.pendingWheelPrize = newWheelPrize;
-    localStorage.setItem(key, JSON.stringify(progress));
+    const raw=JSON.stringify(progress);
+    if(raw!==current)localStorage.setItem(key,raw);
+    lastSaved=raw;
 }
 
 function settleWheel() {
@@ -1853,16 +1863,7 @@ function tap(e){
 }
 const ENERGY_REGEN_SECONDS = 15;
 function accrueProgress(now = Date.now()) {
-    const saved = readProgress(progressKey(s.user));
-    if (saved?.lastFarmAt > s.lastFarmAt) {
-        syncCooldowns();
-        s.lastFarmAt = saved.lastFarmAt;
-        s.energySeconds = saved.energySeconds || 0;
-        s.score = saved.score;
-        setEnergy(saved.energy);
-        s.mine = saved.mine;
-    }
-
+    receiveProgress();
     const elapsed = Math.floor((now - s.lastFarmAt) / 1000);
     if (elapsed <= 0) return;
 
@@ -1950,7 +1951,7 @@ shopModal.addEventListener('keydown', event => {
 });
 function setTab(tab) {
     clearPromoNotice();
-    for (const name of ['upg', 'mine', 'chr', 'promo']) {
+    for (const name of ['upg', 'mine', 'chr', 'promo', 'holiday']) {
         const option = document.getElementById('t-' + name);
         option.classList.toggle('active', name === tab);
         if (name === tab) option.setAttribute('aria-current', 'true');
@@ -1959,6 +1960,7 @@ function setTab(tab) {
         panel.hidden = name !== tab;
         panel.style.display = name === tab ? 'block' : 'none';
     }
+    if (tab === 'holiday') window.openHolidayShop();
 }
 
 const gamesModal = document.getElementById('games-modal');
@@ -2113,12 +2115,12 @@ function loginWithGoogle(subject, name) {
 }
 
 function activateProfile(user, nickname) {
-    window.flushBackup?.();
-    forgetSession();
-    clearAdmin();
     const fromIntro = authMode !== 'profile';
     accrueProgress();
     save();
+    if(s.cloudDirty)window.flushBackup?.();
+    forgetSession();
+    clearAdmin();
     const existing = readProgress(progressKey(user));
     document.getElementById('save-info').textContent=tr(user.startsWith('google:')?'Google · подключение…':'Почта · профиль только на этом устройстве');
     restoreProgress(existing || {}, user);
@@ -2143,11 +2145,11 @@ function activateProfile(user, nickname) {
 }
 function logoutProfile(){
     if (spinning || cupState !== 'idle' || slotSpin) return alert(tr('Сначала закончи мини-игру.'));
-    window.flushBackup?.();
-    forgetSession();
-    clearAdmin();
     accrueProgress();
     save();
+    if(s.cloudDirty)window.flushBackup?.();
+    forgetSession();
+    clearAdmin();
     document.getElementById('save-info').textContent=tr('Гостевой прогресс хранится в этом браузере.');
     localStorage.removeItem('tap_u');
     restoreProgress(readProgress(progressKey(null))||{}, null);
@@ -2196,24 +2198,28 @@ function ui(){
         el.className = c.rb ? 'rb' : '';
     }
     const profileButton = document.getElementById('abtn');
+    const appearance=playerAppearance();
+    const profileKey=JSON.stringify([s.user,playerName(),isAdmin(),appearance.Аватар,appearance.Статус,appearance.Рамка,s.freeAvatar,s.localFrame,document.documentElement.lang]);
+    if(profileButton.dataset.profileKey===profileKey)return;
+    profileButton.dataset.profileKey=profileKey;
     const info=document.createElement('span');
     info.className='profile-copy';
     info.textContent=(s.user ? playerName() : tr('ГОСТЬ')) + (isAdmin()?tr(' · Админ'):'');
     profileButton.replaceChildren(info);
-    const {Аватар:chosenAvatar, Статус:playerTitle}=playerAppearance();
+    const {Аватар:chosenAvatar, Статус:playerTitle}=appearance;
     const avatar=chosenAvatar||s.freeAvatar||"smile";
-    if(seasonData.items[avatar||'smile']){
+    if(seasonData.items[avatar]||lostData.items[avatar]){
         const img=new Image(32,32);
-        img.src=seasonData.items[avatar][5]||'skins/season-'+avatar+'.svg';
-        img.alt=seasonData.items[avatar][0];
+        img.src=lostData.items[avatar]?'skins/lost-temple.svg':seasonData.items[avatar][5]||'skins/season-'+avatar+'.svg';
+        img.alt=(seasonData.items[avatar]||lostData.items[avatar])[0];
         profileButton.prepend(img);
     }
-    if(seasonData.items[playerTitle]){
+    if(seasonData.items[playerTitle]||lostData.items[playerTitle]){
         const badge=document.createElement('small');
-        badge.textContent=seasonData.items[playerTitle][0];
+        badge.textContent=(seasonData.items[playerTitle]||lostData.items[playerTitle])[0];
         info.append(badge);
     }
-    profileButton.dataset.frame = playerAppearance().Рамка || s.localFrame || '';
+    profileButton.dataset.frame = appearance.Рамка || s.localFrame || '';
     profileButton.classList.toggle('santa-profile', /^(ARSENIY|АРСЕНИЙ)(?:[_-]\d+)?$/iu.test(s.nick || ''));
 }
 function makeSkinImage(skin) {
@@ -2410,7 +2416,54 @@ function clearAdmin(){
     verifiedNick=null;
     refreshAdmin();
 }
+function receiveProgress(){
+    const key=progressKey(s.user);
+    const raw=localStorage.getItem(key);
+    if(!raw||raw===lastSaved)return;
+    const progress=readProgress(key);
+    if(!progress||progress.user!==s.user)return;
+    lastSaved=raw;
+    // Retain the object used by the active tutorial and in-flight requests.
+    Object.assign(s,progress);
+    if(!Object.hasOwn(progress,'pendingWheelPrize'))delete s.pendingWheelPrize;
+    if(verifiedNick)s.nick=verifiedNick;
+}
 window.addEventListener('storage',event=>{
+    if(event.key===progressKey(s.user)){
+        if(event.newValue===lastSaved)return;
+        receiveProgress();
+        ui();
+        if(shopModal.style.display==='flex')shop();
+        return;
+    }
+    if(event.key==='tap-language'&&event.newValue&&languagePicker.value!==event.newValue){
+        restorePreference(languagePicker,'tap-language');
+        languagePicker.dispatchEvent(new Event('change'));
+    }else if(event.key==='tap_music'){
+        musicEnabled=event.newValue!=='off';
+        if(musicEnabled)startMusic(false);
+        else backgroundMusic.pause();
+        updateMusicControls();
+    }else if(event.key==='tap_music_volume'){
+        volumeSlider.value=event.newValue??'35';
+        applyMusicVolume();
+    }else if(event.key==='tap_sound'){
+        soundEnabled=event.newValue!=='off';
+        soundToggle.setAttribute('aria-pressed',String(soundEnabled));
+    }else if(event.key==='tap_weather'){
+        restorePreference(weatherPicker,'tap_weather');
+        syncWinterOptions();
+        resetWeather();
+    }else if(event.key==='tap_theme'){
+        restorePreference(themePicker,'tap_theme');
+        document.documentElement.dataset.theme=themePicker.value;
+    }
+    if(event.key==='tap_u'||event.key===null){
+        if(localStorage.getItem('tap_u')!==s.user){
+            location.reload();
+            return;
+        }
+    }
     if(event.key===sessionKey || event.key==='tap_u' || event.key===null){
         clearAdmin();
         restoreSession();
@@ -2533,13 +2586,13 @@ load();
   <div id="season-note" role="status"></div>
 </dialog>
 <script src="academy.js?v=1"></script>
-<script src="season.js?v=32"></script>
+<script src="season.js?v=34"></script>
 <dialog id="lost" aria-labelledby="lost-title">
 <header><h2 id="lost-title">LOST WORLD</h2><button aria-label="Закрыть" id="lost-close">×</button></header>
 <div id="lost-balance"></div><nav></nav><section></section><div role="status"></div>
 </dialog>
-<script src="lost.js?v=1"></script>
-<script src="device.js?v=cloud1"></script>
+<script src="lost.js?v=2"></script>
+<script src="device.js?v=cloud2"></script>
 <script>restoreSession();</script>
 <script src="winter-intro.js?v=gifts"></script>
 <script src="slots.js?v=clean7"></script>

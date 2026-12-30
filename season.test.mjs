@@ -78,6 +78,12 @@ test('параллельные запросы, повторная загрузк
     assert.equal((await gameBackup(adapter,'a',{revision:0,snapshot})).conflict,true);
     assert.equal((await gameBackup(adapter,'b',{})).revision,0);
     assert.deepEqual((await gameBackup(adapter,'a',{})).snapshot,snapshot);
+    const write={revision:1,snapshot:{...snapshot,writeId:'retry-1',score:789}};
+    assert.deepEqual(await gameBackup(adapter,'a',write),{revision:2});
+    assert.deepEqual(await gameBackup(adapter,'a',write),{revision:2,replayed:true});
+    assert.deepEqual(await gameBackup(adapter,'a',{...write,snapshot:{...snapshot,writeId:'other'}}),{conflict:true});
+    const oldClient=await seasonRequest(adapter,'a',{action:'buy',id:'iceFrame'},start);
+    assert.match(oldClient.error,/Обновите страницу/);
     const call=(subject,action)=>seasonRequest(adapter,subject,{action},start);
     const results=await Promise.all([call('a','calendar'),call('a','calendar')]);
     assert.equal(results.filter(x=>x.reward).length,1);
@@ -220,12 +226,14 @@ test('Snow Pass — с 31 декабря по 9 января в 09:00, неза�
 });
 
 test('Аватары: два бесплатных, покупки и защита короля',()=>{
-    let p=advance(null,{action:'adminFlakes',sequence:1,id:160},start-1,true).p;
+    let p=advance(null,{action:'sync'},start-1).p;
+    p.prestige=160;
     for(const id of ['smile','polar','moon','pine']){
         if(['moon','pine'].includes(id)) p=advance(p,{action:'buy',id},start-1).p;
         p=advance(p,{action:'wear',id},start-1).p;
         assert.equal(p.wear.Аватар,id);
     }
+    assert.equal(p.prestige,0);
     assert.equal(p.flakes,0);
     for(const action of ['buy','wear']) assert.ok(advance(p,{action,id:'king'},start).error);
 });
@@ -284,4 +292,36 @@ test('Серия входов сбрасывается после пропуск
     const second=take(first.p,1);
     assert.equal(second.reward.coins,200);
     assert.equal(take(second.p,3).reward.coins,100);
+});
+
+test('Winter quests pay the configured prize once per period',()=>{
+    const state=advance(null,{action:'sync'},start).p;
+    for(const [id,[,metric,goal,flakes,coins]] of seasonData.tasks.entries()){
+        const daily=id<5||id>=9;
+        const progress=structuredClone(state);
+        progress[daily?'today':'weekly'][metric]=goal;
+        const result=advance(progress,{action:'task',id},start);
+        assert.deepEqual(result.reward,{flakes,coins});
+        assert.equal(result.p.grants.coins,coins);
+        assert.equal(result.p.flakes,flakes);
+        assert.ok(advance(result.p,{action:'task',id},start).error);
+    }
+});
+
+test('Рамки, аватары и титулы оплачиваются престижем, остальные предметы снежинками',()=>{
+    for(const [id,item] of Object.entries(seasonData.items)){
+        const price=item[3];
+        if(!price) continue;
+        const currency=['Рамка','Аватар','Статус'].includes(item[1])?'prestige':'flakes';
+        const other=currency==='prestige'?'flakes':'prestige';
+        const state=advance(null,{action:'sync'},start).p;
+        state[other]=price;
+        const request={action:'buy',id};
+        assert.ok(advance(state,request,start).error);
+        state[currency]=price;
+        const result=advance(state,request,start);
+        assert.equal(result.p[currency],0);
+        assert.equal(result.p[other],price);
+        assert.ok(advance(result.p,request,start).error);
+    }
 });

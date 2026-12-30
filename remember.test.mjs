@@ -13,6 +13,7 @@ test('persist guest progress, restore Google admin and revoke on logout',async t
     const sql=readFileSync('schema.sql','utf8').replace(/^\uFEFF/,'').split(/;\r?\n/).filter(q=>q.trim());
     await DB.batch(sql.map(q=>DB.prepare(q)));
     const backups=new Map();
+    let loseReply=false;
     const browser=await chromium.launch({channel:'chrome'});
     t.after(()=>browser.close());
     const context=await browser.newContext();
@@ -34,6 +35,7 @@ test('persist guest progress, restore Google admin and revoke on logout',async t
             const {subject,revision,snapshot}=req.postDataJSON();
             const previous=backups.get(subject)||{revision:0};
             if(snapshot&&revision===previous.revision)backups.set(subject,{revision:revision+1,snapshot});
+            if(snapshot&&loseReply){loseReply=false;return route.abort();}
             const message=snapshot&&revision!==previous.revision?{conflict:true}:backups.get(subject)||previous;
             return route.fulfill({json:{message},headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true'}});
         }
@@ -73,6 +75,8 @@ test('persist guest progress, restore Google admin and revoke on logout',async t
     await page.waitForSelector('#lobby-auth');
     await page.evaluate(async()=>{
         activateProfile('google:123','Old Name');
+        s.seasonDevice='00000000-0000-4000-8000-000000000001';
+        s.seasonSeq=24;
         s.score=765;save();
         await startAdmin('test-only',{sub:'123',exp:Date.now()/1000+3600});
         location.hash='tree-scene';
@@ -81,11 +85,30 @@ test('persist guest progress, restore Google admin and revoke on logout',async t
     assert.equal(await page.evaluate(()=>s.nick),'MRGAVRIK');
     assert.equal(await page.evaluate(()=>identity.device),true);
     assert.equal(backups.get('123').snapshot.score,765);
+    assert.equal(backups.get('123').snapshot.seasonDevice,undefined);
+    assert.equal(backups.get('123').snapshot.seasonSeq,undefined);
     await page.evaluate(()=>localStorage.removeItem(progressKey(s.user)));
     await context.clearCookies();
     await page.reload();
     await page.waitForFunction(()=>isAdmin());
     await page.waitForFunction(()=>s.score===765);
+    assert.notEqual(await page.evaluate(()=>s.seasonDevice),'00000000-0000-4000-8000-000000000001');
+    assert.notEqual(await page.evaluate(()=>s.seasonSeq),24);
+    const other=await context.newPage();
+    await other.goto(origin+'/#tap');
+    await other.waitForFunction(()=>s.score===765&&identity?.device&&backupSession?.ready&&!backupSession.busy);
+    await page.evaluate(()=>{s.score+=1;save()});
+    await other.waitForFunction(()=>s.score===766);
+    await other.evaluate(()=>{s.score-=1;save()});
+    await page.waitForFunction(()=>s.score===765);
+    await other.close();
+    await page.waitForFunction(()=>backupSession?.ready && !backupSession.busy);
+    loseReply=true;
+    await page.evaluate(async()=>{s.score=775;save();await flushBackup()});
+    assert.equal(backups.get('123').snapshot.score,775);
+    await page.evaluate(async()=>{s.score=765;save();await flushBackup();await flushBackup()});
+    assert.equal(backups.get('123').snapshot.score,765);
+    assert.equal(await page.evaluate(()=>s.cloudDirty),false);
     await page.evaluate(()=>authorizeAdmin('check'));
     await page.evaluate(async()=>{
         for(let i=0;i<2;i++){

@@ -173,7 +173,8 @@ function applyAction(p,request,now,admin){
         if(typeof id!=='string'||!Object.hasOwn(items,id)) return reject();
         const price=items[id][3];
         const tier=id==='mega'?1:id==='plus'?2:0;
-        const currency=items[id][1]==='Статус'?'prestige':'flakes';
+        const currency=seasonData.currencyFor(items[id][1]);
+        if(request.currency!==undefined && request.currency!==currency)return reject();
         if(!price||(p[currency]||0)<price||p.owned.includes(id)||(tier&&tier<=p.access)) return reject();
         p[currency]-=price;
         if(tier) p.access=tier;
@@ -207,13 +208,13 @@ function applyAction(p,request,now,admin){
         if(!Number.isInteger(id)||!(lost?lostData.tasks:tasks)[id]) return reject();
         const daily=id<5||(!lost&&id>=9);
         const key=(daily?'d'+d:'w'+p.week)+'-'+id;
-        const [,metric,goal,flakes]=(lost?lostData.tasks:tasks)[id];
+        const [,metric,goal,flakes,coins]=(lost?lostData.tasks:tasks)[id];
         if(p.claimed[key]||(daily?p.today:p.weekly)[metric]<goal) return reject();
         p.claimed[key]=true;
         p.completed++;
         if(daily) count(p,'daily',1);
         if(lost) p.xp+=daily?20:50;
-        reward={flakes,coins:daily?250:1500};
+        reward={flakes,coins:lost?(daily?250:1500):coins};
     }else if(action==='pass'){
         if(!Number.isInteger(id)||id<0||id>=20||p.claimed['pass'+id]||
             Math.floor(id/2)>=seasonData.passLevel(d)||(id%2&&!p.access)) return reject();
@@ -240,6 +241,9 @@ export async function seasonRequest(db,subject,request,now=Date.now(),admin=fals
         const {rows}=await db.execute('SELECT revision, progress FROM season_one WHERE subject=?',[key]);
         const row=rows[0];
         const old=typeof row?.progress==='string'?JSON.parse(row.progress):row?.progress;
+        if(request.action==='buy'&&request.season!==2&&['Рамка','Аватар'].includes(items[request.id]?.[1])&&request.currency!=='prestige'){
+            return {p:old||fresh(),error:'Обновите страницу. Рамки и аватары теперь покупаются за престиж.',now};
+        }
         const {p,error,reward,message}=advance(old,request,now,admin);
         if(error||JSON.stringify(old)===JSON.stringify(p)) return {p,error,now};
         const value=JSON.stringify(p);
@@ -267,6 +271,14 @@ export async function gameBackup(db,subject,{revision,snapshot}){
             ?await db.execute('INSERT IGNORE INTO season_one (subject,revision,progress) VALUES (?,1,?)',[key,value])
             :await db.execute('UPDATE season_one SET progress=?, revision=revision+1 WHERE subject=? AND revision=?',[value,key,revision]);
         if(result.rowsAffected===1)return {revision:revision+1};
+        if(snapshot.writeId){
+            const {rows}=await db.execute('SELECT revision, progress FROM season_one WHERE subject=?',[key]);
+            const row=rows[0];
+            const previous=typeof row?.progress==='string'?JSON.parse(row.progress):row?.progress;
+            if(previous?.writeId===snapshot.writeId && Number(row.revision)===revision+1){
+                return {revision:revision+1,replayed:true};
+            }
+        }
         return {conflict:true};
     }
     const {rows}=await db.execute('SELECT revision, progress FROM season_one WHERE subject=?',[key]);

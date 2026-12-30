@@ -524,6 +524,16 @@ Object.assign(translations,{
     "Misafir ilerlemesi bu tarayıcıda saklanır."
   ]
 });
+Object.assign(translations,{
+    'Оформление':['Appearance','Görünüm'],
+    'Престиж':['Prestige','Prestij'],
+    'Купить за':['Buy for','Satın al'],
+    'Выбрать':['Select','Seç'],
+    'Посмотреть':['Preview','Ön izle'],
+    'Снять':['Remove','Çıkar'],
+    'Назад':['Back','Geri'],
+    'Получено':['Claimed','Alındı']
+});
 const languagePicker = document.getElementById('game-language');
 const languageBindings = [];
 function tr(source) {

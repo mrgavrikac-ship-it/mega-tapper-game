@@ -5,10 +5,10 @@
     const note=document.getElementById('season-note');
     const summary=document.getElementById('season-summary');
     const nav=dialog.querySelector('nav');
-    const tabs={calendar:'Подарки',tasks:'Задания',pass:'Snow Pass',shop:'Магазин',profile:'Профиль'};
+    const tabs={calendar:'Подарки',tasks:'Задания',pass:'Snow Pass',profile:'Профиль'};
     const tree=document.querySelector('.intro-scene');
 
-    let page='calendar',preview,owner,offset=0,queue=Promise.resolve(),loading=false;
+    let page='calendar',owner,offset=0,queue=Promise.resolve(),loading=false;
     const today=()=>seasonData.dayAt(Date.now()+offset);
     const active=()=>today()>=0 && today()<seasonData.duration;
     const displayDay=()=>testingNewYear()?testDay():today();
@@ -74,6 +74,7 @@
         if(!signed()) return {error:'Войдите через Google для сохранения прогресса.'};
         try{
             const fields=typeof action==='object'?action:{action,id};
+            if(action==='buy'&&Object.hasOwn(items,id))fields.currency=seasonData.currencyFor(items[id][1]);
             if(action==='sync'||action==='visit') fields.promo=s.holidayPromos.SNOWPLUS2027?'SNOWPLUS2027':s.holidayPromos.MEGASNOW2027?'MEGASNOW2027':undefined;
             const res=await sessionRequest('/api/season',current,fields);
             if(res.status===401||res.status===403) return {error:'Сессия истекла. Войдите через Google повторно.'};
@@ -117,8 +118,9 @@
         }
         if(!s.seasonSending) return;
         const current=s.user;
-        const result=await send(s.seasonSending);
-        if(s.user!==current) return;
+        const sending=s.seasonSending;
+        const result=await send(sending);
+        if(s.user!==current||s.seasonSending?.seq!==sending.seq) return;
         if(!result.error||result.p){
             s.seasonSending=null;
             save();
@@ -205,7 +207,6 @@
         note.textContent=error||((message||'')+(reward?describe(reward):'')||'Сохранено');
         if(!error){
             note.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],reducedMotion.matches?0:340);
-            if(action==='buy') preview=null;
             if(reward?.item && ['Легендарный','Эксклюзивный','Редкий'].includes(items[reward.item]?.[2])){
                 const [name,type,rarity,,,src]=items[reward.item];
                 showTreasure(src||(type==='Аватар'?'skins/season-'+reward.item+'.svg':'skins/season-fox.svg'),name,rarity,type);
@@ -215,7 +216,12 @@
     }
     window.seasonConnect=()=>{
         if(lost()) window.lostConnect?.();
-        if(signed()) request(location.hash==='#tree-scene'?'visit':'sync').then(render);
+        if(signed()) return request(location.hash==='#tree-scene'?'visit':'sync').then(result=>{
+            if(result.error)backupStatus(result.error);
+            render();
+            if(!holiday.hidden&&!shopBusy)shopView();
+            return result;
+        });
     };
     window.seasonVisit=()=>{
         if(active()&&signed()) request('visit');
@@ -263,11 +269,17 @@
             img.src=items[id]?.[5]|| (lostData.items[id]?'skins/lost-'+(type==='Скин'?'mask':'temple')+'.svg':type==='Скин'?'skins/season-fox.svg':'skins/season-'+id+'.svg');
             img.alt=name;
             visual.append(img);
-        }else visual.textContent=({Рамка:'◇',Эффект:'✦',Статус:name,Мешок:'✧',Пропуск:'❄'})[type];
+        }else if(type==='Рамка'){
+            const avatar=playerAppearance().Аватар||s.freeAvatar||'smile';
+            visual.dataset.frame=id;
+            const img=make('img','',visual);
+            img.src=items[avatar]?.[5]||'skins/season-'+avatar+'.svg';
+            img.alt=name;
+        }else visual.textContent=({Эффект:'✦',Мешок:'✧',Пропуск:'❄'})[type];
         return visual;
     }
-    function row(title,detail){
-        const el=make('article','',content,'season-row');
+    function row(title,detail,parent=content){
+        const el=make('article','',parent,'season-row');
         const copy=make('div','',el);
         make('strong',title,copy);
         make('small',detail,copy);
@@ -431,22 +443,29 @@
     function quests(p){
         make('p','Задания обновляются в 09:00 МСК. За каждую третью мини-игру — 5 ❄, до 25 ❄ в день.');
         [0,1,2,3,4,9,10,5,6,7,8].forEach(i=>{
-            const [title,key,goal,flakes]=tasks[i];
+            const [title,key,goal,flakes,coins]=tasks[i];
             const daily=i<5||i>=9;
             if(i===0||i===5) make('h3',daily?'Сегодня':'Неделя '+(p.week+1)+' · до '+dateLabel(Math.min(seasonData.duration-1,p.week*7+6)));
             const value=(daily?p.today:p.weekly)[key]||0;
             const done=testingNewYear()?testAwards.has('task'+i):p.claimed[(daily?'d'+p.day:'w'+p.week)+'-'+i];
-            const el=row(title,fmt(Math.min(value,goal))+' / '+fmt(goal)+' · '+flakes+' ❄ · '+(daily?250:1500)+' $');
+            const el=row(title,fmt(Math.min(value,goal))+' / '+fmt(goal)+' · '+flakes+' ❄ · '+fmt(coins)+' $');
             progress(el.firstChild,value,goal);
-            button(done?'✓': 'Забрать',()=>testingNewYear()?simulateReward('task'+i,{flakes,coins:daily?250:1500}):act('task',i),el,done||(!testingNewYear()&&!active())||value<goal);
+            button(done?'✓': 'Забрать',()=>testingNewYear()?simulateReward('task'+i,{flakes,coins}):act('task',i),el,done||(!testingNewYear()&&!active())||value<goal);
         });
     }
     function passView(p){
         const tier=['Snow Pass','Mega Snow Pass','Mega Snow Pass Plus'][p.access];
         make('h3',tier+' · '+level()+' / 10');
         progress(content,level(),10);
-        make('p','С 31 декабря по 9 января каждый день в 09:00 МСК открывается новый уровень. Награды доступны до 24 января, 00:00 МСК. С 17 января снежинки не начисляются.');
-        if(!p.access && active()) button('Открыть премиум',()=>open('shop'));
+        const next=level()<10?'Уровень '+(level()+1)+' откроется '+dateLabel(level()+1)+' в 09:00 МСК.':'Все 10 уровней открыты.';
+        make('p',next,content,'pass-hint');
+        make('p','Новый уровень каждый день с 31 декабря по 9 января. Нажмите на доступную награду, чтобы забрать её. Левая колонка доступна всем, правая — с Mega Snow Pass или Plus.');
+        make('p','Заберите награды до 24 января, 00:00 МСК. С 17 января снежинки не начисляются.');
+        if(!p.access && active()) button('Открыть премиум',()=>{
+            dialog.close();
+            shopGroup='Пропуск';
+            openShop('holiday');
+        });
         const grid=make('div','',content,'season-pass');
         make('b','Ур.',grid);make('b','Бесплатно',grid);make('b','Премиум',grid);
         pass.forEach((pair,i)=>{
@@ -456,51 +475,119 @@
                 const done=testingNewYear()?testAwards.has('pass'+id):p.claimed['pass'+id];
                 const available=level()>i && (!j||p.access) && today()<seasonData.duration+7;
                 const gift=button(describe(r),()=>testingNewYear()?simulateReward('pass'+id,r):act('pass',id),grid,done||!available);
-                make('small',done?'✓ Получено':available?'Забрать':level()<=i?dateLabel(i+1):j&&!p.access?'Нужен пропуск':'Закрыто',gift);
+                if(done)gift.dataset.claimed='';
+                const label=done?'✓ Получено':available?'Забрать':level()<=i?dateLabel(i+1)+' · 09:00':j&&!p.access?'Нужен пропуск':'Закрыто';
+                make('small',label,gift);
             });
         });
         if(p.claimed.pass18 && active()) make('p','Промокод 10-го уровня · '+SECRET_CODE);
     }
-    let shopGroup='Рамка';
-    function shopView(p){
-        if(today()>=seasonData.duration) return make('p','Праздничный магазин закрыт.');
-        make('p','Престиж · '+(p.prestige||0)+' ⚜. Получайте его за достижения и подарки на ёлке.');
-        const cost=(price,type)=>price+(type==='Статус'?' ⚜':' ❄');
-        if(preview){
-            const [name,type,rarity,price,detail]=items[preview];
-            showItem(preview,content);
-            make('h3',name);
-            make('p',type+' · '+rarity+' · '+detail);
-            button('Купить за '+cost(price,type),()=>act('buy',preview),content,(type==='Статус'?(p.prestige||0):p.flakes)<price);
-            const shortage=price-(type==='Статус'?(p.prestige||0):p.flakes);
-            if(shortage>0) make('p','Не хватает '+cost(shortage,type));
-            button('Назад',()=>{preview=null;render()});
+    const holiday=document.getElementById('list-holiday');
+    const groups={Рамка:'Рамки',Эффект:'Эффекты тапов',Статус:'Титулы',Скин:'Скины',Аватар:'Аватары',Мешок:'Мешки',Пропуск:'Пропуска'};
+    let shopGroup,shopPreview,shopBusy=false;
+    const cost=(price,type)=>price+(seasonData.currencyFor(type)==='prestige'?' ⚜':' ❄');
+    const purchased=(p,id)=>p?.owned.includes(id)||id==='mega'&&p?.access>=1||id==='plus'&&p?.access>=2;
+    function shopView(){
+        const p=state();
+        holiday.replaceChildren();
+        make('p','Престиж · '+fmt(p?.prestige||0)+' ⚜',holiday,'holiday-balance');
+        if(!signed()){
+            make('p','Для покупки войдите через Google.',holiday);
+            button('Войти через Google',()=>{closeShop();openAuth('signin')},holiday);
+        }
+        if(today()>=seasonData.duration)make('p','Сезон завершён. Можно выбрать уже полученные предметы.',holiday);
+        if(shopPreview){
+            const id=shopPreview;
+            const [name,type,rarity,price,detail]=items[id];
+            const owned=purchased(p,id);
+            const preview=make('div','',holiday,'style-preview');
+            if(type==='Статус'||type==='Рамка'||type==='Аватар'){
+                const avatar=type==='Аватар'?id:playerAppearance().Аватар||s.freeAvatar||'smile';
+                preview.dataset.frame=type==='Рамка'?id:playerAppearance().Рамка||s.localFrame||'';
+                const image=make('img','',preview);
+                image.src=items[avatar]?.[5]||'skins/season-'+avatar+'.svg';
+                image.alt=items[avatar][0];
+                const copy=make('div','',preview);
+                make('strong',playerName(),copy);
+                const title=type==='Статус'?id:playerAppearance().Статус;
+                if(title)make('small',items[title][0],copy);
+            }else showItem(id,preview);
+            make('h3',name,holiday);
+            make('p',rarity+' · '+detail,holiday);
+            const balance=p?.[seasonData.currencyFor(type)]||0;
+            const worn=p?.wear[type]===id;
+            const canWear=!['Мешок','Пропуск'].includes(type);
+            if(owned&&canWear){
+                button(worn?'Снять':'Выбрать',()=>shopAction('wear',id),holiday,shopBusy||!signed());
+            }else if(!owned){
+                button('Купить за '+cost(price,type),()=>shopAction('buy',id),holiday,shopBusy||!signed()||balance<price||today()>=seasonData.duration);
+                if(signed()&&balance<price)make('p','Не хватает '+cost(price-balance,type),holiday);
+            }else make('p','Получено',holiday);
+            button('Назад',()=>{shopPreview=null;shopView()},holiday,shopBusy);
             return;
         }
-        const groups=new Map();
-        for(const [id,[name,type,rarity,price,detail]] of Object.entries(items)){
-            if(!price) continue;
-            const owned=p.owned.includes(id)||id==='mega'&&p.access>=1||id==='plus'&&p.access>=2;
-            const el=row(name+' · '+(owned?'Получено':cost(price,type)),type+' · '+rarity+' · '+detail);
-            if(!groups.has(type)){
-                const section=make('details','',content,'store-group');
-                section.open=type===shopGroup;
-                section.ontoggle=()=>{if(section.open&&section.isConnected)shopGroup=type};
-                make('summary',({Рамка:'Рамки',Эффект:'Эффекты тапов',Статус:'Титулы',Аватар:'Аватары',Мешок:'Мешки',Скин:'Скины',Пропуск:'Пропуска'})[type],section);
-                groups.set(type,section);
+        for(const [type,label] of Object.entries(groups)){
+            const section=make('details','',holiday,'store-group');
+            section.open=type===shopGroup;
+            section.ontoggle=()=>{if(section.isConnected&&section.open)shopGroup=type};
+            make('summary',label,section);
+            for(const [id,[name,kind,rarity,price,detail]] of Object.entries(items)){
+                if(kind!==type||!price)continue;
+                const owned=purchased(p,id);
+                const el=row(tr(name)+' · '+(owned?tr('Получено'):cost(price,type)),rarity+' · '+detail,section);
+                if(type!=='Статус')showItem(id,el);
+                button('Посмотреть',()=>{
+                    shopGroup=type;
+                    shopPreview=id;
+                    shopView();
+                    holiday.scrollIntoView({block:'nearest'});
+                },el);
             }
-            groups.get(type).append(el);
-            showItem(id,el);
-            button('Посмотреть',()=>{preview=id;render()},el,owned);
         }
     }
+    async function shopAction(action,id){
+        if(shopBusy||!signed())return;
+        shopBusy=true;
+        const user=s.user;
+        const output=document.getElementById('flake-notice');
+        output.textContent='Сохраняем…';
+        shopView();
+        let result=await request(action,id);
+        if(result.error&&!result.p&&s.user===user){
+            const sync=await request('sync');
+            if(!sync.error&&action==='buy'&&purchased(state(),id))result=sync;
+        }
+        shopBusy=false;
+        if(s.user!==user)return;
+        if(action==='wear'&&state()?.wear[items[id][1]]===id){
+            if(items[id][1]==='Рамка')s.localFrame=null;
+            if(items[id][1]==='Аватар')s.freeAvatar=null;
+            save();ui();
+        }
+        output.textContent=result.error|| (action==='buy'?'Покупка сохранена':'Оформление обновлено');
+        shopView();
+    }
+    window.openHolidayShop=()=>{
+        shopPreview=null;
+        if(lost()){
+            closeShop();
+            openLost('shop');
+            return;
+        }
+        shopView();
+        if(signed())request('sync').then(result=>{
+            if(holiday.hidden||shopBusy)return;
+            if(result.error)document.getElementById('flake-notice').textContent=result.error;
+            shopView();
+        });
+    };
     function profile(p){
         const stats=s.tapStats||{};
         const head=make('div','',content,'season-person');
         showItem(playerAppearance().Аватар||s.freeAvatar||'smile',head);
         head.dataset.frame=playerAppearance().Рамка||s.localFrame||'';
         make('h3',playerName(),head);
-        if(playerAppearance().Статус) make('small',items[playerAppearance().Статус][0],head);
+        if(playerAppearance().Статус) make('small',(items[playerAppearance().Статус]||lostData.items[playerAppearance().Статус])[0],head);
         const owned=s.chr.filter(c=>c.own);
         const metrics=make('div','',content,'player-metrics');
         for(const [label,value] of [['Тапы',stats.taps],['Заработано',stats.coins],['Рекорд баланса',Math.max(stats.best||0,s.score)],['Уровень Snow Pass',level()],['Входы подряд',s.visitStreak],['Скины',owned.length]]){
@@ -519,7 +606,7 @@
         const metricsNow=seasonData.milestones(p);
         const panel=make('details','',content,'store-group');
         make('summary','Престиж · '+fmt(p.prestige||0)+' ⚜',panel);
-        make('p','Бонусы начисляются автоматически один раз. Трать престиж на титулы в магазине.',panel);
+        make('p','Бонусы начисляются автоматически один раз. Трать престиж на рамки, аватары и титулы в магазине.',panel);
         for(const [key,goal,amount,title] of seasonData.prestigeGoals){
             const done=p.claimed['prestige-'+key+'-'+goal];
             const entry=row(title,(done?'✓ Получено':fmt(Math.min(metricsNow[key],goal))+' / '+fmt(goal))+' · +'+amount+' ⚜');
@@ -532,7 +619,7 @@
         for(const id of p.owned){
             const [name,type,rarity]=items[id];
             const el=row(name,type+' · '+rarity);
-            showItem(id,el);
+            if(type!=='Статус') showItem(id,el);
             button(p.wear[type]===id?'Снять':'Выбрать',()=>act('wear',id),el);
         }
         make('h3','Достижения');
@@ -572,13 +659,13 @@
     let changing=false;
     function renderAppearance(){
         const p=state(), owned=p?.owned||[];
-        document.getElementById('avatar-player').textContent=(playerName())+' · '+fmt(p?.flakes||0)+' ❄';
+        document.getElementById('avatar-player').textContent=(playerName())+' · '+fmt(p?.prestige||0)+' ⚜';
         avatarGrid.replaceChildren();
         for(const id of [...freeAvatars,'moon','pine','king','snowman','elf']){
             const [name,,,price,,src]=items[id];
             const free=freeAvatars.includes(id);
             const unlocked=isAdmin()||free||owned.includes(id);
-            const selected=(playerAppearance().Аватар||s.freeAvatar)===id;
+            const selected=(playerAppearance().Аватар||s.freeAvatar||'smile')===id;
             const el=button('',()=>chooseAppearance(id),avatarGrid,changing||selected||(!unlocked&&(!price||lost())));
             el.dataset.avatar=id;
             el.setAttribute('aria-pressed',String(selected));
@@ -586,7 +673,7 @@
             img.src=src||'skins/season-'+id+'.svg';
             img.alt='';
             make('strong',name,el);
-            make('small',selected?'Выбрано':unlocked?(free?'Бесплатно':'Выбрать'):id==='king'?'Приз новогодней рулетки':!price?items[id][4]:lost()?'Сезон завершён':'Купить за '+price+' ❄',el);
+            make('small',selected?'Выбрано':unlocked?(free?'Бесплатно':'Выбрать'):id==='king'?'Приз новогодней рулетки':!price?items[id][4]:lost()?'Сезон завершён':'Купить за '+price+' ⚜',el);
         }
         const frames=document.getElementById('frame-list');
         frames.replaceChildren();
@@ -605,8 +692,8 @@
                 }
             },frames,changing||current===id||(!ownedFrame&&(!price||lost())));
             tile.dataset.frame=id;tile.setAttribute('aria-pressed',String(id===current));
-            const icon=make('img','',tile);icon.alt='';icon.src=items[avatar]?.[5]||'skins/season-'+avatar+'.svg';
-            make('strong',name,tile);make('small',current===id?tr('Выбрано'):ownedFrame?tr('Выбрать'):price?price+' ❄':description,tile);
+            const icon=make('img','',tile);icon.alt='';icon.src=lostData.items[avatar]?'skins/lost-temple.svg':items[avatar]?.[5]||'skins/season-'+avatar+'.svg';
+            make('strong',name,tile);make('small',current===id?tr('Выбрано'):ownedFrame?tr('Выбрать'):price?price+' ⚜':description,tile);
         }
         const titles=(isAdmin()?Object.keys(items):owned).filter(id=>items[id]?.[1]==='Статус');
         titleSelect.replaceChildren(new Option(tr(titles.length?'Без титула':'Пока нет титулов'),''));
@@ -624,7 +711,6 @@
             const free=freeAvatars.includes(id);
             if(isAdmin() && ['Аватар','Статус','Рамка'].includes(items[id]?.[1])){
                 const type=items[id][1];
-                const {Аватар,Статус}=playerAppearance();
                 s.adminAppearance={...playerAppearance(),[type]:playerAppearance()[type]===id?null:id};
             }else if(!signed()){
                 if(!free){avatarNote.textContent='Для покупки войдите через Google.';return}
@@ -632,7 +718,7 @@
             }else{
                 if(!free&&!state()?.owned.includes(id)){
                     const price=items[id][3];
-                    if(!price||!confirm('Купить «'+items[id][0]+'» за '+price+' ❄?')) return;
+                    if(!price||!confirm('Купить «'+items[id][0]+'» за '+price+' ⚜?')) return;
                     const purchase=await request('buy',id);
                     if(purchase.error){avatarNote.textContent=purchase.error;return}
                 }
@@ -706,7 +792,7 @@
             make('h3','Доступно с '+dateLabel(0)+', 00:00 МСК',banner);
             make('p','Новые задания появляются каждый день в 09:00 МСК.',banner);
         }
-        else if(dayIndex<0 && page!=='shop'){
+        else if(dayIndex<0){
             const banner=make('div','',content,'season-preview');
             const img=make('img','',banner);
             img.src='skins/season-fox.svg';
@@ -724,21 +810,20 @@
         else {
             if(dayIndex>=seasonData.duration) make('p','Первый сезон завершён. '+(today()<seasonData.duration+7?'Заберите открытые награды Snow Pass до 24 января.':'Срок получения наград истёк.'));
             if(page==='calendar') calendar(p,ribbonOffset,arrivalTime);
-            else ({tasks:quests,pass:passView,shop:shopView,profile})[page](p);
+            else ({tasks:quests,pass:passView,profile})[page](p);
         }
-        content.scrollTop=preview?0:y;
+        content.scrollTop=y;
     }
     function open(target){
         page=target;
         document.getElementById('season-title').textContent=tr(target==='ribbon'?'Новогодний поезд подарков':target==='profile'?'Мой прогресс':target==='tasks'?'Ежедневные квесты':'Новогодний сезон');
-        preview=null;
         note.textContent='';
         content.scrollTop=0;
         nav.hidden=target==='ribbon'||displayDay()<0;
         summary.hidden=nav.hidden;
         if(!dialog.open){content.replaceChildren();dialog.showModal()}
         render();
-        if((today()>=0||target==='shop') && signed()){
+        if(today()>=0 && signed()){
             request(location.hash==='#tree-scene'?'visit':'sync').then(result=>{
                 if(result.error) note.textContent=result.error;
                 render();
@@ -936,7 +1021,7 @@
     };
     setInterval(()=>{
         if(active()&&signed()&&(s.seasonPending||s.seasonSending||state()?.day!==today())){
-            request('sync').then(()=>{if(dialog.open && !preview) render()});
+            request('sync').then(()=>{if(dialog.open) render()});
         }
     },20000);
     window.addEventListener('hashchange',()=>requestAnimationFrame(()=>seasonUI()));

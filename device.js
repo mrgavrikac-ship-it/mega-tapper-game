@@ -86,43 +86,84 @@ async function connectSession(current,fresh=false){
 function restoreSession(){
     let saved;
     try {saved=JSON.parse(localStorage.getItem(sessionKey));} catch {return}
-    if(!saved || s.user!=='google:'+saved.subject || !(saved.exp>Date.now())) return;
+    if(!saved || s.user!=='google:'+saved.subject || !(saved.exp>Date.now())){
+        if(s.user?.startsWith('google:'))backupStatus('Войдите через Google повторно для синхронизации.');
+        return;
+    }
     identity={subject:saved.subject,binding:saved.binding,exp:saved.exp,device:saved.device===true};
     return connectSession(identity);
 }
 
 let backupSession;
+const localFields = [
+    'user','seasonOne','lostWorld','seasonWear','seasonDevice','seasonSeq','lostSeq',
+    'seasonPending','seasonSending','lostPending','lostSending','cloudRevision',
+    'cloudDirty','cloudWrite','pendingWheelPrize','writeId'
+];
 function backupStatus(text){
     document.getElementById('save-info').textContent=tr(text);
 }
-function gameSnapshot(){
-    const copy={...s};
-    for(const key of ['user','seasonOne','lostWorld','seasonPending','seasonSending','seasonWear','cloudRevision','cloudDirty']) delete copy[key];
+function gameSnapshot(source=s){
+    const copy={...source};
+    for(const key of localFields) delete copy[key];
     return copy;
+}
+function hasGameChanges(previous){
+    const next=gameSnapshot();
+    const before=gameSnapshot(previous);
+    for(const key of ['lastFarmAt','energySeconds']){
+        delete next[key];
+        delete before[key];
+    }
+    return JSON.stringify(before)!==JSON.stringify(next);
 }
 async function backupCall(current,fields){
     const response=await sessionRequest('/api/season',current,{action:'gameBackup',...fields});
+    if(response.status===401||response.status===403){
+        if(current===identity){
+            clearAdmin();
+            backupStatus('Сессия истекла. Войдите через Google повторно.');
+        }
+        throw Error();
+    }
     if(!response.ok)throw Error();
     const data=(await response.json()).message;
     if(!data?.conflict&&!Number.isSafeInteger(data?.revision))throw Error();
     return data;
 }
+function activeBackup(link){
+    return link===backupSession && link.current===identity && s.user==='google:'+identity?.subject;
+}
+function applyBackup(data){
+    const snapshot=data.snapshot;
+    const local={};
+    for(const key of localFields)if(Object.hasOwn(s,key))local[key]=s[key];
+    const prior=gameSnapshot();
+    const conflict=s.cloudDirty||(!s.cloudRevision&&(s.score>100||s.mine.some(m=>m.lvl)||s.chr.some((c,i)=>i&&c.own)));
+    if(conflict&&!confirm('Баланс в облаке: '+snapshot.score+' $. Здесь: '+s.score+' $. Загрузить облачную игру? Отмена оставит местную игру без синхронизации.')){
+        backupStatus('Синхронизация приостановлена. Перезагрузите страницу для выбора сохранения.');
+        return false;
+    }
+    localStorage.setItem(progressKey(s.user)+'_previous',JSON.stringify(prior));
+    restoreProgress({...gameSnapshot(snapshot),...local},s.user);
+    if(verifiedNick)s.nick=verifiedNick;
+    s.cloudDirty=false;
+    s.cloudWrite=null;
+    accrueProgress();
+    ui();
+    if(shopModal.style.display==='flex')shop();
+    return true;
+}
 async function connectBackup(current){
     const link=backupSession={current,ready:false};
     try{
         const data=await backupCall(current,{});
-        if(current!==identity||link!==backupSession||s.user!=='google:'+current.subject)return;
+        if(!activeBackup(link))return;
+        receiveProgress();
         if(data.snapshot && data.revision!==s.cloudRevision){
-            const prior=gameSnapshot();
-            const conflict=s.cloudDirty||(!s.cloudRevision&&(s.score>100||s.mine.some(m=>m.lvl)));
-            if(conflict&&!confirm('Баланс в облаке: '+data.snapshot.score+' $. Здесь: '+s.score+' $. Загрузить облачную игру? Отмена оставит местную игру без синхронизации.')){
-                backupStatus('Синхронизация приостановлена. Перезагрузите страницу для выбора сохранения.');return;
-            }
-            localStorage.setItem(progressKey(s.user)+'_previous',JSON.stringify(prior));
-            restoreProgress({...data.snapshot,seasonOne:s.seasonOne,lostWorld:s.lostWorld},s.user);
-            if(verifiedNick)s.nick=verifiedNick;
-            s.cloudDirty=false;
-            ui();
+            if(data.snapshot.writeId && data.snapshot.writeId===s.cloudWrite){
+                s.cloudWrite=null;
+            }else if(!applyBackup(data)){link.conflict=true;return;}
         }
         s.cloudRevision=data.revision;
         link.revision=data.revision;
@@ -131,33 +172,62 @@ async function connectBackup(current){
         backupStatus('Google · синхронизация включена');
         if(!data.revision||s.cloudDirty)await flushBackup();
     }catch{
-        if(current===identity&&link===backupSession){
+        if(activeBackup(link)){
             backupStatus('Сохранено на устройстве. Ожидаем соединения с облаком.');
-            setTimeout(()=>{if(current===identity&&link===backupSession)connectBackup(current)},30000);
+            setTimeout(()=>{if(activeBackup(link))connectBackup(current)},30000);
         }
     }
 }
 async function flushBackup(){
     const link=backupSession;
-    if(!link?.ready||link.busy||link.current!==identity||s.user!=='google:'+identity?.subject)return;
+    if(!link?.ready||link.busy||!activeBackup(link))return;
+    receiveProgress();
+    if(link.revision!==s.cloudRevision){
+        link.revision=s.cloudRevision;
+        if(!s.cloudDirty)return;
+    }
     link.busy=true;
     try{
         const snapshot=gameSnapshot();
-        const data=await backupCall(identity,{snapshot,revision:link.revision});
-        if(link.current!==identity||link!==backupSession)return;
+        const writeId=s.cloudWrite??=crypto.randomUUID();
+        save(false,undefined,false,true);
+        const data=await backupCall(link.current,{snapshot:{...snapshot,writeId},revision:link.revision});
+        if(!activeBackup(link))return;
+        receiveProgress();
         if(data.conflict){
-            link.ready=false;
-            backupStatus('Игра изменена на другом устройстве. Перезагрузите страницу.');
-            return;
+            const remote=await backupCall(link.current,{});
+            if(!activeBackup(link))return;
+            if(remote.snapshot?.writeId!==writeId){
+                link.ready=false;
+                link.conflict=true;
+                backupStatus('Игра изменена на другом устройстве. Перезагрузите страницу.');
+                return;
+            }
+            data.revision=remote.revision;
+            data.replayed=true;
         }
         link.revision=s.cloudRevision=data.revision;
-        s.cloudDirty=JSON.stringify(snapshot)!==JSON.stringify(gameSnapshot());
+        s.cloudWrite=null;
+        s.cloudDirty=!!data.replayed||JSON.stringify(snapshot)!==JSON.stringify(gameSnapshot());
         save(false,undefined,false,true);
-        backupStatus('Google · прогресс сохранён');
+        backupStatus(s.cloudDirty?'Google · синхронизация включена':'Google · прогресс сохранён');
     }catch{
-        if(link.current===identity)backupStatus('Сохранено на устройстве. Ожидаем соединения с облаком.');
+        if(activeBackup(link))backupStatus('Сохранено на устройстве. Ожидаем соединения с облаком.');
     }finally{link.busy=false}
 }
 setInterval(()=>{if(s.cloudDirty)flushBackup()},15000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&s.cloudDirty)flushBackup()});
+document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&s.cloudDirty)flushBackup();
+    else if(!document.hidden&&backupSession?.ready&&activeBackup(backupSession)&&!backupSession.busy){
+        if(s.cloudDirty)flushBackup();
+        else connectBackup(identity).then(()=>{if(identity)seasonConnect()});
+    }
+});
+window.addEventListener('online',()=>{
+    const link=backupSession;
+    if(!link||!activeBackup(link)||link.busy)return;
+    if(link.ready&&s.cloudDirty)flushBackup();
+    else if(!link.ready&&!link.conflict)connectBackup(identity);
+    seasonConnect();
+});
 window.addEventListener('pagehide',()=>{if(s.cloudDirty)flushBackup()});

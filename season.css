@@ -45,8 +45,6 @@
   .intro-scene:has(.intro-tree.focusing) #pass-purchase:not([hidden]){display:none}
 }
 .season-person{padding:10px;border-radius:16px;flex-wrap:wrap}
-[data-frame=gold]{outline:2px solid #f5cb6d;outline-offset:-3px}
-[data-frame=crystal]{outline:2px solid #90f8ff;outline-offset:-3px}
 .season-art{display:grid;place-items:center;width:44px;height:44px;flex:none;font-size:26px;color:#ffe4ac;border-radius:15px;background:radial-gradient(ellipse at 40% 20%,#447a9b,#0d2441)}
 .season-art img{width:100%;height:100%;display:block}
 .season-art[data-art=cocoa] img{filter:sepia(1) saturate(4)}
@@ -188,7 +186,16 @@ input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
  box-sizing:border-box;min-height:46px;padding:5px 10px;border-radius:15px;
 }
 #tap #abtn{display:inline-flex;align-items:center;max-width:min(240px,100%)}
-#tap #open-settings{width:46px}
+#tap #open-settings{
+ width:46px;min-width:44px;min-height:44px;margin-inline-start:-3px;
+ padding:0;align-self:center;justify-content:center;
+}
+#tap #open-settings svg{display:block}
+#tap #abtn{min-width:0}
+#tap #abtn img{flex-shrink:0}
+@media(min-width:1000px){
+ #tap #open-settings{width:54px;min-height:54px;margin-inline-start:-6px}
+}
 .profile-copy,.profile-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rename-form{display:grid;gap:10px;margin-top:12px}
 #rename-feedback:empty{display:none}
@@ -414,3 +421,56 @@ body button.close,body .music-toggle,#season-close,body button[aria-label^="За
 
 #modal:has(.snow-price[title]) #shop-currency:after{content:' · Google';color:#bdefff}
 #tap .stat-label{font-size:13px}
+
+#season-dialog .season-row{min-width:0;overflow-wrap:anywhere}
+#season-dialog .season-row button{flex-shrink:0}
+#season-dialog .season-person h3{overflow-wrap:anywhere;max-width:100%}
+#season-dialog .season-pass button{min-width:0;overflow-wrap:anywhere}
+#season-dialog .season-pass button:disabled{opacity:1;color:#dbe9f4}
+#season-dialog .season-pass button:not(:disabled){background:#b9efff;color:#10253d}
+#season-dialog .season-pass button:not(:disabled) small{color:#234362}
+#season-dialog .season-pass button[data-claimed]{background:#14463f;color:#bdf9db}
+#season-dialog .season-pass button[data-claimed] small{color:#a8efcd}
+#season-dialog .season-pass small{font-variant-numeric:tabular-nums}
+#season-dialog .pass-hint{border-left:3px solid #ffd28d;padding-left:12px}
+#list-holiday .style-preview{display:flex;align-items:center;justify-content:center;gap:16px;min-height:120px;margin:12px 0;padding:20px 12px;background:#0e213b;border-radius:18px}
+#list-holiday .style-preview img{width:76px;height:76px;flex:none;object-fit:contain}
+#list-holiday .style-preview strong{display:block;overflow-wrap:anywhere}
+#list-holiday .style-preview small{color:#ffe2a1;font-weight:700}
+#list-holiday .season-art[data-frame]{background:none}
+#list-holiday .season-art[data-frame] img{object-fit:contain}
+#list-holiday .store-group summary{padding:12px 14px;cursor:pointer}
+#list-holiday .store-group .season-row strong{overflow-wrap:anywhere}
+#frame-list button img,#abtn img,.season-person .season-art img{object-fit:contain}
+#frame-list button{overflow-wrap:anywhere;min-width:0}
+#frame-list [data-frame] img{box-sizing:border-box}
+#appearance #frame-list button:disabled{opacity:1}
+@media(max-width:410px){
+ #season-dialog .season-row{padding:9px;gap:6px}
+ #season-dialog .season-row button{padding:7px}
+ #season-dialog .season-pass{grid-template-columns:20px repeat(2,minmax(0,1fr));gap:4px}
+ #season-dialog .season-pass button{padding:9px 4px}
+}
+
+#list-holiday .season-row{min-width:0;overflow-wrap:anywhere;flex-wrap:nowrap}
+#list-holiday .season-row div{min-width:0}
+#list-holiday .season-row small{display:block;margin-top:4px;font-size:12px;line-height:1.4;color:#c2d9ed}
+#list-holiday button{min-height:44px;padding:9px 12px;white-space:normal;font-size:14px;
+ color:#e7f7ff;background:#254563;border:1px solid #92d7f738;border-radius:12px;font-weight:650}
+#list-holiday button:disabled{color:#abd0e9;background:#172f44;opacity:.8}
+#list-holiday button:not(:disabled):hover{background:#b9efff;color:#10253d}
+#list-holiday>button+button{margin-left:8px}
+#list-holiday>.style-preview~button:not(:disabled):first-of-type{background:#b9efff;color:#10253d}
+#list-holiday .season-row .season-art[data-frame] img{border-radius:50%}
+#list-holiday .season-row button{flex:none;font-size:13px}
+#list-holiday .style-preview div{min-width:0}
+#list-holiday .style-preview .season-art{width:90px;height:90px}
+#list-holiday .holiday-balance{color:#ffe4ad;font-weight:700}
+#list-holiday .style-preview small{display:block;overflow-wrap:anywhere}
+#list-holiday .season-art[data-frame]{border:none}
+#list-holiday .store-group summary{min-height:44px}
+@media(max-width:420px){
+ #list-holiday .season-row{padding:9px 6px;gap:6px}
+ #list-holiday .season-row button{padding:8px 5px;font-size:12px}
+ #list-holiday .season-row strong{font-size:13px}
+}

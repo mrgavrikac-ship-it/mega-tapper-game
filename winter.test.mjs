@@ -14,6 +14,7 @@ test('winter 2027',async t=>{
     const errors=[];
     page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
     await page.route('https://**',r=>r.abort());
+    await page.clock.setFixedTime(Date.parse('2026-12-29T12:00:00+03:00'));
     await page.goto('http://localhost:'+server.address().port);
     await page.selectOption('#game-language','en',{force:true});
     assert.equal(await page.textContent('#elabel'),'Energy');

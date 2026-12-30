@@ -62,7 +62,7 @@
                 const result=await send(s.lostSending);
                 s.lostSending=null;
                 save();
-                if(result.error) return result;
+                if(result.error&&!result.p) return result;
             }
             return send({action,id});
         }).catch(()=>({error:'Сервер недоступен. Попробуйте ещё раз.'}));
