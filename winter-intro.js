@@ -7,6 +7,54 @@
     const game = document.getElementById('tap');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
+    // Two light patterns are painted once. Only their opacity changes in the lobby.
+    function paintAurora(surface, phase) {
+        const ctx = surface.getContext('2d');
+        const {width, height} = surface;
+        const sky = ctx.createRadialGradient(width*.5,height*.7,0,width*.5,height*.65,width*.72);
+        sky.addColorStop(0,'#0c3150');
+        sky.addColorStop(.48,'#092344');
+        sky.addColorStop(1,'#030d22');
+        ctx.fillStyle=sky;
+        ctx.fillRect(0,0,width,height);
+        ctx.globalCompositeOperation='lighter';
+        function curtain(path, color, power, spread, lean){
+            const [red,green,blue]=color;
+            for(let i=-width*.6;i<=width*2.6;i++){
+                const u=i/(width*2);
+                const x=u*width;
+                const y=path(u)*height;
+                const ray=1+Math.sin(24*u+phase)*.16+Math.sin(43*u-phase)*.12;
+                const light=(.72+.21*Math.cos(u*38+phase)+.07*Math.cos(u*190))*power;
+                const gradient=ctx.createLinearGradient(0,y-spread*height*ray,0,y+height*.12);
+                for(const [position,alpha] of [[0,0],[.48,.12],[.74,.32],[.88,1],[.93,.27],[1,0]]){
+                    gradient.addColorStop(position,'rgba('+red+','+green+','+blue+','+alpha*light+')');
+                }
+                ctx.strokeStyle=gradient;
+                ctx.lineWidth=1.2;
+                ctx.beginPath();
+                ctx.moveTo(x+lean*width*ray,y-spread*height*ray);
+                ctx.lineTo(x,y+height*.12);
+                ctx.stroke();
+            }
+        }
+        curtain(u=>.98-.9*Math.abs(u-.49)+.07*Math.sin(15*u+phase),[16,82,156],.24,.65,-.13);
+        curtain(u=>.96-.85*Math.abs(u-.49)+.045*Math.sin(23*u+phase),[6,142,156],.29,.72,.17);
+        curtain(u=>.94-.94*Math.abs(u-.46)+.075*Math.cos(u*14+phase),[4,194,158],.44,.61,.1);
+        curtain(u=>.7-1.25*Math.abs(u-.5)+.08*Math.cos(u*13+phase),[9,136,170],.22,.69,-.18);
+        curtain(u=>.5-1.45*Math.abs(u-.5)+.05*Math.sin(u*21+phase),[10,155,125],.19,.55,.09);
+        const shade=ctx.createRadialGradient(width*.5,height*.44,0,width*.5,height*.44,width*.51);
+        shade.addColorStop(0,'#05162bd9');
+        shade.addColorStop(.47,'#041629a6');
+        shade.addColorStop(1,'#04162900');
+        ctx.globalCompositeOperation='source-over';
+        ctx.fillStyle=shade;
+        ctx.fillRect(0,0,width,height);
+    }
+    const sky=scene.querySelectorAll('.lobby-sky canvas');
+    paintAurora(sky[0],0);
+    paintAurora(sky[1],1.15);
+
     const flakes = intro.querySelector('.intro-snow');
     for (let index = 0; index < 34; index++) {
         const flake = document.createElement('span');
@@ -346,6 +394,21 @@
         });
     }
 
+    let requestedGift;
+    function showGift({track,day}){
+        if(track!==adventTrack)changeWinterTrack(track-adventTrack,false);
+        closeGift(false);
+        if(day)gifts.find(gift=>Number(gift.dataset.day)===day)?.click();
+    }
+    window.goToTreeGift=(track,day)=>{
+        if(active&&location.hash==='#tree-scene'){
+            showGift({track,day});
+            return;
+        }
+        requestedGift={track,day};
+        location.hash='tree-scene';
+    };
+
     function showScreen(focus = false) {
         if (!focus && performance.getEntriesByType('navigation')[0]?.type === 'reload' && location.hash) {
             history.replaceState(history.state, '', location.pathname + location.search);
@@ -367,6 +430,11 @@
         intro.setAttribute('aria-label', onTree ? tr('Новогодняя ёлка') : tr('Лобби Tap Happens'));
         tree.inert = !onTree;
         if (onTree) { resize(); seasonVisit(); }
+        if(onTree&&requestedGift){
+            const gift=requestedGift;
+            requestedGift=null;
+            showGift(gift);
+        }
         scrollTo(0, 0);
         schedule();
         if (focus) {

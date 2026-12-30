@@ -453,20 +453,48 @@
             button(done?'✓': 'Забрать',()=>testingNewYear()?simulateReward('task'+i,{flakes,coins}):act('task',i),el,done||(!testingNewYear()&&!active())||value<goal);
         });
     }
-    function passView(p){
-        const tier=['Snow Pass','Mega Snow Pass','Mega Snow Pass Plus'][p.access];
-        make('h3',tier+' · '+level()+' / 10');
-        progress(content,level(),10);
-        const next=level()<10?'Уровень '+(level()+1)+' откроется '+dateLabel(level()+1)+' в 09:00 МСК.':'Все 10 уровней открыты.';
-        make('p',next,content,'pass-hint');
-        make('p','Новый уровень каждый день с 31 декабря по 9 января. Нажмите на доступную награду, чтобы забрать её. Левая колонка доступна всем, правая — с Mega Snow Pass или Plus.');
-        make('p','Заберите награды до 24 января, 00:00 МСК. С 17 января снежинки не начисляются.');
-        if(!p.access && active()) button('Открыть премиум',()=>{
-            dialog.close();
-            shopGroup='Пропуск';
-            openShop('holiday');
+    let selectedTrack=0;
+    function passView(){
+        const now=testingNewYear()?winterNow():Date.now()+offset;
+        const track=winterTracks[selectedTrack];
+        const locked=s.winterAccess<track.access;
+        const tabs=make('div','',content,'tree-track-tabs');
+        winterTracks.forEach(({name},i)=>{
+            const tab=button(name,()=>{selectedTrack=i;render()},tabs);
+            tab.setAttribute('aria-pressed',String(i===selectedTrack));
         });
-        const grid=make('div','',content,'season-pass');
+        const next=level()<10?'Уровень '+(level()+1)+' откроется '+dateLabel(level()+1)+' в 09:00 МСК.':'Все 10 уровней открыты.';
+        make('p',now>=WINTER_END?'Сбор подарков завершён.':next,content,'pass-hint');
+        make('p','Выберите подарок, чтобы открыть его на ёлке. Забрать подарки можно до 10 января, 00:00 МСК.');
+        if(locked&&now<WINTER_END){
+            button('Открыть пропуск · '+items[selectedTrack===1?'mega':'plus'][3]+' ❄',()=>{
+                dialog.close();
+                goToTreeGift(selectedTrack);
+            });
+        }
+        const list=make('div','',content,'tree-rewards');
+        track.rewards.forEach((reward,i)=>{
+            const claimed=Boolean(s.winterGifts[selectedTrack+'-'+i]);
+            const release=WINTER_START+i*WINTER_DAY;
+            const ready=!claimed&&winterGiftAvailable(selectedTrack,i,now);
+            const openGift=button('',()=>{
+                dialog.close();
+                goToTreeGift(selectedTrack,i+1);
+            },list);
+            openGift.dataset.gift=String(i+1);
+            openGift.dataset.status=claimed?'claimed':ready?'ready':'locked';
+            make('b','№'+(i+1),openGift);
+            const copy=make('span','',openGift);
+            make('strong',rewardText(reward,claimed),copy);
+            const label=claimed?'✓ Получено':now>=WINTER_END?'Сбор завершён':now<release?dateLabel(i+1)+' · 09:00 МСК':locked?'Нужен пропуск':'Открыть на ёлке';
+            make('small',label,copy);
+        });
+    }
+    function seasonBonuses(p){
+        const panel=make('details','',content,'store-group season-bonuses');
+        make('summary','Дополнительные награды сезона',panel);
+        make('p','Открываются ежедневно с 31 декабря по 9 января в 09:00 МСК. Премиум доступен с Mega Snow Pass или Plus. Заберите награды до 24 января, 00:00 МСК. С 17 января снежинки не начисляются.',panel);
+        const grid=make('div','',panel,'season-pass');
         make('b','Ур.',grid);make('b','Бесплатно',grid);make('b','Премиум',grid);
         pass.forEach((pair,i)=>{
             make('b',String(i+1),grid);
@@ -480,7 +508,7 @@
                 make('small',label,gift);
             });
         });
-        if(p.claimed.pass18 && active()) make('p','Промокод 10-го уровня · '+SECRET_CODE);
+        if(p.claimed.pass18 && active()) make('p','Промокод 10-го уровня · '+SECRET_CODE,panel);
     }
     const holiday=document.getElementById('list-holiday');
     const groups={Рамка:'Рамки',Эффект:'Эффекты тапов',Статус:'Титулы',Скин:'Скины',Аватар:'Аватары',Мешок:'Мешки',Пропуск:'Пропуска'};
@@ -757,6 +785,7 @@
             ...real,day:dayIndex,week:Math.floor(dayIndex/7),access:Math.max(s.winterAccess,real?.access||0),
             today:{login:1},weekly:{login:1},claimed:{}
         }:real;
+        const bonusOpen=content.querySelector('.season-bonuses')?.open;
         const y=content.scrollTop;
         const previousRibbon=content.querySelector('.gift-ribbon');
         const ribbonOffset=previousRibbon?.scrollLeft;
@@ -785,7 +814,8 @@
                 make('p','Чтобы забрать подарок, войдите через Google.');
                 button('Войти',()=>{dialog.close();openAuth('signin')});
             }
-        }else if(page==='profile' && (!p||today()<0||!signed())) profile(p);
+        }else if(page==='pass') passView();
+        else if(page==='profile' && (!p||today()<0||!signed())) profile(p);
 
         else if(dayIndex<0 && page==='tasks'){
             const banner=make('div','',content,'season-preview');
@@ -799,7 +829,7 @@
             img.alt='Полярный лис';
             make('h3','30 декабря — 16 января',banner);
             make('p','Задания и поезд откроются 30 декабря в 00:00, рулетка — 2 января в 09:00 МСК.',banner);
-            make('p','С 31 декабря по 9 января в 09:00 МСК каждый день открывается новый уровень Snow Pass. Рулетку можно крутить раз в три дня.');
+            make('p','С 31 декабря по 9 января в 09:00 МСК каждый день открывается новый подарок на ёлке. Рулетку можно крутить раз в три дня.');
             if(page==='calendar') calendar(null,ribbonOffset,arrivalTime);
         }
         else if(!signed()){
@@ -808,14 +838,20 @@
             button('Войти',()=>{dialog.close();openAuth('signin')});
         }else if(!p) make('p','Загружаем прогресс…');
         else {
-            if(dayIndex>=seasonData.duration) make('p','Первый сезон завершён. '+(today()<seasonData.duration+7?'Заберите открытые награды Snow Pass до 24 января.':'Срок получения наград истёк.'));
-            if(page==='calendar') calendar(p,ribbonOffset,arrivalTime);
-            else ({tasks:quests,pass:passView,profile})[page](p);
+            if(dayIndex>=seasonData.duration) make('p','Первый сезон завершён. '+(today()<seasonData.duration+7?'Заберите дополнительные награды сезона до 24 января.':'Срок получения наград истёк.'));
+            if(page==='calendar'){
+                if(today()<seasonData.duration+7){
+                    seasonBonuses(p);
+                    content.querySelector('.season-bonuses').open=!!bonusOpen;
+                }
+                calendar(p,ribbonOffset,arrivalTime);
+            }else ({tasks:quests,profile})[page](p);
         }
         content.scrollTop=y;
     }
     function open(target){
         page=target;
+        if(target==='pass')selectedTrack=location.hash==='#tree-scene'?adventTrack:s.winterAccess;
         document.getElementById('season-title').textContent=tr(target==='ribbon'?'Новогодний поезд подарков':target==='profile'?'Мой прогресс':target==='tasks'?'Ежедневные квесты':'Новогодний сезон');
         note.textContent='';
         content.scrollTop=0;
@@ -980,8 +1016,8 @@
         refreshPassPurchase();
         window.lostUI?.();
         const treeButton=document.querySelector('.season-tree');
-        treeButton.hidden=!enabled||location.hash!=='#tree-scene';
-        tree.classList.toggle('season-enabled',enabled);
+        treeButton.hidden=!enabled||location.hash!=='#tree-scene'||winterNow()>=WINTER_END;
+        tree.classList.toggle('season-enabled',!treeButton.hidden);
         const currencyLabel=document.getElementById('shop-currency');
         const currencyName=tr(lost()?'Кристаллы':'Снежинки');
         if(currencyLabel.textContent!==currencyName) currencyLabel.textContent=currencyName;

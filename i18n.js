@@ -3,7 +3,7 @@ const translations = {
     "Лобби Tap Happens": ["Tap Happens lobby","Tap Happens lobisi"],
     "Новогодняя ёлка": ["Christmas tree","Yılbaşı ağacı"],
     "Музыка": ["Music","Müzik"],
-    "Тапай и собирай монеты. Улучшай силу тапа, прокачивай майнинг и открывай новые скины. А когда захочется перерыва, заходи в мини-игры.": ["Tap to collect coins. Boost your taps, upgrade mining and unlock new skins. Take a break with mini-games.","Dokunarak para topla. Dokunuşlarını güçlendir, madenciliği geliştir ve yeni görünümler aç. Ara vermek istediğinde mini oyunları dene."],
+    "Тапай и собирай монеты. Улучшай силу тапа, прокачивай майнинг и открывай новые скины.": ["Tap to collect coins. Boost your taps, upgrade mining and unlock new skins.","Dokunarak para topla. Dokunuşlarını güçlendir, madenciliği geliştir ve yeni görünümler aç."],
     "Войти": ["Sign in","Giriş yap"],
     "Войти как гость": ["Play as guest","Misafir olarak oyna"],
     "К игре": ["Go to game","Oyuna git"],
@@ -533,6 +533,12 @@ Object.assign(translations,{
     'Снять':['Remove','Çıkar'],
     'Назад':['Back','Geri'],
     'Получено':['Claimed','Alındı']
+});
+Object.assign(translations,{
+    'Дополнительные награды сезона':['Extra season rewards','Ek sezon ödülleri'],
+    'Сбор подарков завершён.':['Gift collection has ended.','Hediye toplama sona erdi.'],
+    'Выберите подарок, чтобы открыть его на ёлке. Забрать подарки можно до 10 января, 00:00 МСК.':['Select a gift to open it on the tree. Claim gifts by January 10, 00:00 MSK.','Ağaçta açmak için bir hediye seçin. Hediyeleri 10 Ocak 00.00 MSK öncesinde alın.'],
+    'Открыть на ёлке':['Open on the tree','Ağaçta aç']
 });
 const languagePicker = document.getElementById('game-language');
 const languageBindings = [];

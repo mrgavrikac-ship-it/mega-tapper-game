@@ -127,7 +127,18 @@ test('Первый сезон на телефоне и компьютере',asy
     await page.waitForSelector('.pass-hint');
     assert.match(await page.innerText('.pass-hint'),/3 января/);
     assert.ok(await page.locator('#season-content').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-    await page.click('#season-close');
+    assert.equal(await page.locator('.tree-track-tabs button').count(),3);
+    assert.equal(await page.locator('.tree-rewards button').count(),10);
+    assert.equal(await page.locator('#season-content .season-pass').count(),0);
+    await page.click('.tree-track-tabs button:last-child');
+    assert.match(await page.innerText('.tree-rewards [data-gift="1"]'),/30\s000 монет/);
+    await page.click('.tree-rewards [data-gift="1"]');
+    await page.waitForSelector('#advent-door:not([hidden])');
+    assert.equal(await page.evaluate(()=>adventTrack),2);
+    assert.match(await page.innerText('#advent-door-note'),/30\s000 монет/);
+    await page.keyboard.press('Escape');
+    await page.click('.tree-back');
+    await page.waitForSelector('#tap:not([hidden])');
     await page.setViewportSize({width:390,height:660});
     await page.click('.event-link');
     await page.waitForSelector('.season-tree');
@@ -157,11 +168,20 @@ test('Первый сезон на телефоне и компьютере',asy
     assert.equal(await page.evaluate(()=>s.winterAccess),2);
     await page.setViewportSize({width:1280,height:800});
     await page.click('.season-tree');
-    await page.waitForSelector('.season-pass');
+    await page.waitForSelector('.tree-rewards');
+    assert.equal(await page.locator('.tree-track-tabs [aria-pressed=true]').innerText(),'Mega Snow Pass Plus');
     for(const width of [1280,360,320]){
         await page.setViewportSize({width,height:660});
-        assert.ok(await page.evaluate(()=>Array.from(document.querySelectorAll('#season-dialog,#season-content,.season-pass')).every(el=>el.scrollWidth<=el.clientWidth+1)));
+        assert.ok(await page.evaluate(()=>Array.from(document.querySelectorAll('#season-dialog,#season-content,.tree-rewards')).every(el=>el.scrollWidth<=el.clientWidth+1)));
     }
+    for(const [track,name] of (await page.evaluate(()=>winterTracks.map(t=>t.name))).entries()){
+        await page.click('.tree-track-tabs button:nth-child('+(track+1)+')');
+        const labels=await page.locator('.tree-rewards strong').allTextContents();
+        assert.deepEqual(labels,await page.evaluate(i=>winterTracks[i].rewards.map(reward=>rewardText(reward)),track),name);
+    }
+    await page.click('#season-dialog [data-page=calendar]');
+    await page.locator('.season-bonuses summary').click();
+    assert.equal(await page.locator('.season-bonuses .season-pass button').count(),20);
     await page.reload();
     await page.evaluate(()=>{
         identity={subject:'123',credential:'test',binding:crypto.randomUUID(),exp:Date.now()+3600000};

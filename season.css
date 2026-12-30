@@ -474,3 +474,18 @@ body button.close,body .music-toggle,#season-close,body button[aria-label^="За
  #list-holiday .season-row button{padding:8px 5px;font-size:12px}
  #list-holiday .season-row strong{font-size:13px}
 }
+
+#season-dialog .tree-track-tabs{display:flex;gap:6px;flex-wrap:wrap}
+#season-dialog .tree-track-tabs button{flex:1 1 130px;min-width:0}
+#season-dialog .tree-rewards{display:grid;gap:7px;margin-block:12px}
+#season-dialog .tree-rewards button{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:9px;text-align:left;padding:10px 12px;overflow-wrap:anywhere}
+#season-dialog .tree-rewards b{font:700 18px Georgia;color:#ffdb8c;text-align:center}
+#season-dialog .tree-rewards button[data-status=ready]{background:#16545b;border-color:#8be5d4}
+#season-dialog .tree-rewards button[data-status=claimed]{background:#173a39;color:#bdf9db}
+#season-dialog .tree-rewards button:hover b{color:#183e58}
+#season-dialog .tree-rewards small{margin:4px 0 0}
+#season-dialog .season-bonuses{margin:12px 0}
+@media(max-width:440px){
+ #season-dialog .tree-track-tabs button{flex-basis:85px;padding:7px 4px}
+ #season-dialog .tree-rewards button{grid-template-columns:32px minmax(0,1fr);padding:9px 7px}
+}

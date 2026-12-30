@@ -18,6 +18,13 @@ globalThis.seasonData = {
     calendarStart:0,
     station:[0,0,1,1,2,2,2,3,3,4,4,4,5,5,5],
     treeExtras:{'0-7':{flakes:3,prestige:30},'1-6':{item:'star'},'2-5':{flakes:5,prestige:50}},
+    treeTracks(){
+        return [
+            {name:'Snow Pass',access:0,rewards:[250,450,{spins:1},700,{tap:5},800,1000,this.treeExtras['0-7'],1100,{code:true}]},
+            {name:'Mega Snow Pass',access:1,rewards:[5000,{spins:3},5500,{income:true},7000,{weather:true},this.treeExtras['1-6'],7600,{tap:10},{bags:1}]},
+            {name:'Mega Snow Pass Plus',access:2,rewards:[30000,{spins:5},32000,{bags:1},{bags:1},this.treeExtras['2-5'],35000,{tap:10},50000,{bags:3,coins:100000,ultra:true}]}
+        ];
+    },
     calendar:[
         {coins:500},{flakes:1},{coins:1000},{flakes:2},{coins:2500},
         {item:'snowman'},{flakes:3},{coins:3000},{flakes:5},{coins:5000},
